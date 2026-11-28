@@ -220,9 +220,10 @@ test('legacy account controls no longer call removed ATHAT APIs',()=>{
  assert.match(appScript,/await docsMirrorCycle\(\)/);
 });
 test('portfolio exports only aggregate projection into isolated A4 print window',()=>{
- const print=appScript.slice(appScript.indexOf('function docsPrintProfessionalPortfolio(){'),appScript.indexOf('function docsPrintProfessionalPortfolio(){')+1200);
- assert.match(appScript,/\$\('printPortfolio'\)\.onclick=docsPrintProfessionalPortfolio/);
- assert.match(print,/const summary=docsProfessionalSnapshot\(\)/);
+ const print=appScript.slice(appScript.indexOf('function docsPrintProfessionalPortfolio(summary){'),appScript.indexOf('function docsPreviewTermPortfolio(summary){'));
+ assert.match(appScript,/const summary=window\.docsFieldwork\.buildTermPortfolioShare\(model\)/);
+ assert.match(appScript,/docsPreviewTermPortfolio\(summary\)/);
+ assert.match(appScript,/onclick=\(\)=>docsPrintProfessionalPortfolio\(summary\)/);
  assert.match(print,/win\.opener=null/);
  assert.match(print,/size:A4/);
  assert.match(print,/docsPortfolioMarkup\(summary\)/);

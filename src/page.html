@@ -603,6 +603,21 @@ body.docs-pdf-modal-open{overflow:hidden}
 #docsOriginalList{width:min(700px,calc(100% - 24px));max-height:88vh;margin:auto;overflow:auto}
 #docsOriginalList::backdrop{background:#231f1dd0}
 #docsOriginalList input{width:100%}
+#docsPortfolioShare{width:min(820px,calc(100% - 24px));max-height:90dvh;margin:auto;overflow:auto}
+#docsPortfolioShare::backdrop{background:#231f1dd0}
+.portfolio-period,.portfolio-term-content>section{background:#fff;border:1px solid #D5D1C8;border-radius:14px;padding:16px}
+.portfolio-period{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:10px}
+.portfolio-period h2,.portfolio-period p,.portfolio-term-content h3{margin:0}
+.portfolio-period label{display:grid;gap:5px}
+.portfolio-dates:not([hidden]){display:flex;flex:1 0 100%;flex-wrap:wrap;align-items:end;gap:10px}
+.portfolio-term-content,.portfolio-term-content>section{display:grid;gap:12px}
+.portfolio-private-metrics,.portfolio-domains{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr));gap:10px}
+.portfolio-private-metrics button{background:#ECE9E0;padding:13px 8px;color:#484443}
+.portfolio-private-metrics strong{display:block;font-size:1.55rem}
+.portfolio-highlights{grid-template-columns:repeat(auto-fit,minmax(min(245px,100%),1fr))}
+.portfolio-highlight dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 10px;margin:10px 0;line-height:1.55}
+.portfolio-highlight dt{font-weight:700}
+.portfolio-highlight dd{margin:0;overflow-wrap:anywhere}
 .docs-guidance-row strong{font-size:14px}.docs-guidance-row small{color:#625E5D;line-height:1.7}
 #docsGuidanceModal[hidden]{display:none!important}
 #docsGuidanceModal{position:fixed;inset:0;z-index:10000;background:rgba(20,15,11,.72);display:flex;align-items:center;justify-content:center;padding:12px}
@@ -1307,7 +1322,7 @@ body[data-docs-theme="terracotta"] .s360-hero{background:#484443!important;color
 <div class="actions"><button type="button" class="btn" id="auditMore" hidden>عرض المزيد</button></div>
 </section><section class="panel" id="worksPanel"><div class="row"><h2>أعمالي والأرشيف</h2><input class="search" id="search" type="search" placeholder="ابحث في مستنداتك" aria-label="البحث في المستندات"></div><div class="row docs-student-nav"><button type="button" class="btn" id="showStudent360">الطلاب · ملف 360°</button><button type="button" class="btn" id="showDocsAgain" hidden>العودة إلى النماذج</button><span id="studentsRosterCount" class="muted"></span></div><section class="panel" id="students360Page" hidden><div class="row"><h2>الطلاب وملف الطالب 360°</h2><button class="btn" type="button" id="reloadStudents">تحديث دليل الطلاب</button></div><section class="s360-sync-hero"><div><strong>السجلات الرسمية A4 المرتبطة بالطلاب</strong><p id="s360A4SyncText" class="muted">يجري فحص النسخ المنقولة. يمكنك إعادة المطابقة والمزامنة دون تكرار.</p></div><button class="btn" type="button" id="s360SyncA4">نقل ومزامنة سجلات A4</button><span id="s360MigratedTotal" aria-live="polite"></span></section><p class="muted">يستخدم دليل الطلاب بيانات مستندات الذات المستقلة. يمكنك استيراد أسماء من Excel أو CSV، وتظهر الأعمال المرتبطة بكل طالب داخل حسابك.</p><div class="s360-hero"><div><span class="s360-eyebrow">مركز التوجيه الطلابي · 360°</span><h3>ملف الطالب في نظرة واحدة</h3><p>ابحث وصنّف الحالات للوصول إلى الطالب والعمل المرتبط به مباشرة. بيانات الرعاية الحساسة متاحة داخل الحساب فقط.</p></div><div class="s360-count"><strong id="s360Total">—</strong><small>طالب في الدليل</small></div></div>
 <div id="s360Cards" class="s360-kpis" aria-label="ملخص حالات الطلاب"></div><section class="s360-care-transfer"><h4>استيراد تصنيفات الرعاية من ملف</h4><p class="muted">إذا ظهرت ٢٩ حالة في جهاز الذات ولم تظهر هنا، صدّر تصنيفات الرعاية من صفحة الطلاب في الذات ثم استورد الملف هنا. تُربط الحالات بملف الطالب نفسه ولا تُنشأ سجلات جديدة.</p><label class="btn">استيراد حالات الرعاية <input id="studentCareImportFile" type="file" accept=".json,application/json" hidden></label><p class="muted" id="studentCareImportStatus" role="status"></p></section><p id="s360CareSourceNotice" class="muted" role="status">جارٍ قراءة الرعاية الصحية والخاصة من مستندات الذات…</p>
-<div class="s360-filter-panel"><div class="s360-filter-title"><strong>التصفية السريعة</strong><button type="button" id="s360Clear" class="btn">مسح الفلاتر</button></div><div id="s360QuickFilters" class="s360-quick" role="group" aria-label="فلاتر حالة الطالب"></div><div class="row s360-selects"><input id="student360Search" class="search" type="search" placeholder="ابحث بالاسم أو رقم الطالب" aria-label="البحث عن طالب"><select id="student360Grade" aria-label="تصفية الصف"><option value="">كل الصفوف</option></select><select id="student360Class" aria-label="تصفية الفصل"><option value="">كل الفصول</option></select><select id="s360Sort" aria-label="ترتيب النتائج"><option value="name">الترتيب بالاسم</option><option value="priority">الأكثر حاجة للمتابعة</option><option value="absence">الأكثر غيابًا</option><option value="behavior">الأكثر ملاحظات سلوكية</option></select></div><p class="muted" id="s360FilterNotice">تُحسب المؤشرات من السجلات المرتبطة بالهوية أو رقم الطالب، دون مطابقة الأسماء وحدها.</p></div><div class="row"><label class="btn">استيراد كشف الطلاب <input type="file" id="studentImportFile" accept=".xlsx,.csv,.txt" style="max-width:220px"></label><button type="button" class="btn" id="studentApplyImport" disabled>مراجعة وحفظ المستورد</button><button type="button" class="btn" id="studentExportCsv">تصدير دليل الطلاب CSV</button></div><p class="muted" id="studentImportNotice" role="status"></p><div id="studentImportMapping" class="student-import-mapping" hidden></div><div id="studentRoster" class="student-roster student-roster-preview"></div><section id="s360A4Preview" class="s360-a4-preview" hidden><div class="row"><h3 id="s360A4PreviewTitle">معاينة السجل</h3><div class="row"><button type="button" class="btn" id="s360A4CopyToDocs">نسخ إلى النماذج للتعديل</button><button type="button" class="btn" id="s360A4Print">طباعة A4</button><button type="button" class="btn" id="s360A4Close">إغلاق المعاينة</button></div></div><div id="s360A4Paper" class="s360-a4-paper"></div></section><section id="student360Detail" class="student-detail" hidden><div class="row"><h3 id="student360Title">ملف الطالب</h3><button class="btn" type="button" id="backStudentRoster">العودة لدليل الطلاب</button></div><nav class="student-profile-tabs" id="studentProfileTabs" aria-label="أقسام ملف الطالب"><button type="button" data-s360page="basics">البيانات الأساسية</button><button type="button" data-s360page="care">الحالات الخاصة</button><button type="button" data-s360page="followup">المتابعة</button><button type="button" data-s360page="documents">المستندات</button><button type="button" data-s360page="assistant">المساند التربوي</button></nav><div id="student360Basics" class="student-basics" data-s360section="basics"></div><section id="student360Assistant" class="s360-assistant" data-s360section="assistant" hidden aria-label="المساند التربوي"><h4>المساند التربوي</h4><p class="muted">اقتراحات مرجعية من دليل التدخلات التربوية 1445هـ. لا تُعد تشخيصًا أو إجراءً معتمدًا. جميع المسودات محلية وتحتاج مراجعتك.</p><div id="student360AssistantSuggestions"></div><div id="student360AssistantDrafts" aria-live="polite"></div></section><section class="s360-care-panel" data-s360section="care"><h4>الحالات الصحية والرعاية الخاصة</h4><p class="muted">تفاصيل موثقة من مصدر الذات. مرتبطة بمعرّف الطالب دون تكرار السجل، ولا تُنشأ حالات طبية افتراضية.</p><div id="student360CareRecords" class="s360-care-rows"></div></section><div id="student360Metrics" class="s360-detail-metrics" data-s360section="followup"></div><div id="student360GradePlans" class="student-timeline" data-s360section="followup"></div><div id="student360Timeline" class="student-timeline" data-s360section="followup"></div><section class="s360-migrated-section" data-s360section="documents"><div class="row"><h4>المستندات المرتبطة <span id="s360StudentA4Count"></span></h4><button type="button" class="btn" id="s360RefreshA4">تحديث السجلات</button></div><p class="muted">روابط إلى المستندات الأصلية دون حفظ نسخ إضافية.</p><div id="student360MigratedA4" class="s360-a4-list"></div></section><div id="student360LocalDocs" hidden></div></section><section id="student360RealRecord" class="s360-real-record" hidden><div class="row"><h3 id="student360RealRecordTitle">السجل الأصلي</h3><button type="button" class="btn" id="s360RealBack">العودة إلى ملف الطالب</button></div><p class="muted">سجل من مصدر الذات. أي تعديل تحفظه هنا يرتبط بهذا السجل في مستندات الذات فقط، ولا يغيّر المصدر الأصلي.</p><div id="s360RealRecordInfo" class="s360-real-info"></div><div id="s360RealRecordFields" class="s360-real-fields"></div><div class="row"><button type="button" id="s360RealSave" class="primary">حفظ التعديلات</button><button type="button" id="s360RealPrint" class="btn">طباعة السجل</button><button type="button" id="s360RealReturn" class="btn">الرجوع إلى ملف الطالب</button></div><p id="s360RealStatus" role="status" class="muted"></p></section></section><div class="tabs" id="documentsTabs"><button class="active" data-tab="all">أعمالي</button><button data-tab="archive">الأرشيف</button><button data-tab="portfolio">ملف الإنجاز</button></div><p id="nativeDocsNotice" class="muted">السجلات ذات البيانات الواضحة من الذات تظهر هنا بجانب أعمالك، ويمكن فتحها كنموذج A4 قابل للتعديل.</p><div class="row"><select id="nativeDocsType" aria-label="نوع السجل"><option value="">جميع التصنيفات</option></select><select id="nativeDocsLink" aria-label="ارتباط الطالب"><option value="all">كل الطلاب والأعمال</option><option value="linked">مرتبطة بملف طالب</option><option value="unlinked">أعمال عامة</option></select></div><p id="nativeDocsCount" class="muted"></p><div class="docs" id="docs"></div><div class="actions hidden" id="portfolioActions"><button class="primary" id="printPortfolio">طباعة أو حفظ ملف الإنجاز PDF</button></div></section>
+<div class="s360-filter-panel"><div class="s360-filter-title"><strong>التصفية السريعة</strong><button type="button" id="s360Clear" class="btn">مسح الفلاتر</button></div><div id="s360QuickFilters" class="s360-quick" role="group" aria-label="فلاتر حالة الطالب"></div><div class="row s360-selects"><input id="student360Search" class="search" type="search" placeholder="ابحث بالاسم أو رقم الطالب" aria-label="البحث عن طالب"><select id="student360Grade" aria-label="تصفية الصف"><option value="">كل الصفوف</option></select><select id="student360Class" aria-label="تصفية الفصل"><option value="">كل الفصول</option></select><select id="s360Sort" aria-label="ترتيب النتائج"><option value="name">الترتيب بالاسم</option><option value="priority">الأكثر حاجة للمتابعة</option><option value="absence">الأكثر غيابًا</option><option value="behavior">الأكثر ملاحظات سلوكية</option></select></div><p class="muted" id="s360FilterNotice">تُحسب المؤشرات من السجلات المرتبطة بالهوية أو رقم الطالب، دون مطابقة الأسماء وحدها.</p></div><div class="row"><label class="btn">استيراد كشف الطلاب <input type="file" id="studentImportFile" accept=".xlsx,.csv,.txt" style="max-width:220px"></label><button type="button" class="btn" id="studentApplyImport" disabled>مراجعة وحفظ المستورد</button><button type="button" class="btn" id="studentExportCsv">تصدير دليل الطلاب CSV</button></div><p class="muted" id="studentImportNotice" role="status"></p><div id="studentImportMapping" class="student-import-mapping" hidden></div><div id="studentRoster" class="student-roster student-roster-preview"></div><section id="s360A4Preview" class="s360-a4-preview" hidden><div class="row"><h3 id="s360A4PreviewTitle">معاينة السجل</h3><div class="row"><button type="button" class="btn" id="s360A4CopyToDocs">نسخ إلى النماذج للتعديل</button><button type="button" class="btn" id="s360A4Print">طباعة A4</button><button type="button" class="btn" id="s360A4Close">إغلاق المعاينة</button></div></div><div id="s360A4Paper" class="s360-a4-paper"></div></section><section id="student360Detail" class="student-detail" hidden><div class="row"><h3 id="student360Title">ملف الطالب</h3><button class="btn" type="button" id="backStudentRoster">العودة لدليل الطلاب</button></div><nav class="student-profile-tabs" id="studentProfileTabs" aria-label="أقسام ملف الطالب"><button type="button" data-s360page="basics">البيانات الأساسية</button><button type="button" data-s360page="care">الحالات الخاصة</button><button type="button" data-s360page="followup">المتابعة</button><button type="button" data-s360page="documents">المستندات</button><button type="button" data-s360page="assistant">المساند التربوي</button></nav><div id="student360Basics" class="student-basics" data-s360section="basics"></div><section id="student360Assistant" class="s360-assistant" data-s360section="assistant" hidden aria-label="المساند التربوي"><h4>المساند التربوي</h4><p class="muted">اقتراحات مرجعية من دليل التدخلات التربوية 1445هـ. لا تُعد تشخيصًا أو إجراءً معتمدًا. جميع المسودات محلية وتحتاج مراجعتك.</p><div id="student360AssistantSuggestions"></div><div id="student360AssistantDrafts" aria-live="polite"></div></section><section class="s360-care-panel" data-s360section="care"><h4>الحالات الصحية والرعاية الخاصة</h4><p class="muted">تفاصيل موثقة من مصدر الذات. مرتبطة بمعرّف الطالب دون تكرار السجل، ولا تُنشأ حالات طبية افتراضية.</p><div id="student360CareRecords" class="s360-care-rows"></div></section><div id="student360Metrics" class="s360-detail-metrics" data-s360section="followup"></div><div id="student360GradePlans" class="student-timeline" data-s360section="followup"></div><div id="student360Timeline" class="student-timeline" data-s360section="followup"></div><section class="s360-migrated-section" data-s360section="documents"><div class="row"><h4>المستندات المرتبطة <span id="s360StudentA4Count"></span></h4><button type="button" class="btn" id="s360RefreshA4">تحديث السجلات</button></div><p class="muted">روابط إلى المستندات الأصلية دون حفظ نسخ إضافية.</p><div id="student360MigratedA4" class="s360-a4-list"></div></section><div id="student360LocalDocs" hidden></div></section><section id="student360RealRecord" class="s360-real-record" hidden><div class="row"><h3 id="student360RealRecordTitle">السجل الأصلي</h3><button type="button" class="btn" id="s360RealBack">العودة إلى ملف الطالب</button></div><p class="muted">سجل من مصدر الذات. أي تعديل تحفظه هنا يرتبط بهذا السجل في مستندات الذات فقط، ولا يغيّر المصدر الأصلي.</p><div id="s360RealRecordInfo" class="s360-real-info"></div><div id="s360RealRecordFields" class="s360-real-fields"></div><div class="row"><button type="button" id="s360RealSave" class="primary">حفظ التعديلات</button><button type="button" id="s360RealPrint" class="btn">طباعة السجل</button><button type="button" id="s360RealReturn" class="btn">الرجوع إلى ملف الطالب</button></div><p id="s360RealStatus" role="status" class="muted"></p></section></section><div class="tabs" id="documentsTabs"><button class="active" data-tab="all">أعمالي</button><button data-tab="archive">الأرشيف</button><button data-tab="portfolio">ملف الإنجاز</button></div><p id="nativeDocsNotice" class="muted">السجلات ذات البيانات الواضحة من الذات تظهر هنا بجانب أعمالك، ويمكن فتحها كنموذج A4 قابل للتعديل.</p><div class="row"><select id="nativeDocsType" aria-label="نوع السجل"><option value="">جميع التصنيفات</option></select><select id="nativeDocsLink" aria-label="ارتباط الطالب"><option value="all">كل الطلاب والأعمال</option><option value="linked">مرتبطة بملف طالب</option><option value="unlinked">أعمال عامة</option></select></div><p id="nativeDocsCount" class="muted"></p><div class="actions hidden" id="portfolioActions"><button type="button" class="primary" id="printPortfolio">معاينة نسخة المشاركة</button></div><div class="docs" id="docs"></div></section>
 <p class="unified-note">سجلات A4 المرتبطة بالطلاب محفوظة في قاعدة مستندات الذات الخاصة بحسابك ويمكن استعراضها من ملف الطالب 360° على الأجهزة المختلفة. عند طلب تحريرها تُنشأ نسخة منفصلة محلية، ويبقى الأصل محفوظًا. الأعمال المحلية الأخرى تُحفظ في هذا الجهاز فقط؛ خذ نسخة احتياطية قبل مسح بيانات المتصفح.</p><details class="unified-note docs-methodology-card"><summary><strong>المنهجية وحدود التفسير</strong></summary><p>مستندات الذات أداة تنظيم وتوثيق ومتابعة، وليست أداة تشخيص نفسي أو طبي. المقاييس الاستطلاعية هنا وصفية وغير مقننة، ولا تحدد وحدها حاجة الطالب إلى علاج أو إحالة.</p><ul><li><strong>المصدر الرسمي:</strong> لا يُعرض بهذه الصفة إلا عند وجود إحالة قابلة للتحقق.</li><li><strong>مرجع استرشادي:</strong> يساعد في التخطيط ولا يثبت تنفيذًا أو اعتمادًا لإدارة أخرى.</li><li><strong>غير متاح أو غير مفحوص:</strong> لا يعني صفرًا ولا يعني أن السجل ناقصًا.</li><li><strong>تغير قبلي/بعدي:</strong> مقارنة وصفية لا تثبت السببية منفردة.</li><li><strong>اختيار البرنامج:</strong> لا يسجل تنفيذًا حتى ينشئ المستخدم المستند ويحفظه.</li></ul><p class="muted">راجع دائمًا المصدر الأصلي، وحجم البيانات، والفترة الزمنية، والسجلات الداخلة في التقرير قبل اتخاذ قرار مهني.</p></details><div class="row"><span class="muted">إدارة مساحة العمل المحلية</span><button class="btn danger" id="clearDocs">مسح جميع مستندات هذا الجهاز</button></div><footer>مستندات الذات © 2026 · ATHAT Docs</footer></main><div id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -2217,6 +2232,7 @@ async function docsOpenFollowup(source){
     await docsCommitFollowup(ownerDb,{id:source.id,kind:'local-followup',plan,downloadedAt:plan.updated},stored?.updated||null);
     if(!current())return;
     stored=plan;update();docsRenderFollowupCenter();docsRenderDailyBrief();if(studentActive)docsRenderStudentFollowups(studentActive);
+    if(activeWorkspace==='documents'&&tab==='portfolio')docsRenderProfessionalPortfolio(docsAccountOriginals());
    }catch(e){if(current()){notice.textContent=e.message;save.disabled=false;approve.disabled=false}}
    finally{saving=false;if(current())close.disabled=false}
   };
@@ -2744,34 +2760,162 @@ function docsChronologyKey(raw){
 }
 const docsPortfolioStyle=".portfolio-cover{background:#484443;color:#fff;padding:24px;border-radius:12px;text-align:center}.portfolio-cover h2{font-size:26px;margin:12px 0}.portfolio-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.portfolio-metrics div{background:#ECE9E0;padding:16px;border-radius:9px;text-align:center}.portfolio-metrics strong{display:block;font-size:26px}.portfolio-table{width:100%;border-collapse:collapse;font-size:13px}.portfolio-table td,.portfolio-table th{border-bottom:1px solid #D5D1C8;text-align:right;padding:9px}.portfolio-table th{background:#ECE9E0}.portfolio-table tr{break-inside:avoid}.portfolio-highlights{display:grid;gap:10px}.portfolio-highlight{border:1px solid #D5D1C8;border-radius:10px;padding:12px;background:#fff;break-inside:avoid}.portfolio-highlight h4{margin:0 0 7px;color:#484443}.portfolio-highlight-meta{display:flex;flex-wrap:wrap;gap:6px;color:#625E5D;font-size:12px}.portfolio-highlight-meta span{padding:3px 8px;border-radius:999px;background:#ECE9E0}.portfolio-note{border-right:3px solid #484443;background:#ECE9E0;padding:10px 12px;font-size:12px}.portfolio-empty{border:1px dashed #D5D1C8;border-radius:10px;padding:14px;color:#625E5D;font-size:13px}@media print{.portfolio-cover{break-after:page;padding:80mm 10mm 20mm;print-color-adjust:exact}.portfolio-metrics div,.portfolio-table th,.portfolio-highlight-meta span{print-color-adjust:exact}}";
 
-function docsProfessionalSnapshot(rows=docsAccountOriginals()){
- const summary=window.docsFieldwork.buildProfessionalPortfolio(rows,classifyDocsWorkStatus,{signedIn:!!activeUser&&!!db,indexReady:guidanceLoadedUser===activeUser&&!guidanceLoadError&&migratedA4LoadedUser===activeUser});
- return {summary};
+const docsPortfolioTerms=[
+ {key:'1447-2',label:'الفصل الثاني ١٤٤٧ هـ',start:'1447-07-29',end:'1448-01-10'},
+ {key:'1448-1',label:'الفصل الأول ١٤٤٨ هـ',start:'1448-03-10',end:'1448-07-29'}
+];
+const docsPortfolioAll={key:'all',label:'جميع الفترات',start:'',end:''};
+let docsPortfolioPeriod=null,docsPortfolioRenderToken=0;
+function docsPortfolioActivePeriod(){
+ const today=docsChronologyKey(hijriToday());
+ return docsPortfolioPeriod||docsPortfolioTerms.find(term=>term.start<=today&&today<=term.end)||docsPortfolioAll;
 }
-function docsPortfolioMarkup(snapshot){
- const summary=snapshot.summary;
- const coverage=summary.coverage==='indexed'?'الفهرس المتاح للحساب؛ لا يثبت اكتمال جميع المصادر.':'عرض جزئي؛ بعض مصادر الأعمال غير متاحة.';
- if(summary.coverage==='unavailable')return '<p>سجّل الدخول أولًا.</p>';
- return '<div class="portfolio-cover"><small>مستندات الذات · التوجيه الطلابي</small><h2>ملف الإنجاز المهني</h2><p>عرض مهني للأعمال المتاحة · جميع الفترات</p><p>نسخة عرض تراعي الخصوصية</p></div><h3>الملخص التنفيذي</h3><div class="portfolio-metrics"><div>الأعمال المفهرسة<strong>'+esc(summary.total)+'</strong></div><div>المكتملة والمعتمدة<strong>'+esc(summary.completed)+'</strong></div></div><p>'+coverage+'</p><h3>مجالات الإنجاز</h3><table class="portfolio-table"><thead><tr><th>المجال</th><th>المفهرس</th><th>المكتمل والمعتمد</th></tr></thead><tbody>'+summary.groups.map(g=>'<tr><td>'+esc(g.label)+'</td><td>'+esc(g.total)+'</td><td>'+esc(g.completed)+'</td></tr>').join('')+'</tbody></table><p>الأعداد مجمعة ضمن نطاقات لحماية الخصوصية. لا تعني أعداد السجلات تحقق الأثر أو اكتمال الخطة.</p>';
+function docsPortfolioDate(value){return value.replaceAll('-','/')}
+function docsPortfolioPeriodLabel(period){
+ const label=docsPortfolioTerms.find(term=>term.key===period.key)?.label||(period.key==='custom'?'فترة مخصصة':'جميع الفترات');
+ return period.start?label+' · '+docsPortfolioDate(period.start)+' إلى '+docsPortfolioDate(period.end)+' هـ':label;
 }
-function docsRenderProfessionalPortfolio(rows){
- const host=$('docs');host.innerHTML=docsPortfolioMarkup(docsProfessionalSnapshot(rows));
- const open=document.createElement('button');open.id='docsPortfolioOriginals';open.type='button';open.className='primary';
- open.textContent='عرض الأعمال الأصلية ('+rows.length+')';open.disabled=!activeUser||!db||!rows.length;
- open.onclick=()=>docsOpenOriginalList('أعمال ملف الإنجاز',docsAccountOriginals());
- host.prepend(open);
- $('nativeDocsNotice').textContent='يمكنك فتح بيانات كل عمل داخل حسابك. نسخة PDF تعرض الإنجاز حسب المجال وتحافظ على خصوصية الطلاب.';
- $('nativeDocsCount').textContent=guidanceLoadInFlight?'جارٍ استرجاع أعمال حسابك لملف الإنجاز…':'';
- $('portfolioActions').classList.remove('hidden');
- $('printPortfolio').disabled=!activeUser||!db;
+function docsPortfolioMarkup(summary){
+ const metrics=[['الأعمال المفهرسة',summary.total],['مكتملة أو معتمدة',summary.completed],['أعمال لها شاهد متاح',summary.evidence],['أعمال لها قياس قبلي وبعدي',summary.measured],['مهام الخطة المكتملة',summary.planCompleted+' من '+summary.planTotal]];
+ const coverage=summary.indexReady?'الأعداد حسب المصادر المقروءة في الفترة المحددة.':'عرض جزئي حسب الفهارس المتاحة في هذه الجلسة.';
+ return '<div class="portfolio-cover"><small>مستندات الذات · التوجيه الطلابي</small><h2>ملف الإنجاز المهني</h2><p>'+esc(docsPortfolioPeriodLabel(summary.period))+'</p></div><h3>ملخص الفترة</h3><div class="portfolio-metrics">'+metrics.map(([label,count])=>'<div>'+esc(label)+'<strong>'+esc(count)+'</strong></div>').join('')+'</div><p>'+coverage+'</p><h3>أبرز الإنجازات الموثقة</h3>'+
+  (summary.highlights.length?'<ul>'+summary.highlights.map(item=>'<li>'+esc(item.label)+' · '+esc(item.documented)+' أعمال مكتملة لها شاهد</li>').join('')+'</ul>':'<p>تظهر أبرز المجالات عند توفر عدد كافٍ من الأعمال المكتملة ذات الشواهد.</p>')+
+  '<h3>مجالات الإنجاز</h3><table class="portfolio-table"><thead><tr><th>المجال</th><th>الأعمال</th><th>المكتملة والمعتمدة</th><th>المكتملة بشاهد</th></tr></thead><tbody>'+summary.groups.map(g=>'<tr><td>'+esc(g.label)+'</td><td>'+esc(g.total)+'</td><td>'+esc(g.completed)+'</td><td>'+esc(g.documented)+'</td></tr>').join('')+'</tbody></table><p>الأعداد معروضة ضمن نطاقات تراعي خصوصية الطلاب. القياس القبلي والبعدي يصف التغير المسجل.</p>';
 }
-function docsPrintProfessionalPortfolio(){
+function docsPrintProfessionalPortfolio(summary){
  if(!activeUser||!db||tab!=='portfolio')return;
- const summary=docsProfessionalSnapshot();
  const win=window.open('','_blank');if(!win){say('اسمح بفتح نافذة الطباعة');return}
  win.opener=null;
- win.document.open();win.document.write('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>ملف الإنجاز المهني</title><style>@page{size:A4;margin:16mm}body{font:14px Tahoma,Arial,sans-serif;color:#484443;line-height:1.8}'+docsPortfolioStyle+'</style><body>'+docsPortfolioMarkup(summary)+'</body></html>');win.document.close();win.focus();win.print();
+ win.document.open();win.document.write('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>ملف الإنجاز المهني</title><style>@page{size:A4;margin:16mm}body{font:14px Tahoma,Arial,sans-serif;color:#484443;line-height:1.8}'+docsPortfolioStyle+'@media print{.portfolio-cover{break-after:auto;padding:16mm 8mm}h3{break-after:avoid}thead{display:table-header-group}}</style><body>'+docsPortfolioMarkup(summary)+'</body></html>');win.document.close();win.focus();win.print();
 }
+function docsPreviewTermPortfolio(summary){
+ const existing=$('docsPortfolioShare');if(existing?.open)return;
+ const dialog=document.createElement('dialog');dialog.id='docsPortfolioShare';dialog.className='panel';dialog.setAttribute('aria-label','معاينة نسخة المشاركة');
+ dialog.innerHTML='<div class="row"><h2>معاينة نسخة المشاركة</h2><button type="button" class="btn" data-close>إغلاق</button></div><div data-preview></div><div class="actions"><button type="button" class="primary" data-print>طباعة أو حفظ PDF بحجم A4</button></div>';
+ dialog.querySelector('[data-preview]').innerHTML=docsPortfolioMarkup(summary);
+ dialog.querySelector('[data-close]').onclick=()=>dialog.close();
+ dialog.querySelector('[data-print]').onclick=()=>docsPrintProfessionalPortfolio(summary);
+ dialog.addEventListener('close',()=>dialog.remove(),{once:true});document.body.append(dialog);dialog.showModal();
+}
+function docsPortfolioButton(label,click,className='btn'){
+ const button=document.createElement('button');button.type='button';button.className=className;button.textContent=label;button.onclick=click;
+ return button;
+}
+function docsPortfolioHighlight(entry,isCurrent){
+ const article=document.createElement('article');article.className='portfolio-highlight';
+ const title=document.createElement('h4');title.textContent=docsWorkTitle(entry.row);
+ const meta=document.createElement('p');meta.className='muted';meta.textContent=[entry.date?docsPortfolioDate(entry.date)+' هـ':'تاريخ غير محدد',docsWorkLabels[entry.status]].join(' · ');
+ const details=document.createElement('dl');
+ function paint(values){
+  details.replaceChildren();
+  const evidence=entry.details.evidence===true||values.evidence===true?'شاهد مرفق':values.evidence===false?'لم يظهر شاهد مرفق':'الشواهد غير مفهرسة';
+  const measurement=entry.measurement;
+  for(const [label,value] of [['الهدف',values.goal],['الإجراء المسجّل',values.action],['الشاهد',evidence],['النتيجة',values.result],['قياس الأثر',measurement?measurement.label+' · قبلي '+measurement.before+' · بعدي '+measurement.after:'لم يُسجّل قياس أثر معتمد']]){
+   if(!value)continue;
+   const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;dd.textContent=value;details.append(dt,dd);
+  }
+ }
+ paint(entry.details);
+ article.append(title,meta,details,docsPortfolioButton('فتح السجل',()=>{if(isCurrent())docsWorkOpen(entry.row)}));
+ return {article,async fill(){
+  const row=entry.row;
+  if(row.accountSourceTable==='local'||(entry.details.goal&&entry.details.action&&entry.details.result))return;
+  try{
+   const id=encodeURIComponent(row.source_record_id);
+   const path=row.accountRecordKind==='a4'?'/api/students/a4-record?id='+id:'/api/guidance/record?type='+encodeURIComponent(row.accountSourceTable)+'&id='+id;
+   const data=await docsOfflineFetch(path);
+   if(isCurrent()&&article.isConnected&&data.record){
+    const values=window.docsFieldwork.termPortfolioDetails(data.record,entry.plan);
+    paint({...values,goal:values.goal||entry.details.goal,action:values.action||entry.details.action,result:values.result||entry.details.result});
+   }
+  }catch{}
+ }};
+}
+function docsRenderProfessionalPortfolio(rows){
+ const host=$('docs'),owner=activeUser,ownerDb=db;
+ const token=++docsPortfolioRenderToken,period=docsPortfolioActivePeriod();
+ host.replaceChildren();
+ const share=$('printPortfolio');
+ if(!owner||!ownerDb){share.disabled=true;return}
+ const isCurrent=()=>token===docsPortfolioRenderToken&&owner===activeUser&&ownerDb===db&&tab==='portfolio'&&activeWorkspace==='documents';
+ const intro=document.createElement('div');intro.className='portfolio-period';
+ intro.innerHTML='<div><h2>ملف الإنجاز الفصلي</h2><p class="muted" data-period-summary></p></div><label>الفترة<select aria-label="فترة ملف الإنجاز"></select></label><div class="portfolio-dates" hidden><label>من تاريخ هجري<input aria-label="بداية الفترة" autocomplete="off" placeholder="١٤٤٨/٠٣/١٠"></label><label>إلى تاريخ هجري<input aria-label="نهاية الفترة" autocomplete="off" placeholder="١٤٤٨/٠٧/٢٩"></label><button type="button" class="btn" data-apply>عرض الفترة</button></div><p class="muted" data-date-status role="status"></p>';
+ intro.querySelector('[data-period-summary]').textContent=docsPortfolioPeriodLabel(period);
+ const select=intro.querySelector('select'),dates=intro.querySelector('.portfolio-dates'),[start,end]=dates.querySelectorAll('input');
+ for(const term of [...docsPortfolioTerms].reverse())select.add(new Option(term.label,term.key));
+ select.add(new Option('جميع الفترات','all'));select.add(new Option('فترة هجرية مخصصة','custom'));select.value=period.key;
+ start.value=docsPortfolioDate(period.start);end.value=docsPortfolioDate(period.end);dates.hidden=period.key!=='custom';
+ select.onchange=()=>{
+  intro.querySelector('[data-date-status]').textContent='';dates.hidden=select.value!=='custom';
+  if(!dates.hidden){start.focus();return}
+  docsPortfolioPeriod=docsPortfolioTerms.find(term=>term.key===select.value)||docsPortfolioAll;draw();
+ };
+ dates.querySelector('[data-apply]').onclick=()=>{
+  const first=docsChronologyKey(start.value),last=docsChronologyKey(end.value);
+  if(first.length!==10||last.length!==10||first>last||!/^14/.test(docsLatinDigits(start.value))||!/^14/.test(docsLatinDigits(end.value))){
+   intro.querySelector('[data-date-status]').textContent='أدخل تاريخين هجريين بالترتيب بصيغة سنة/شهر/يوم.';return;
+  }
+  docsPortfolioPeriod={key:'custom',start:first,end:last};draw();
+ };
+ const main=document.createElement('div');main.className='portfolio-term-content';
+ host.append(intro,main);
+ $('nativeDocsNotice').textContent='تُجمع بيانات الملف تلقائيًا من الأعمال الأصلية والمتابعات المتاحة.';
+ $('nativeDocsCount').textContent=guidanceLoadInFlight?'جارٍ استرجاع أعمال حسابك لملف الإنجاز…':'';
+ $('portfolioActions').classList.remove('hidden');share.disabled=true;
+ main.textContent='جارٍ تجهيز مؤشرات الفترة…';
+ docsFollowupRows(owner,ownerDb).then(render,error=>{if(isCurrent())render([],'تعذر قراءة المتابعات المحلية. '+error.message)});
+ function render(followups,notice=''){
+  if(!isCurrent())return;
+  const indexReady=guidanceLoadedUser===owner&&!guidanceLoadError&&migratedA4LoadedUser===owner;
+  const model=window.docsFieldwork.buildTermPortfolio(rows,{
+   period,normalizeDate:docsChronologyKey,classify:classifyDocsWorkStatus,
+   followups:new Map(followups.map(entry=>[entry.id,entry.plan])),linkKey:row=>docsFollowupSource(row)?.id,indexReady,measurementReady:!notice
+  });
+  const forRows=(label,entries)=>docsOpenOriginalList(label,entries.map(entry=>entry.row));
+  const panel=(heading)=>{
+   const section=document.createElement('section'),h=document.createElement('h3');h.textContent=heading;section.append(h);main.append(section);return section;
+  };
+  main.replaceChildren();
+  if(!indexReady||notice){
+   const status=document.createElement('p');status.className='portfolio-note';status.textContent=notice||'عرض جزئي حتى يكتمل تحميل فهارس الحساب.';main.append(status);
+  }
+  const overview=panel('ملخص الفترة'),metrics=document.createElement('div');metrics.className='portfolio-metrics portfolio-private-metrics';overview.append(metrics);
+  const planDone=model.plan.filter(entry=>entry.completed).length;
+  const planValue=model.plan.length?Math.round(100*planDone/model.plan.length)+'٪':'—';
+  const planLabel='تنفيذ مهام الخطة'+(model.plan.length?' ('+planDone+' من '+model.plan.length+')':'');
+  for(const [label,value,entries] of [
+   ['مكتملة أو معتمدة',model.completed.length,model.completed],[planLabel,planValue,model.plan],
+   ['أعمال لها شاهد متاح',model.evidence.length,model.evidence],['أعمال لها قياس أثر معتمد',model.measurementReady?model.measured.length:'—',model.measured]
+  ]){
+   const button=docsPortfolioButton('',()=>forRows(label,entries));button.disabled=!entries.length;
+   const strong=document.createElement('strong'),small=document.createElement('span');strong.textContent=value;small.textContent=label;button.append(strong,small);metrics.append(button);
+  }
+  const open=docsPortfolioButton('عرض الأعمال الأصلية ('+model.entries.length+')',()=>forRows('أعمال ملف الإنجاز في الفترة',model.entries));open.id='docsPortfolioOriginals';open.disabled=!model.entries.length;overview.append(open);
+  if(period.start&&model.undated.length)overview.append(docsPortfolioButton('أعمال تحتاج تاريخًا كاملًا ('+model.undated.length+')',()=>docsOpenOriginalList('أعمال بلا تاريخ يوم مكتمل',model.undated)));
+  const highlights=panel('أبرز الإنجازات'),cards=document.createElement('div');cards.className='portfolio-highlights';highlights.append(cards);
+  if(!model.highlights.length)cards.textContent='لا تظهر أعمال موسومة مكتملة أو معتمدة في الفترة المعروضة.';
+  const views=model.highlights.map(entry=>docsPortfolioHighlight(entry,isCurrent));cards.append(...views.map(view=>view.article));
+  const domains=panel('مجالات العمل'),domainGrid=document.createElement('div');domainGrid.className='portfolio-domains';domains.append(domainGrid);
+  for(const group of model.groups){
+   const button=docsPortfolioButton(group.label+' · '+group.entries.length,()=>forRows(group.label,group.entries));button.disabled=!group.entries.length;domainGrid.append(button);
+  }
+  const review=panel('متابعة التوثيق');
+  if(!model.review.length)review.append(document.createTextNode('لا تظهر أعمال تحتاج متابعة توثيق في الفترة المعروضة.'));
+  for(const entry of model.review.slice(0,5))review.append(docsPortfolioButton(docsWorkTitle(entry.row)+' · '+entry.review.join('، '),()=>docsWorkOpen(entry.row),'docs-guidance-row'));
+  if(model.review.length>5)review.append(docsPortfolioButton('عرض جميع أعمال متابعة التوثيق ('+model.review.length+')',()=>forRows('أعمال متابعة التوثيق',model.review)));
+  const summary=window.docsFieldwork.buildTermPortfolioShare(model);
+  share.disabled=false;
+  share.onclick=()=>{if(isCurrent())docsPreviewTermPortfolio(summary)};
+  async function fillHighlights(){
+   for(const view of views){if(!isCurrent())return;await view.fill()}
+  }
+  fillHighlights();
+ }
+}
+document.addEventListener('athat-docs-logout',()=>{
+ docsPortfolioRenderToken++;docsPortfolioPeriod=null;$('docsPortfolioShare')?.remove();
+ if(tab==='portfolio')$('docs').replaceChildren();
+});
 
 function draw(){
  auditRender();
@@ -3052,7 +3196,7 @@ function printOriginalA4Docs(rows,prebuiltModels,preparedWindow){
 }
 
 function printDocs(rows){return printOriginalA4Docs(rows)}
-$('printDoc').onclick=()=>{const fields=fieldValues();printDocs([{title:$('docTitle').value,kind:activeTemplate.title,school:$('schoolName').value,department:a4Profile.department,counselor:a4Profile.counselor,schoolStage:a4Profile.stage,signature:docsSignerValues()[0]?.signatureUrl||'',signers:docsSignerValues(),programWeek:Number(a4Weeks.value),programName:a4Programs.value,number:$('documentNumber').value,hijriDate:$('hijriDate').value,fields,photos}])};$('printPortfolio').onclick=docsPrintProfessionalPortfolio;
+$('printDoc').onclick=()=>{const fields=fieldValues();printDocs([{title:$('docTitle').value,kind:activeTemplate.title,school:$('schoolName').value,department:a4Profile.department,counselor:a4Profile.counselor,schoolStage:a4Profile.stage,signature:docsSignerValues()[0]?.signatureUrl||'',signers:docsSignerValues(),programWeek:Number(a4Weeks.value),programName:a4Programs.value,number:$('documentNumber').value,hijriDate:$('hijriDate').value,fields,photos}])};
 $('backupBtn').onclick=()=>{workspaceGoto('settings');dsGet('dsBackup').click()};
 $('restoreFile').onchange=async e=>{try{const file=e.target.files[0];if(!file)return;const data=JSON.parse(await file.text());if(data.app!=='ATHAT-DOCS-UNIFIED'||!Array.isArray(data.documents))throw Error('النسخة غير صادرة من النماذج الموحدة.');if(!confirm('إضافة مستندات النسخة إلى أرشيفك الحالي؟'))return;for(const d of data.documents.slice(0,3000)){if(!d||typeof d.title!=='string'||!catalog.some(t=>t.title===d.kind))continue;const id=crypto.randomUUID();await task('readwrite',s=>s.put({...d,id,updated:new Date().toISOString(),photos:Array.isArray(d.photos)?d.photos.filter(p=>typeof p==='string'&&/^data:image\/(png|jpeg|webp);base64,/.test(p)).slice(0,10):[]}))}await refresh();say('تم استعادة المستندات')}catch(err){say('تعذرت الاستعادة: '+err.message)}e.target.value=''};
 async function docsRequireDestructiveConfirmation(description){
