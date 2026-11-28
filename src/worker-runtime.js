@@ -991,6 +991,9 @@ export default {async fetch(request,env){
     const reviewFields=[
   "COALESCE(json_extract(r.payload_json,'$.migration_source_table'),'') source_table,",
   "COALESCE(json_extract(r.payload_json,'$.migration_original.student_name'),json_extract(r.payload_json,'$.student_name'),'') source_student_name,",
+  "CASE WHEN json_array_length(r.payload_json,'$.attachments')>0 OR json_array_length(r.payload_json,'$.photos')>0",
+  "OR EXISTS (SELECT 1 FROM json_each(r.payload_json,'$.form_fields') f WHERE f.type='text' AND (f.value LIKE 'data:image/%' OR f.value LIKE 'data:application/pdf;%'))",
+  "OR EXISTS (SELECT 1 FROM docs_evidence_files e WHERE e.user_id=r.user_id AND e.parent_record_id=r.source_record_id AND e.status='linked') THEN 1 ELSE 0 END AS has_evidence,",
   "CASE WHEN r.source_record_id LIKE 'counselor-rewrite:%' OR json_extract(r.payload_json,'$.migration_source_table')='comprehensive_records' THEN 'مشتقة'",
   "WHEN json_extract(r.payload_json,'$.migration_source_table')='counselor_local' AND r.title LIKE 'سجل مرتبط%' THEN 'مرجعية'",
   "WHEN json_extract(r.payload_json,'$.migration_source_table')='evidences' THEN 'شاهد'",
