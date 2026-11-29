@@ -168,7 +168,8 @@ jobs:
                       await page.locator('#editor.visible').waitFor();
                       const title='Fixture document '+owner+' '+label;
                       await page.locator('#docTitle').fill(title);
-                      await page.locator('#editor [data-jump="saveDoc"]').click();
+                      const saveStep=page.locator('#editor [data-jump="saveDoc"]');
+                      if(await saveStep.isVisible())await saveStep.click();
                       await page.locator('#saveDoc').click();
                       const readDocuments=()=>page.evaluate(async id=>new Promise((resolve,reject)=>{
                         const request=indexedDB.open('athat-docs-unified-v2-'+id,3);
