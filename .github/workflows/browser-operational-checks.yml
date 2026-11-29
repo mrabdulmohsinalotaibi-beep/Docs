@@ -134,7 +134,8 @@ jobs:
                       try{await page.locator('#appMain').waitFor({state:'visible',timeout:15000})}catch(e){console.error('Mock login diagnostic '+label,await page.locator('#authMsg').textContent(), 'online=',await page.evaluate(()=>navigator.onLine));throw e}
                       await page.waitForFunction(name=>document.querySelector('#accountName')?.textContent===name,user.name);
                       await page.locator('#workspaceNav').waitFor({state:'visible'});
-                      for(const tab of ['documents','students','reports','messages','home']){
+                      assert.equal(await page.locator('#workspace-reports, #workspace-grades, [data-workspace="reports"]').count(),0);
+                      for(const tab of ['documents','students','messages','home']){
                         const button=page.locator('#workspaceNav [data-workspace="'+tab+'"]');
                         await button.click();
                         assert.equal(await button.getAttribute('aria-current'),'page');
