@@ -102,6 +102,26 @@ test("regional plans and local import work in browser without network upload", {
   assert.equal(await page.locator('[data-field="معرّف البرنامج"]').isVisible(),false);
   await page.locator('[data-field="ما تم تنفيذه"]').waitFor();
   const picked=await page.locator('#hijriDate').inputValue();
+  const goal=page.locator('[data-field="الهدف"]'),audience=page.locator('[data-field="الفئة المستهدفة"]');
+  await page.locator('#docTitle').fill('برنامج تنظيم وقت المراجعة');
+  let aiRequest;
+  await page.route('**/api/ai/deepseek',route=>{
+   aiRequest=route.request().postDataJSON();
+   const values={'الهدف':'مساعدة الطلاب على تنظيم وقت المراجعة','الفئة المستهدفة':'طلاب المدرسة'};
+   const suggestions=Object.fromEntries(aiRequest.fields.filter(f=>Object.hasOwn(values,f.label)).map(f=>[f.name,values[f.label]]));
+   return route.fulfill({json:{ok:true,suggestions}});
+  });
+  await page.getByRole('button',{name:'اقتراح صياغة',exact:true}).click();
+  await page.locator('#aiGenerate').click();
+  await page.locator('#aiUndoFill').waitFor();
+  assert.match(aiRequest.brief,/برنامج تنظيم وقت المراجعة/);
+  assert.equal(await goal.inputValue(),'مساعدة الطلاب على تنظيم وقت المراجعة');
+  assert.equal(await audience.inputValue(),'طلاب المدرسة');
+  await goal.fill('تعديل الموجّه على الهدف');
+  await page.locator('#aiUndoFill').click();
+  assert.equal(await goal.inputValue(),'تعديل الموجّه على الهدف');
+  assert.equal(await audience.inputValue(),'');
+
   await page.locator('#docTitle').fill('برنامج تجريبي مختصر');
   await page.locator('[data-field="ما تم تنفيذه"]').fill('لقاء إرشادي عن أهداف التحصيل الدراسي');
   await page.locator('#saveDoc').click();

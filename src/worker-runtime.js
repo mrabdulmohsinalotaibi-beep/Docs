@@ -1050,7 +1050,7 @@ export default {async fetch(request,env){
   catch{return json({ok:false,code:"INVALID_JSON"},400)}
   if(!data||typeof data!=="object"||Array.isArray(data))return json({ok:false,code:"INVALID_INPUT"},400);
   const brief=typeof data.brief==="string"?data.brief.trim().slice(0,4000):"";
-  if(brief.length<8)return json({ok:false,code:"BRIEF_REQUIRED",message:"اكتب وصفًا من ثمانية أحرف على الأقل."},400);
+  if(brief.length<3)return json({ok:false,code:"BRIEF_REQUIRED",message:"أدخل معلومة تساعد على تعبئة النموذج."},400);
   const forbidden=/اسم الطالب|هوية|سجل مدني|جوال|هاتف|اتصال|البريد|الصف|الفصل|تاريخ|رقم|درجة|حسم|المريض|مرض|التشخيص|الحاضرون|أعضاء|الطالب|ولي الأمر|صورة|توقيع|المرسل إليه/i;
   const safeFields=Array.isArray(data.fields)?data.fields.slice(0,45).filter(f=>f&&typeof f.name==="string"&&/^f\d{1,2}$/.test(f.name)&&typeof f.label==="string"&&f.label.length<=130&&!forbidden.test(f.label)&&!/^معرّف|^حالة (?:المستند|العمل)$/.test(f.label)).map(f=>({name:f.name,label:f.label,type:f.type==="textarea"?"textarea":"text",options:Array.isArray(f.options)?f.options.filter(v=>typeof v==="string"&&v.length<=100).slice(0,12):[]})):[];
   const mode=["rewrite","ideas"].includes(data.mode)?data.mode:"fill";
