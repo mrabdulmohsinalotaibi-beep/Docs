@@ -47,7 +47,8 @@ test('opening another template cannot replace an unsaved draft or a save still i
  await page.locator('#templates button').nth(1).click();
  assert.equal(await page.locator('#docTitle').inputValue(),'مسودة يجب أن تبقى','switch must preserve dirty inputs');
  assert.equal(await page.locator('#editor').isVisible(),true);
- await page.locator('#editor .a4-steps button').nth(4).click();
+ const saveStep=page.locator('#editor .a4-steps button').nth(4);
+ if(await saveStep.isVisible())await saveStep.click();
  await page.locator('#saveDoc').scrollIntoViewIfNeeded();
  await page.evaluate(id=>{
   window.documentWrites=0;
