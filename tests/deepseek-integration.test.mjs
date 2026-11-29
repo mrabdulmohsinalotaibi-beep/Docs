@@ -41,3 +41,43 @@ test('record suggestions cover visible editable program fields and keep sensitiv
  assert.match(client,/aiManualSave\|\|!activeUser/);
  assert.match(code,/mode==="ideas"[\s\S]*?لا تدّع وقوعها/);
 });
+
+test('research searches the public topic, passes sources to the writer, and returns only retrieved citations',async()=>{
+ const start=code.indexOf('async function counselorResearchSources(');
+ const stop=code.indexOf('function json(',start);
+ const routeStart=code.indexOf('if(path==="/api/ai/deepseek")');
+ const routeEnd=code.indexOf('if(path==="/api/ai/smart-fill"',routeStart);
+ const calls=[];
+ const fetch=async(input,options)=>{
+  const url=new URL(input);
+  calls.push({url,options});
+  if(url.hostname==='api.crossref.org')return Response.json({message:{items:[
+   {DOI:'10.1234/attendance',title:['School attendance'],abstract:'<p>Attendance monitoring and family engagement.</p>'}
+  ]}});
+  if(url.hostname==='api.search.brave.com')return Response.json({web:{results:[
+   {url:'https://www.moe.gov.sa/guide',title:'دليل مدرسي',description:'إجراءات المتابعة'}
+  ]}});
+  return Response.json({choices:[{message:{content:JSON.stringify({suggestions:{f0:'ستُراجع سجلات التأخر أسبوعيًا.'},sourceIds:[1,2,999]})}}]});
+ };
+ const run=vm.runInNewContext(code.slice(start,stop)+'\n(async(request,env)=>{const url=new URL(request.url),path=url.pathname;'+code.slice(routeStart,routeEnd)+'})',{
+  URL,URLSearchParams,AbortSignal,fetch,docsIdent:async()=>({id:'test'}),json:(body,status=200)=>Response.json(body,{status})
+ });
+ const topic='خفض التأخر الصباحي';
+ const origin='https://docs.athat.app';
+ const request=new Request(origin+'/api/ai/deepseek',{method:'POST',headers:{origin,'content-type':'application/json'},
+  body:JSON.stringify({mode:'research',brief:topic,fields:[{name:'f0',label:'الهدف'}],values:{f0:'بيانات السجل'}})});
+ const result=await run(request,{DEEPSEEK_API_KEY:'test',BRAVE_SEARCH_API_KEY:'test'});
+ assert.equal(result.status,200);
+ const searched=calls.filter(call=>call.url.hostname!=='api.deepseek.com');
+ assert.equal(searched.length,3);
+ assert.ok(searched.every(({url})=>decodeURIComponent(url.href).includes(topic.replaceAll(' ','+'))));
+ assert.ok(searched.every(({url})=>!decodeURIComponent(url.href).includes('بيانات')));
+ const prompt=JSON.parse(calls.at(-1).options.body);
+ const context=JSON.parse(prompt.messages[1].content);
+ assert.equal(context.execution,false);
+ assert.equal(context.values.f0,'بيانات السجل');
+ assert.equal(context.sources[1].excerpt,'Attendance monitoring and family engagement.');
+ const payload=await result.json();
+ assert.deepEqual(payload.references.map(ref=>ref.url),['https://www.moe.gov.sa/guide','https://doi.org/10.1234/attendance']);
+ assert.equal(payload.suggestions.f0,'ستُراجع سجلات التأخر أسبوعيًا.');
+});
