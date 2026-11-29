@@ -109,9 +109,10 @@ test("regional plans and local import work in browser without network upload", {
    aiRequest=route.request().postDataJSON();
    const values={'الهدف':'مساعدة الطلاب على تنظيم وقت المراجعة','الفئة المستهدفة':'طلاب المدرسة'};
    const suggestions=Object.fromEntries(aiRequest.fields.filter(f=>Object.hasOwn(values,f.label)).map(f=>[f.name,values[f.label]]));
-   return route.fulfill({json:{ok:true,suggestions}});
+   const references=[{kind:'دراسة علمية',title:'مرجع تجريبي',url:'https://doi.org/10.1234/test'}];
+   return route.fulfill({json:{ok:true,suggestions,references,webAvailable:true}});
   });
-  await page.getByRole('button',{name:'اقتراح صياغة',exact:true}).click();
+  await page.getByRole('button',{name:'المساعد الذكي',exact:true}).click();
   await page.locator('#aiGenerate').click();
   await page.locator('#aiUndoFill').waitFor();
   assert.match(aiRequest.brief,/برنامج تنظيم وقت المراجعة/);
@@ -123,6 +124,14 @@ test("regional plans and local import work in browser without network upload", {
   assert.equal(await audience.inputValue(),'');
 
   await page.locator('#docTitle').fill('برنامج تجريبي مختصر');
+  await page.getByRole('button',{name:'بحث وكتابة المستند',exact:true}).click();
+  await page.locator('#officialFields [data-field="المصادر والمراجع"]').waitFor();
+  assert.equal(aiRequest.mode,'research');
+  assert.equal(aiRequest.brief,'برنامج تجريبي مختصر');
+  assert.match(await page.locator('#officialFields [data-field="المصادر والمراجع"]').inputValue(),/10\.1234\/test/);
+  assert.equal(await goal.inputValue(),'تعديل الموجّه على الهدف');
+  assert.equal(await audience.inputValue(),'طلاب المدرسة');
+
   await page.locator('[data-field="ما تم تنفيذه"]').fill('لقاء إرشادي عن أهداف التحصيل الدراسي');
   await page.locator('#saveDoc').click();
   await page.locator('#docsEditorSaveStatus[data-state="saved"]').waitFor();
