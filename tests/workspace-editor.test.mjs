@@ -43,8 +43,6 @@ test('the original-record inventory excludes linked references and generated cop
  assert.match(worker,/counselor-rewrite:%/);
  assert.match(worker,/comprehensive_records/);
  assert.match(appScript,/if\(r\.review_group!=='أصل عملي'\)continue/);
- assert.match(appScript,/function docsReviewCounts\(\)/);
- assert.match(page,/id="docsReliableBreakdown"/);
  assert.match(page,/id="migratedA4Group"/);
 });
 test('opening an original prepopulates documented source fields without inventing data',()=>{
@@ -55,10 +53,10 @@ test('opening an original prepopulates documented source fields without inventin
  assert.match(appScript,/if\(oldDerived&&!options\.forceNew\)\{edit\(await hydrateNativeA4Evidence\(oldDerived,sourceId\)\);return\}/);
 });
 
-test('five primary navigation pages exist and Settings is separate',()=>{
- assert.match(appScript,/\['home','الرئيسية'\],\['documents','المستندات'\],\['students','الطلاب'\],\['reports','التقارير'\],\['messages','الرسائل'\]/);
- assert.match(page,/#workspaceNav\{display:grid;grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);
- assert.match(page,/#workspaceNav\{position:fixed!important;[^}]*grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);
+test('four primary navigation pages exist and Settings is separate',()=>{
+ assert.match(appScript,/\['home','الرئيسية'\],\['documents','المستندات'\],\['students','الطلاب'\],\['messages','الرسائل'\]/);
+ assert.match(page,/#workspaceNav\{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
+ assert.match(page,/#workspaceNav\{position:fixed!important;[^}]*grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
  assert.match(appScript,/workspacePages\.messages/);
  assert.match(appScript,/settingsButton\.onclick=\(\)=>workspaceGoto\('settings'\)/);
  assert.match(appScript,/workspacePages\.documents\.append\(recordsHeader,selector,originalWorks,docsGuidancePanel,originalTemplates,programBundle,originalArchive,review,originalEditor\)/);
@@ -173,31 +171,6 @@ test('source record edits are authenticated, scoped to the actual student, and d
  assert.match(api,/RECORD_NOT_LINKED/);
  assert.match(api,/INSERT INTO docs_student_record_edits\(user_id,student_key,source_table,source_record_id,fields_json/);
  assert.doesNotMatch(api,/UPDATE athat_import_records|INSERT INTO docs_a4_records|DELETE FROM/);
-});
-
-test('reports dashboard has four distinct functional sections and no duplicated record lists',()=>{
- for(const id of ['reportsSubnav','reportsDashboard','reportsAnalytics','reportsOfficial','reportsExport','reportsTopMetrics','reportsStudentBars','reportsDraft','reportsExportExcel','reportsPrintSummary'])assert.match(appScript,new RegExp(id));
- for(const tab of ['dashboard','analytics','official','export'])assert.match(appScript,new RegExp('data-report-tab="'+tab+'"'));
- assert.match(appScript,/function openReportTab\(name\)/);
- assert.match(appScript,/if\(target==='reports'\)\{refreshReportSummary\(\);loadReportSources\(\)\}/);
- assert.match(appScript,/function reportsRows\(ignoreFilters=false\)/);
- assert.match(appScript,/nativeA4Rows\(\)/);
- assert.match(appScript,/docsCanonicalKey\(doc\)/);
- assert.match(appScript,/reportsStudentLink\(filter\)/);
- assert.match(appScript,/workspaceGoto\('documents'\);openDocsView\('works'\)/);
-});
-test('reports only aggregate private data and exports are derived without new DB records',()=>{
- assert.match(appScript,/reportsStudentReady\?String\(reportsStudents\.length\):'—'/);
- assert.match(appScript,/reportsCare\.filter\(r=>Number\(r\.health\|\|0\)>0\)/);
- assert.match(appScript,/Promise\.allSettled\(paths\.map/);
- assert.match(appScript,/if\(owner!==activeUser\)return/);
- assert.match(appScript,/function reportsCsvCell\(value\)/);
- assert.match(appScript,/textContent=text/);
- assert.match(appScript,/win\.print\(\)/);
- assert.match(appScript,/لم يُنشأ مستند أو سجل جديد/);
- const reporting=appScript.slice(appScript.indexOf('const reportIntro=document.createElement'),appScript.indexOf('workspacePages.students.append(docsStudentsNav'));
- assert.doesNotMatch(reporting,/INSERT INTO|docs\.push\(|db\.transaction\(|createNativeFromA4\(/);
- assert.doesNotMatch(reporting,/reportsDownload\([^;]*student\.name/);
 });
 
 test('portfolio opens all account records and does not inherit stale filters',()=>{

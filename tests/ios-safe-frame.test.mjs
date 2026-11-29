@@ -23,7 +23,7 @@ test('bottom navigation and main content respect home indicator',()=>{
 });
 test('site layout is horizontally constrained without disabling print',()=>{
  assert.match(css,/html\{[^}]*overflow-x:clip/s);
- assert.match(css,/\.grade-table-wrap,\.docs-records-table-wrap,\.grade-print-scroll\{[^}]*overflow-x:auto/s);
+ assert.match(css,/\.docs-records-table-wrap\{[^}]*overflow-x:auto/s);
  assert.match(css,/@media print\{/);
  assert.match(css,/#workspaceNav\{display:none!important\}/);
 });
