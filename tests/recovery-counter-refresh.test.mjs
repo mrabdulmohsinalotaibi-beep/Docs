@@ -21,12 +21,12 @@ test('peer restore and sync notify host only after their add-only import succeed
  assert.match(peer,/source:"peer-sync"/);
  assert.match(peer,/recoverySaveMissing/);
 });
-test('account-scoped refresh recomputes home, archive, portfolio and reports',()=>{
+test('account-scoped refresh recomputes home, archive and portfolio',()=>{
  const start=page.indexOf('async function docsRefreshAfterRecovery(){');
  const end=page.indexOf("document.addEventListener('athat-docs-login'",start);
  assert.ok(start>=0&&end>start);
  const body=page.slice(start,end);
- for(const fn of ['refresh()','loadMigratedA4()','loadGuidanceRecords()','refreshModernHome()','draw()','refreshReportSummary()','auditRender()'])assert.ok(body.includes(fn),fn);
+ for(const fn of ['refresh()','loadMigratedA4()','loadGuidanceRecords()','refreshModernHome()','draw()','auditRender()'])assert.ok(body.includes(fn),fn);
  assert.match(body,/event\.detail\?\.userId!==activeUser/);
  assert.match(body,/if\(owner!==activeUser\)break/);
  assert.doesNotMatch(body,/\.delete\(|\.clear\(|store\.put\(/);

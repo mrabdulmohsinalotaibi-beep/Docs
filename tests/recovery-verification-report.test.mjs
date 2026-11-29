@@ -32,7 +32,7 @@ test('A4 print is account gated and reports only aggregated statistics',()=>{
  assert.match(report,/تاريخ التقرير \(هجري\)/);
  assert.doesNotMatch(report,/student_name|national_id|student_key|\.body|\.photos/);
  assert.match(page,/docsRestoreReport\.owner!==activeUser/);
- assert.match(page,/reportsPrintText\(docsRestoreReportText\(docsRestoreReport\)/);
+ assert.match(page,/docsPrintPlainText\(docsRestoreReportText\(docsRestoreReport\)/);
 });
 test('add-only recovery remains intact and reports remaining local candidates',()=>{
  assert.match(page,/store\.add\(row\)/);

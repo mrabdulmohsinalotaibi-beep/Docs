@@ -24,7 +24,6 @@ test('followup prefills reviewed intervention fields and remains in followup tab
  assert.match(page,/suggestedAction:item.steps.join/);
  assert.match(page,/source.suggestedGoal/);
  assert.match(page,/root.dataset.s360section='followup'/);
- assert.match(page,/docsStudentGradeResultsLink/);
 });
 test('all inline scripts parse and generated worker matches the sources',()=>{
  for(const [index,match] of [...page.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].entries()){

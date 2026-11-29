@@ -32,7 +32,7 @@ test('printable report contains aggregated statistics but not personal identifie
  assert.match(page,/id="docsIntegrityPanel"/);
  assert.match(page,/id="docsIntegrityScan"/);
  assert.match(page,/id="docsIntegrityPrint"/);
- assert.match(page,/reportsPrintText\(docsIntegrityText\(docsIntegrityLast\)/);
+ assert.match(page,/docsPrintPlainText\(docsIntegrityText\(docsIntegrityLast\)/);
  const report=page.slice(page.indexOf('function docsIntegrityText('),page.indexOf('function docsIntegrityShow('));
  assert.match(report,/تاريخ الفحص \(هجري\)/);
  assert.match(report,/المرفقات المعروفة غير المحفوظة/);
