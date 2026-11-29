@@ -1225,7 +1225,8 @@ body[data-docs-theme="terracotta"] .s360-hero{background:#484443!important;color
 <h3>مساعد مستندات الذات الذكي</h3>
 <select id="aiMode" aria-label="خيارات تعبئة المستند"><option value="fill">تعبئة من المعلومات التي أدخلتها</option><option value="ideas">مسودة مقترحة بالأفكار</option><option value="rewrite">تحسين صياغة الحقول النصية</option><option value="summary">تلخيص محتوى المستند</option></select>
 <p class="muted">تستخدم التعبئة الذكية نص الحقول المناسبة والملاحظة الإضافية عبر DeepSeek. احذف أي بيانات شخصية من النص قبل التوليد.</p><textarea id="aiBrief" rows="3" placeholder="ملاحظة إضافية اختيارية، دون أسماء أو بيانات شخصية…"  aria-label="وصف المستند أو المطلوب"></textarea>
-<div class="ai-controls"><button type="button" id="aiGenerate">✦ تعبئة الخانات الفارغة</button><button type="button" id="aiUndoFill" hidden>تراجع عن التعبئة</button><button type="button" class="secondary hidden" id="aiApplyAll">تطبيق المقترحات المحددة</button></div>
+<p class="muted">للبحث والكتابة، استخدم عنوانًا عامًا. يُرسل العنوان إلى خدمات البحث، وتُرسل النصوص المناسبة من التقرير إلى DeepSeek عند صياغته. احذف الأسماء والبيانات الشخصية قبل المتابعة.</p>
+<div class="ai-controls"><button type="button" id="aiResearch">بحث وكتابة المستند</button><button type="button" id="aiGenerate">✦ تعبئة الخانات الفارغة</button><button type="button" id="aiUndoFill" hidden>تراجع عن التعبئة</button><button type="button" class="secondary hidden" id="aiApplyAll">تطبيق المقترحات المحددة</button></div>
 <p id="aiNotice" role="status" aria-live="polite"></p><div id="aiSuggestions" class="ai-suggestions"></div></section>
 <div class="paper">
 <div class="official-head"><div class="org"><strong>المملكة العربية السعودية</strong><span>وزارة التعليم</span><span id="previewDepartment"></span><input id="schoolName" placeholder="يُحدد من إعدادات الحساب" aria-label="اسم المدرسة (تلقائي)" readonly tabindex="-1"><span id="previewCounselor"></span></div><div class="ministry" aria-label="شعار وزارة التعليم"><img id="officialMinistryLogo" alt="شعار وزارة التعليم" width="100" height="75"></div><div class="ref"><input id="documentNumber" type="hidden"><label>التاريخ الهجري<input id="hijriDate" placeholder="١٤٤٨/٠٥/..." aria-label="التاريخ الهجري"></label></div></div>
@@ -1537,6 +1538,56 @@ function aiShowSuggestions(items){
  }
  $('aiApplyAll').classList.toggle('hidden',!Object.keys(aiSuggested).length);
 }
+$('aiResearch').onclick=async()=>{
+ if(aiBusy)return;
+ const title=$('docTitle').value.trim();
+ if(title.length<3)return aiStatus('اكتب عنوان الموضوع في خانة عنوان المستند أولًا.',true);
+ const referencesLabel='المصادر والمراجع';
+ const fields=aiFields().filter(({el,label})=>el!==$('docTitle')&&label!==referencesLabel);
+ const workStatus=$('officialFields').querySelector('[data-field="حالة العمل"]')?.value||'';
+ const execution=/^(منفذ|مكتمل)$/.test(workStatus)||
+  /^(منفذ|مكتمل)$/.test($('docStatus').value)||
+  fields.some(({label,value})=>/^(ما تم تنفيذه|الأعمال المنفذة|النتائج الفعلية)$/.test(label)&&value&&!value.startsWith('['));
+ const empty=fields.filter(({value})=>!value||/^\[يُ?ستكمل\]/.test(value));
+ const reviewOnly=!empty.length;
+ const eligible=reviewOnly?fields.filter(({el})=>el.tagName==='TEXTAREA'):empty;
+ if(!eligible.length)return aiStatus('لا توجد حقول نصية قابلة لإعادة الصياغة.',true);
+ const ordered=[...eligible,...fields.filter(field=>!eligible.includes(field))];
+ const batch=ordered.slice(0,45);
+ const requestFields=batch.map(({el,label},i)=>({name:'f'+i,label,type:el.tagName==='TEXTAREA'?'textarea':'text',
+  options:el.tagName==='SELECT'?[...el.options].map(option=>option.value).filter(value=>value&&value.length<=100).slice(0,8):[]}));
+ const values=Object.fromEntries(batch.map(({value},i)=>['f'+i,value.slice(0,140)]));
+ const session=docsEditorSession,owner=activeUser;
+ const stillEditing=()=>docsEditorSession===session&&activeUser===owner;
+ aiBusy=true;$('aiResearch').disabled=true;$('aiGenerate').disabled=true;
+ aiResetSuggestions();aiStatus('جارٍ البحث عن المصادر وكتابة المستند…');
+ try{
+  const payload=await aiRequest('/api/ai/deepseek',{mode:'research',brief:title,recordType:$('docKind').value,execution,fields:requestFields,values},aiAuthToken);
+  if(!stillEditing())return;
+  if($('docTitle').value.trim()!==title)return aiStatus('تغيّر العنوان أثناء البحث. أعد تشغيل البحث للعنوان الجديد.',true);
+  const content=Object.create(null);
+  for(const [i,field] of batch.entries()){
+   const value=payload.suggestions?.['f'+i];
+   if(eligible.includes(field)&&field.el.isConnected&&field.el.value.trim()===field.value&&typeof value==='string'&&value.trim()&&!value.startsWith('['))content[field.label]=value;
+  }
+  if(!Object.keys(content).length)return aiStatus('لم تتوفر حقول قابلة للتعبئة من نتائج البحث.',true);
+  const references=payload.references.map(({kind,title,url})=>kind+' — '+title+'\n'+url).join('\n\n');
+  const storedReference=[...$('officialFields').querySelectorAll('[data-field]')].find(el=>el.dataset.field===referencesLabel);
+  if(!storedReference){
+   const label=document.createElement('label');label.className='wide';label.textContent=referencesLabel;
+   const input=document.createElement('textarea');input.dataset.field=referencesLabel;input.rows=3;
+   label.append(input);$('officialFields').append(label);
+  }
+  content[referencesLabel]=[storedReference?.value,references].filter(Boolean).join('\n\n');
+  if(docsSaveInFlight){aiShowSuggestions(content);return aiStatus('اكتمل البحث. انتظر انتهاء الحفظ ثم طبّق النص.',true)}
+  aiShowSuggestions(content);
+  $('aiApplyAll').click();
+  aiStatus((execution?'تمت صياغة المستند اعتمادًا على بيانات السجل والمصادر. ':'تمت كتابة خطة إرشادية داخل النموذج. ')+
+   (payload.webAvailable?'':'استُخدم البحث العلمي. البحث العام يحتاج إلى تفعيل. ')+'راجع النص والمراجع قبل الحفظ.');
+ }catch(e){
+  if(stillEditing())aiStatus('تعذر البحث والكتابة: '+(e.name==='AbortError'?'انتهت مهلة الاتصال.':e.message),true);
+ }finally{aiBusy=false;$('aiResearch').disabled=false;$('aiGenerate').disabled=false}
+};
 $('aiGenerate').onclick=async()=>{
  if(aiBusy)return;
 
@@ -6005,7 +6056,7 @@ document.body.append($('s360A4Preview'));
   panels[index].before(button);disclosures.set(index,button);
   button.onclick=()=>{panels[index].hidden=!panels[index].hidden;button.setAttribute('aria-expanded',String(!panels[index].hidden))};
  }
- const assistantToggle=document.createElement('button');assistantToggle.type='button';assistantToggle.className='btn docs-program-disclosure';assistantToggle.textContent='اقتراح صياغة';assistantToggle.hidden=true;
+ const assistantToggle=document.createElement('button');assistantToggle.type='button';assistantToggle.className='btn docs-program-disclosure';assistantToggle.textContent='المساعد الذكي';assistantToggle.hidden=true;
  if(aiPanel)aiPanel.before(assistantToggle);
  assistantToggle.onclick=()=>{aiPanel.hidden=!aiPanel.hidden;assistantToggle.setAttribute('aria-expanded',String(!aiPanel.hidden))};
  let active=0;
