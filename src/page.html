@@ -1224,8 +1224,8 @@ body[data-docs-theme="terracotta"] .s360-hero{background:#484443!important;color
 </section><section class="ai-panel" id="athatAi" aria-label="مساعد مستندات الذات الذكي">
 <h3>مساعد مستندات الذات الذكي</h3>
 <select id="aiMode" aria-label="خيارات تعبئة المستند"><option value="fill">تعبئة من المعلومات التي أدخلتها</option><option value="ideas">مسودة مقترحة بالأفكار</option><option value="rewrite">تحسين صياغة الحقول النصية</option><option value="summary">تلخيص محتوى المستند</option></select>
-<textarea id="aiBrief" rows="3" placeholder="اكتب المعلومات أو فكرة السجل دون أسماء أو بيانات شخصية…"  aria-label="وصف المستند أو المطلوب"></textarea>
-<div class="ai-controls"><button type="button" id="aiGenerate">✦ توليد المقترحات</button><button type="button" class="secondary hidden" id="aiApplyAll">تطبيق المقترحات المحددة</button></div>
+<p class="muted">تستخدم التعبئة الذكية نص الحقول المناسبة والملاحظة الإضافية عبر DeepSeek. احذف أي بيانات شخصية من النص قبل التوليد.</p><textarea id="aiBrief" rows="3" placeholder="ملاحظة إضافية اختيارية، دون أسماء أو بيانات شخصية…"  aria-label="وصف المستند أو المطلوب"></textarea>
+<div class="ai-controls"><button type="button" id="aiGenerate">✦ تعبئة الخانات الفارغة</button><button type="button" id="aiUndoFill" hidden>تراجع عن التعبئة</button><button type="button" class="secondary hidden" id="aiApplyAll">تطبيق المقترحات المحددة</button></div>
 <p id="aiNotice" role="status" aria-live="polite"></p><div id="aiSuggestions" class="ai-suggestions"></div></section>
 <div class="paper">
 <div class="official-head"><div class="org"><strong>المملكة العربية السعودية</strong><span>وزارة التعليم</span><span id="previewDepartment"></span><input id="schoolName" placeholder="يُحدد من إعدادات الحساب" aria-label="اسم المدرسة (تلقائي)" readonly tabindex="-1"><span id="previewCounselor"></span></div><div class="ministry" aria-label="شعار وزارة التعليم"><img id="officialMinistryLogo" alt="شعار وزارة التعليم" width="100" height="75"></div><div class="ref"><input id="documentNumber" type="hidden"><label>التاريخ الهجري<input id="hijriDate" placeholder="١٤٤٨/٠٥/..." aria-label="التاريخ الهجري"></label></div></div>
@@ -1498,10 +1498,11 @@ function renderFields(fields,values){
  if(compact)el.append(extras);
 }
 
-let aiAuthToken='',aiSuggested={},aiSuggestedSource={},aiBusy=false,aiManualSave=false;
+let aiAuthToken='',aiSuggested={},aiSuggestedSource={},aiBusy=false,aiManualSave=false,aiUndo=[];
 const aiSensitive=/اسم الطالب|هوية|سجل مدني|جوال|هاتف|اتصال|البريد|الصف|الفصل|تاريخ|رقم|درجة|حسم|المريض|مرض|التشخيص|الحاضرون|أعضاء|الطالب|ولي الأمر|صورة|توقيع|المرسل إليه/i;
 function aiAllowed(field){return !aiSensitive.test(field)&&!/^معرّف|^حالة (?:المستند|العمل)$/.test(field)}
 function aiStatus(message,bad=false){const node=$('aiNotice');node.textContent=message;node.classList.toggle('ai-error',bad)}
+function aiClearUndo(){aiUndo=[];$('aiUndoFill').hidden=true}
 function aiResetSuggestions(){aiSuggested={};aiSuggestedSource={};$('aiSuggestions').replaceChildren();$('aiApplyAll').classList.add('hidden')}
 function aiSession(active){if(!active){aiResetSuggestions();aiStatus('')}}
 async function aiRequest(url,body,token){
@@ -1539,11 +1540,13 @@ function aiShowSuggestions(items){
 $('aiGenerate').onclick=async()=>{
  if(aiBusy)return;
 
- const brief=$('aiBrief').value.trim().slice(0,4000),mode=$('aiMode').value;
- if(mode!=='ideas'&&brief.length<8)return aiStatus('اكتب وصفًا من ثمانية أحرف على الأقل.',true);
+ const mode=$('aiMode').value,fields=aiFields();
+ const context=fields.filter(f=>f.value&&f.el.tagName!=='SELECT').map(f=>f.label+': '+f.value.slice(0,450)).join('\n');
+ const brief=[ $('aiBrief').value.trim(),context ].filter(Boolean).join('\n').slice(0,4000);
+ if(mode!=='ideas'&&brief.length<3)return aiStatus('أدخل معلومة واقعية في النموذج أو في الملاحظة الإضافية.',true);
  aiBusy=true;$('aiGenerate').disabled=true;aiResetSuggestions();aiStatus('جارٍ إعداد المقترحات بواسطة DeepSeek…');
  try{
-  const fields=aiFields(),session=docsEditorSession,owner=activeUser;
+  const session=docsEditorSession,owner=activeUser;
   const stillEditing=()=>docsEditorSession===session&&activeUser===owner;
   if(mode==='fill'||mode==='rewrite'||mode==='ideas'){
    const eligible=fields.filter(f=>mode==='rewrite'?!!f.value:!f.value);
@@ -1557,10 +1560,14 @@ $('aiGenerate').onclick=async()=>{
     if(!stillEditing())return;
     for(const [i,f] of batch.entries()){
      const value=r.suggestions?.['f'+i];
-     if(typeof value==='string'&&value.trim()&&f.el.value.trim()===f.value)proposals[f.label]=value;
+     if(typeof value==='string'&&value.trim()&&!/^\s*\[يُ?ستكمل\]\s*$/.test(value)&&f.el.value.trim()===f.value)proposals[f.label]=value;
     }
    }
    aiShowSuggestions(proposals);
+   if(mode==='fill'&&Object.keys(aiSuggested).length){
+    $('aiApplyAll').click();
+    return;
+   }
   }else{
    const currentText=fields.filter(f=>f.value).map(f=>f.label+': '+f.value.slice(0,1000)).join('\n').slice(0,4000);
    const r=await aiRequest('/api/ai/deepseek',{task:mode==='summary'?'summary':'document',audience:'الموجّه الطلابي',brief,context:'النموذج: '+$('docKind').value+'. لا تخترع حقائق أو أسماء أو أعداد أو تواريخ. ضع المعلومات الناقصة بصيغة [يُستكمل].',currentText,userNote:'صياغة عربية رسمية واضحة؛ لا تفترض اكتمال أي إجراء.'},aiAuthToken);
@@ -1578,18 +1585,34 @@ $('aiGenerate').onclick=async()=>{
 $('aiApplyAll').onclick=()=>{
  if(docsSaveInFlight)return aiStatus('انتظر اكتمال الحفظ قبل تطبيق المقترحات.',true);
  const fields=new Map(aiFields().map(f=>[f.label,f.el]));
- let applied=0;
+ const changes=[];
  for(const check of $('aiSuggestions').querySelectorAll('input[data-ai-label]:checked')){
   const label=check.dataset.aiLabel,field=fields.get(label);
   if(field&&Object.hasOwn(aiSuggested,label)&&field.value===aiSuggestedSource[label]){
    if(field.tagName==='SELECT'&&![...field.options].some(option=>option.value===aiSuggested[label]))continue;
    aiManualSave=true;
    clearTimeout(docsAutoSaveTimer);docsAutoSaveTimer=null;docsAutoSavePending=false;
-   field.value=aiSuggested[label];field.dispatchEvent(new Event('input',{bubbles:true}));applied++;
+   const previous=field.value;field.value=aiSuggested[label];changes.push({field,previous,next:field.value});field.dispatchEvent(new Event('input',{bubbles:true}));if(field.tagName==='SELECT')field.dispatchEvent(new Event('change',{bubbles:true}));
   }
  }
- aiResetSuggestions();aiStatus(applied?'تم تطبيق '+applied+' اقتراحًا في المحرر. راجع واحفظ المستند يدويًا.':'لم تُطبّق مقترحات. إذا عدّلت الحقول بعد التوليد، اطلب اقتراحات جديدة.');
+ if(changes.length){aiUndo=changes;$('aiUndoFill').hidden=false}
+ aiResetSuggestions();aiStatus(changes.length?'تمت تعبئة '+changes.length+' خانات. راجعها قبل الحفظ.':'لم تُطبّق مقترحات. إذا عدّلت الحقول بعد التوليد، اطلب اقتراحات جديدة.');
 };
+$('aiUndoFill').onclick=()=>{
+ if(docsSaveInFlight)return aiStatus('انتظر اكتمال الحفظ قبل التراجع.',true);
+ let restored=0;
+ for(const {field,previous,next} of aiUndo){
+  if(!field.isConnected||field.value!==next)continue;
+  aiManualSave=true;field.value=previous;
+  field.dispatchEvent(new Event('input',{bubbles:true}));
+  if(field.tagName==='SELECT')field.dispatchEvent(new Event('change',{bubbles:true}));
+  restored++;
+ }
+ aiClearUndo();aiStatus('تم التراجع عن '+restored+' خانات، مع الاحتفاظ بتعديلاتك اللاحقة.');
+};
+$('aiMode').addEventListener('change',()=>{
+ $('aiGenerate').textContent=$('aiMode').value==='fill'?'✦ تعبئة الخانات الفارغة':'✦ توليد المقترحات';
+});
 window.addEventListener('pagehide',()=>{aiAuthToken=''});
 
 let docsManualSigners=[],docsSelectedSigner=0;
@@ -1645,7 +1668,7 @@ function edit(d,t){
  activeTemplate={...baseTemplate,fields:mergedFields,officialDefinitions:mergedDefinitions};
  if(!activeTemplate)throw Error('لا يوجد قالب متاح لتحرير هذا السجل.');
  current=d?.id||null;photos=structuredClone(d?.photos||[]);
- aiManualSave=false;docsEditorDirty=false;docsEditorRevision++;docsEditorSession++;
+ aiManualSave=false;aiClearUndo();docsEditorDirty=false;docsEditorRevision++;docsEditorSession++;
  docsAutoSavePending=false;clearTimeout(docsAutoSaveTimer);
  docsEditorSaveStatus(docs.some(row=>row.id===current)?'saved':'draft',docs.some(row=>row.id===current)?'نسخة محفوظة على هذا الجهاز؛ أي تعديل جديد يحتاج حفظًا.':'لم يُحفظ هذا المستند على الجهاز بعد.');
  // Previous imported documents retain their source fields without a separate restore-template button.
@@ -1745,7 +1768,7 @@ function docsCanReplaceEditor(){
 }
 function docsResetEditorSession(){
  clearTimeout(docsAutoSaveTimer);docsAutoSaveTimer=null;docsAutoSavePending=false;
- aiManualSave=false;docsEditorDirty=false;docsEditorRevision++;docsEditorSession++;
+ aiManualSave=false;aiClearUndo();docsEditorDirty=false;docsEditorRevision++;docsEditorSession++;
  current=null;photos=[];activeTemplate=null;docsManualSigners=[];
  $('editor').classList.remove('visible');
  for(const id of ['docTitle','docKind','aiBrief'])$(id).value='';
@@ -5991,7 +6014,7 @@ document.body.append($('s360A4Preview'));
   stepsBar.hidden=compact;navigation.hidden=compact;choice.hidden=!compact;
   for(const button of disclosures.values()){button.hidden=!compact;button.setAttribute('aria-expanded','false')}
   assistantToggle.hidden=!compact;assistantToggle.setAttribute('aria-expanded','false');
-  if(aiPanel){aiPanel.hidden=compact;if(compact)$('aiMode').value='fill'}
+  if(aiPanel){aiPanel.hidden=compact;if(compact){$('aiMode').value='fill';$('aiMode').dispatchEvent(new Event('change'))}}
   if(compact){
    panels.forEach((node,i)=>{node.hidden=i===2||i===3});
    return;
