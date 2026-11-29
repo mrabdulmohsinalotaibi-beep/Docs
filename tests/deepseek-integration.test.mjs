@@ -29,3 +29,15 @@ test('compact assistant sends only on generation click and applies reviewed prop
  assert.doesNotMatch(client,/\/api\/ai\/smart-fill/);
  assert.doesNotMatch(client,/\/api\/ai\/counselor/);
 });
+
+test('record suggestions cover visible editable program fields and keep sensitive and technical fields out',()=>{
+ const start=client.indexOf('const aiSensitive='), end=client.indexOf('function aiStatus(',start);
+ const fieldsStart=client.indexOf('function aiFields()'), fieldsEnd=client.indexOf('function aiShowSuggestions(',fieldsStart);
+ const field=(label,hidden=false)=>({dataset:{field:label},value:'',closest:()=>hidden?{}:null});
+ const elements=[field('الهدف'),field('الفئة المستهدفة'),field('مؤشر الإنجاز المتحقق'),field('معرّف البرنامج'),field('اسم الطالب'),field('اسم البرنامج أو العمل المنفذ',true)];
+ const scope={activeTemplate:{title:'البرامج والأعمال'},$:id=>id==='docTitle'?{value:''}:{querySelectorAll:()=>elements}};
+ const fields=vm.runInNewContext(client.slice(start,end)+client.slice(fieldsStart,fieldsEnd)+';aiFields()',scope);
+ assert.deepEqual(Array.from(fields,field=>field.label),['اسم البرنامج','الهدف','الفئة المستهدفة','مؤشر الإنجاز المتحقق']);
+ assert.match(client,/aiManualSave\|\|!activeUser/);
+ assert.match(code,/mode==="ideas"[\s\S]*?لا تدّع وقوعها/);
+});
