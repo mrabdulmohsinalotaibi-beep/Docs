@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
 
 const worker=readFileSync(new URL('../worker.js',import.meta.url),'utf8');
 const match=worker.match(/^const PAGE=("(?:\\.|[^"\\])*");/);
@@ -30,9 +31,9 @@ test('the editor is mounted before the program button handler is wired',()=>{
 test('local and migrated records can open the same editor without replacing originals',()=>{
  assert.match(appScript,/function edit\(d,t\)/);
  assert.match(appScript,/const editor=\$\('editor'\)/);
- assert.match(appScript,/const oldDerived=docs\.find\(x=>x\.sourceA4===sourceId\)/);
+ assert.match(appScript,/const existing=docs\.find\(x=>x\.sourceA4===sourceId\)/);
  assert.match(appScript,/sourceA4:sourceId/);
- assert.match(appScript,/await task\('readwrite',store=>store\.put\(row\)\);await refresh\(\)/);
+ assert.match(appScript,/await task\('readwrite',store=>store\.put\(row\),connection\)/);
  assert.match(appScript,/sourceA4:previous\?\.sourceA4\|\|null/);
  assert.match(appScript,/\$\('saveDoc'\)\.onclick=\(\)=>docsSaveUpdated\(false\)/);
  assert.match(appScript,/\$\('saveDocCopy'\)\.onclick=\(\)=>docsSaveUpdated\(true\)/);
@@ -42,7 +43,7 @@ test('the original-record inventory excludes linked references and generated cop
  assert.match(worker,/review_group/);
  assert.match(worker,/counselor-rewrite:%/);
  assert.match(worker,/comprehensive_records/);
- assert.match(appScript,/if\(r\.review_group!=='أصل عملي'\)continue/);
+ assert.match(appScript,/if\(row\.review_group!=='أصل عملي'\)continue/);
  assert.match(page,/id="migratedA4Group"/);
 });
 test('opening an original prepopulates documented source fields without inventing data',()=>{
@@ -50,7 +51,7 @@ test('opening an original prepopulates documented source fields without inventin
  assert.match(appScript,/attendance:\[\['student_name','اسم الطالب'\]/);
  assert.match(appScript,/programs:\[\['name','اسم البرنامج'\]/);
  assert.match(appScript,/const val=original\[key\]/);
- assert.match(appScript,/if\(oldDerived&&!options\.forceNew\)\{edit\(await hydrateNativeA4Evidence\(oldDerived,sourceId\)\);return\}/);
+ assert.match(appScript,/if\(existing&&!options\.forceNew\)\{[\s\S]*?hydrateNativeA4Evidence\(existing,sourceId,connection,sameEditor\)[\s\S]*?if\(sameEditor\(\)\)edit\(updated\)/);
 });
 
 test('four primary navigation pages exist and Settings is separate',()=>{
@@ -70,7 +71,7 @@ test('duplicate records are not repeated across documents, archives, or student 
  assert.match(appScript,/const key=docsCanonicalKey\(d\)/);
  assert.match(appScript,/filter\(r=>r\.review_group!=='أصل عملي'\)/);
  assert.match(appScript,/const entries=new Map\(\)/);
- assert.match(appScript,/if\(r\.student_key===studentKey&&r\.review_group==='أصل عملي'/);
+ assert.match(appScript,/if\(r\.student_key===studentKey&&!editedSources\.has\(r\.source_record_id\)\)/);
  assert.match(appScript,/button\.onclick=\(\)=>openMigratedA4\(rec\.source_record_id\)/);
  assert.match(appScript,/docsView='works'/);
 });
@@ -213,4 +214,20 @@ test('pairing shortcut reveals Sync settings instead of scrolling a hidden panel
 test('read-only save and sync indicators never intercept navigation clicks',()=>{
  assert.match(page,/\.docs-live-indicators\{position:sticky;top:0;z-index:20;pointer-events:none;/);
  assert.match(page,/#workspaceNav\{position:fixed!important/);
+});
+
+
+test('migrated originals inherit a unique student number and retain confirmed source links',()=>{
+ const start=appScript.indexOf('function docsMigratedStudentNumbers()');
+ const end=appScript.indexOf('\n}',appScript.indexOf('function nativeA4Rows()',start))+2;
+ const code=appScript.slice(start,end);
+ const original=(source_record_id,migration_student_no,student_key='')=>({source_record_id,migration_student_no,student_key,review_group:'أصل عملي'});
+ const result=runInNewContext(code+';nativeA4Rows()',{
+  docsLatinDigits:String,
+  studentIndex:[{student_no:'101',key:'student-a'},{student_no:'202',key:'student-b'},{student_no:'202',key:'student-c'}],
+  migratedA4Records:[original('unique','101'),original('duplicate','202'),original('confirmed','202','student-c'),original('conflict','101','student-a'),original('conflict','101','student-b')]
+ });
+ assert.deepEqual(Array.from(result,row=>[row.source_record_id,row.student_key]),[
+  ['unique','student-a'],['duplicate',''],['confirmed','student-c'],['conflict','']
+ ]);
 });
