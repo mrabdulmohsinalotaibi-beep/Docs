@@ -44,7 +44,8 @@ const documents=(page,id)=>page.evaluate(async owner=>{
 test('opening another template cannot replace an unsaved draft or a save still in progress',{timeout:55000},()=>fixture(async(page,logouts)=>{
  await page.locator('#docTitle').fill('مسودة يجب أن تبقى');
  await page.locator('[data-forms="templates"]').click();
- await page.locator('#templates button').nth(1).click();
+ assert.equal(await page.locator('#editor').isVisible(),true);
+ await page.locator('#docsUnifiedTemplate').selectOption({index:2});
  assert.equal(await page.locator('#docTitle').inputValue(),'مسودة يجب أن تبقى','switch must preserve dirty inputs');
  assert.equal(await page.locator('#editor').isVisible(),true);
  const saveStep=page.locator('#editor .a4-steps button').nth(4);
@@ -66,7 +67,7 @@ test('opening another template cannot replace an unsaved draft or a save still i
  },first);
  await page.locator('#saveDoc').click();
  await page.waitForFunction(()=>typeof window.finishSave==='function');
- await page.locator('[data-forms="templates"]').click();await page.locator('#templates button').nth(1).click();
+ await page.locator('[data-forms="templates"]').click();await page.locator('#docsUnifiedTemplate').selectOption({index:2});
  assert.equal(await page.locator('#docTitle').inputValue(),'مسودة يجب أن تبقى');
  await page.locator('#logoutDocs').click();
  assert.equal(logouts(),0,'logout must wait for the save acknowledgement');
@@ -109,7 +110,7 @@ test('private article opens for reading, edits the same record, and clears on ac
  if(await saveStep.isVisible())await saveStep.click();
  await page.locator('#saveDocReturn').click();
  await page.locator('#docsWorkArticle').waitFor({state:'visible'});
- assert.equal(await page.locator('#workspace-documents').isVisible(),true);
+ assert.equal(await page.locator('#workspace-documents').isVisible(),false);
  assert.equal(await page.locator('#workspace-forms').isVisible(),false);
  assert.equal(await page.locator('#docsWorkArticleTitle').textContent(),'مستند تجربة القراءة');
  assert.equal(await page.locator('#docsWorkArticle input, #docsWorkArticle textarea').count(),0);
