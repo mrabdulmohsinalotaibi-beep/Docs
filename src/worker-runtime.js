@@ -1,3 +1,23 @@
+function docsNativeRecordFields(fields){
+ const out={},meta={};
+ const cleanKey=k=>String(k).trim().replace(/[ـ]/g,'').replace(/\s+/g,' ');
+ for(const [raw,value] of Object.entries(fields||{})){
+  const k=cleanKey(raw);
+  if(/^(?:ملف المصدر|اسم ملف المصدر|صفحة المصدر|رقم صفحة المصدر|معرّف المصدر|معرف المصدر|جدول المصدر|source_file|source_filename|source_page|source_record_id|source_table|migration_source_record_id|migration_source_table)$/i.test(k)){meta[raw]=value;continue}
+  const label=/^(?:الصف المصدر|صف المصدر|source_grade)$/i.test(k)?'الصف الدراسي':/^(?:الفصل المصدر|فصل المصدر|source_class|source_classroom)$/i.test(k)?'الفصل':raw;
+  let v=value;
+  if(/^(?:ملاحظات|الملاحظات|notes|observations)$/i.test(k)&&typeof v==='string'){
+   v=v.split(/\r?\n/).filter(line=>!(/^\s*مستورد من\s+.+?\.(?:pdf|xlsx?|csv|docx?)(?:\s*[·،|]\s*(?:الصفحة|صفحة|الفصل)\s*[\d٠-٩]+)*\s*$/i.test(line))).join('\n');
+   if(v!==value)meta[raw]=value;
+   if(!v&&value)continue;
+  }
+  if(label!==raw){meta[raw]=value;if(Object.prototype.hasOwnProperty.call(fields,label)&&String(fields[label]??'').trim())continue;}
+  if(!Object.prototype.hasOwnProperty.call(out,label)||!String(out[label]??'').trim())Object.defineProperty(out,label,{value:v,enumerable:true,writable:true,configurable:true});
+ }
+ return {fields:out,metadata:meta};
+}
+
+
 async function docsAccountDeviceExport(request,env){
  if(request.method!=='GET')return json({ok:false,code:'METHOD_NOT_ALLOWED'},405);
  const user=await docsIdent(request,env);
@@ -601,7 +621,7 @@ export default {async fetch(request,env){
      if(!types.has(type)||!id||id.length>180)return json({ok:false,code:"BAD_RECORD"},400);
      const record=await env.DOCS_DB.prepare("SELECT source_table,source_record_id,kind,title,student_key,student_name,date_hijri,status,fields_json,updated_at FROM docs_guidance_entries WHERE user_id=?1 AND source_table=?2 AND source_record_id=?3").bind(uid,type,id).first();
      if(!record)return json({ok:false,code:"NOT_FOUND"},404);
-     return json({ok:true,record:{...record,fields:JSON.parse(record.fields_json||'{}')}});
+     const {fields_json,...native}=record;return json({ok:true,record:{...native,fields:docsNativeRecordFields(JSON.parse(fields_json||'{}')).fields}});
    }
    if(request.method!=="POST")return json({ok:false,code:"METHOD_NOT_ALLOWED"},405);
    if(request.headers.get('origin')!==url.origin)return json({ok:false,code:"ORIGIN_REQUIRED"},403);
@@ -613,9 +633,9 @@ export default {async fetch(request,env){
    const entries=Object.entries(data.fields);
    if(entries.length>80||entries.some(([k,v])=>k.length>110||typeof v!=='string'||v.length>25000))return json({ok:false,code:"INVALID_FIELDS"},400);
    const status=String(data.status||'').slice(0,80);
-   const record=await env.DOCS_DB.prepare("SELECT source_record_id,status FROM docs_guidance_entries WHERE user_id=?1 AND source_table=?2 AND source_record_id=?3").bind(uid,type,id).first();
+   const record=await env.DOCS_DB.prepare("SELECT source_record_id,status,fields_json FROM docs_guidance_entries WHERE user_id=?1 AND source_table=?2 AND source_record_id=?3").bind(uid,type,id).first();
    if(!record)return json({ok:false,code:"NOT_FOUND"},404);
-   await env.DOCS_DB.prepare("UPDATE docs_guidance_entries SET fields_json=?1,status=?2,updated_at=CURRENT_TIMESTAMP WHERE user_id=?3 AND source_table=?4 AND source_record_id=?5").bind(JSON.stringify(data.fields),status,uid,type,id).run();
+   await env.DOCS_DB.prepare("UPDATE docs_guidance_entries SET fields_json=?1,status=?2,updated_at=CURRENT_TIMESTAMP WHERE user_id=?3 AND source_table=?4 AND source_record_id=?5").bind(JSON.stringify({...docsNativeRecordFields(JSON.parse(record.fields_json||'{}')).metadata,...docsNativeRecordFields(data.fields).fields}),status,uid,type,id).run();
    let audited=false;
    try{
     const auditId=crypto.randomUUID();

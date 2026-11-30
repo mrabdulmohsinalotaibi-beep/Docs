@@ -3150,6 +3150,26 @@ function originalA4RenderableImage(src){
 const DOCS_AR_FIELD_LABELS={
  goals:'الأهداف',attendees:'الحاضرون',attendance:'الحضور',actions:'الإجراءات',action:'الإجراء',result:'النتيجة',results:'النتائج',details:'التفاصيل',description:'الوصف',notes:'الملاحظات',recommendations:'التوصيات',recommendation:'التوصية',followup:'المتابعة',follow_up:'المتابعة',next:'المتابعة التالية',classification:'التصنيف',category:'التصنيف',status:'الحالة',title:'العنوان',date:'التاريخ',owner:'المسؤول',student:'الطالب',student_name:'اسم الطالب',student_id:'رقم الطالب',teacher:'المعلم',teacher_name:'اسم المعلم',parent:'ولي الأمر',parent_name:'اسم ولي الأمر',reason:'السبب',audience:'الفئة المستهدفة',indicator:'مؤشر الإنجاز',indicators:'مؤشرات الإنجاز',required_evidence:'الشواهد المطلوبة',evidence:'الشواهد',school:'المدرسة',school_name:'اسم المدرسة',grade:'الصف',classroom:'الفصل',class_name:'الفصل',program:'البرنامج',program_name:'اسم البرنامج',activity:'النشاط',activity_name:'اسم النشاط',goal:'الهدف',objective:'الهدف',objectives:'الأهداف',target:'المستهدف',target_group:'الفئة المستهدفة',meeting:'الاجتماع',meeting_date:'تاريخ الاجتماع',meeting_type:'نوع الاجتماع',location:'المكان',place:'المكان',time:'الوقت',start_date:'تاريخ البداية',end_date:'تاريخ النهاية',review_date:'تاريخ المراجعة',hijri_date:'التاريخ',report_date:'تاريخ التقرير',case_type:'نوع الحالة',case_status:'حالة الحالة',subject:'الموضوع',topic:'الموضوع',summary:'الملخص',content:'المحتوى',message:'الرسالة',message_text:'نص الرسالة',channel:'قناة التواصل',response:'الاستجابة',feedback:'التغذية الراجعة',decisions:'القرارات',decision:'القرار',tasks:'الأعمال',task:'العمل',implementation:'التنفيذ',execution:'التنفيذ',performed_by:'المنفذ',prepared_by:'معد السجل',supervisor:'المشرف',principal:'مدير المدرسة',counselor:'الموجّه الطلابي',referral:'الإحالة',referred_to:'الجهة المحال إليها',count:'العدد',count_days:'عدد أيام الغياب',deduction:'الحسم',score:'الدرجة',degree:'الدرجة',behavior:'السلوك',observation:'الملاحظة',observations:'الملاحظات',problem:'المشكلة',solution:'الحل',strengths:'نقاط القوة',weaknesses:'نقاط الضعف',progress:'التقدم',outcome:'المحصلة',outcomes:'المخرجات',impact:'الأثر',week:'الأسبوع',term:'الفصل الدراسي',year:'العام',academic_year:'العام الدراسي',academic_term:'الفصل الدراسي',contact:'التواصل',phone:'الهاتف',email:'البريد الإلكتروني',beneficiaries:'المستفيدون',beneficiary:'المستفيد',participants:'المشاركون',participant:'المشارك',documents:'المستندات',attachments:'المرفقات',signers:'المعتمدون',signature:'التوقيع',text:'النص',value:'القيمة',name:'الاسم'
 };
+
+function docsNativeRecordFields(fields){
+ const out={},meta={};
+ const cleanKey=k=>String(k).trim().replace(/[ـ]/g,'').replace(/\s+/g,' ');
+ for(const [raw,value] of Object.entries(fields||{})){
+  const k=cleanKey(raw);
+  if(/^(?:ملف المصدر|اسم ملف المصدر|صفحة المصدر|رقم صفحة المصدر|معرّف المصدر|معرف المصدر|جدول المصدر|source_file|source_filename|source_page|source_record_id|source_table|migration_source_record_id|migration_source_table)$/i.test(k)){meta[raw]=value;continue}
+  const label=/^(?:الصف المصدر|صف المصدر|source_grade)$/i.test(k)?'الصف الدراسي':/^(?:الفصل المصدر|فصل المصدر|source_class|source_classroom)$/i.test(k)?'الفصل':raw;
+  let v=value;
+  if(/^(?:ملاحظات|الملاحظات|notes|observations)$/i.test(k)&&typeof v==='string'){
+   v=v.split(/\r?\n/).filter(line=>!(/^\s*مستورد من\s+.+?\.(?:pdf|xlsx?|csv|docx?)(?:\s*[·،|]\s*(?:الصفحة|صفحة|الفصل)\s*[\d٠-٩]+)*\s*$/i.test(line))).join('\n');
+   if(v!==value)meta[raw]=value;
+   if(!v&&value)continue;
+  }
+  if(label!==raw){meta[raw]=value;if(Object.prototype.hasOwnProperty.call(fields,label)&&String(fields[label]??'').trim())continue;}
+  if(!Object.prototype.hasOwnProperty.call(out,label)||!String(out[label]??'').trim())Object.defineProperty(out,label,{value:v,enumerable:true,writable:true,configurable:true});
+ }
+ return {fields:out,metadata:meta};
+}
+
 function docsArabicFieldLabel(label){
  const value=String(label||'').trim();
  if(!value)return 'حقل إضافي';
@@ -3206,10 +3226,11 @@ function originalA4Dom(data,dom=document){
 function originalA4LocalModel(d){
  const ownTemplate=catalog.find(t=>d.sourceTemplateId&&t.sourceTemplateId===d.sourceTemplateId)||catalog.find(t=>t.title===d.kind)||catalog.find(t=>t.canonicalTitle===d.kind)||activeTemplate;
  const fieldDefs=d.a4FieldDefinitions||ownTemplate?.officialDefinitions||[];
+ d={...d,fields:docsNativeRecordFields(d.fields).fields};
  const orderedFields=Object.fromEntries([...(ownTemplate?.fields||[]).map(f=>f.split('|')[0]),...Object.keys(d.fields||{})].filter((label,index,all)=>all.indexOf(label)===index).map(label=>[label,(d.fields||{})[label]??'']));
  const compact=ownTemplate?.title==='البرامج والأعمال';
  const duplicateProgramFields=new Set(['معرّف البرنامج','معرّف الخطة المرتبطة','اسم البرنامج (من الخطة)','اسم البرنامج أو العمل المنفذ','تاريخ التنفيذ الهجري','حالة المستند']);
- const fields=Object.entries(orderedFields).filter(([label,value])=>!compact||(String(value).trim()&&!duplicateProgramFields.has(label))).map(([label,value],i)=>({id:'field'+i,label:compact&&label==='مؤشر الإنجاز المتحقق'?'النتيجة أو المتابعة':label,value,kind:fieldDefs.find(f=>f.label===label)?.kind==='table'?'table':(fieldDefs.find(f=>f.label===label)?.kind==='textarea'||String(value||'').includes('\n')?'paragraph':'text')}));
+ const fields=Object.entries(docsNativeRecordFields(orderedFields).fields).filter(([label,value])=>!compact||(String(value).trim()&&!duplicateProgramFields.has(label))).map(([label,value],i)=>({id:'field'+i,label:compact&&label==='مؤشر الإنجاز المتحقق'?'النتيجة أو المتابعة':label,value,kind:fieldDefs.find(f=>f.label===label)?.kind==='table'?'table':(fieldDefs.find(f=>f.label===label)?.kind==='textarea'||String(value||'').includes('\n')?'paragraph':'text')}));
  const attachments=Array.isArray(d.photos)?d.photos.filter(originalA4RenderableImage).map((url,i)=>({id:'evidence-'+i,name:'الشاهد '+(i+1),url,type:'image'})):[];
  const signers=Array.isArray(d.signers)?d.signers.slice(0,20).map(s=>({role:s.role||'',name:s.name||'',signatureUrl:s.signatureUrl||'',signatureText:s.signatureText||''})):[];
  if(!Array.isArray(d.signers)){
@@ -3220,7 +3241,7 @@ function originalA4LocalModel(d){
  return {id:d.id||'draft',title:d.title||'مستند رسمي',showEmptyFields:true,organization:{country:'المملكة العربية السعودية',authority:'وزارة التعليم',department:d.department||a4Profile.department,school:d.school||a4Profile.school,logoUrl:ORIGINAL_MOE_A4_LOGO},reference:{number:d.number||'',hijriDate:d.hijriDate||'',term:d.term||'',status:d.status||''},fields,attachments,signers,site:{logoUrl:'/icon.png?v=19',url:location.origin},printedAt:now};
 }
 function originalA4SourceModel(r,p){
- const details=p.form_fields&&typeof p.form_fields==='object'&&!Array.isArray(p.form_fields)?p.form_fields:{};
+ const details=docsNativeRecordFields(p.form_fields&&typeof p.form_fields==='object'&&!Array.isArray(p.form_fields)?p.form_fields:{}).fields;
  const spec=importedA4FieldsForSource(p),hidden=new Set(['legacy_original_json','student','student_ids','signers','attachments','migration_original']),handled=new Set(),fields=[];
  const add=(key,label,kind)=>{const v=details[key]??details[label];handled.add(key);if(v===undefined||v===null||typeof v==='object'||/^data:image\//.test(String(v)))return;fields.push({id:key,label:docsArabicFieldLabel(label),value:String(v),kind:kind==='table'?'table':kind==='textarea'?'paragraph':'text'})};
  for(const def of spec?.fields||[])add(def.key,def.label,def.kind);
@@ -3349,7 +3370,7 @@ function docsBulkExportDialog(){
     }else if(r.accountRecordKind==='guidance'){
      const cached=await docsCachedItem('guidance:'+r.source_table+':'+r.source_record_id).catch(()=>null);const d=cached?.record?{record:cached.record}:await docsOfflineFetch('/api/guidance/record?type='+encodeURIComponent(r.source_table)+'&id='+encodeURIComponent(r.source_record_id));
      const rec=d.record;if(!rec?.fields||String(rec.source_record_id)!==String(r.source_record_id))throw Error('لم يتوفر محتوى أحد السجلات');
-     const entries=[['اسم الطالب',rec.student_name],['موضوع السجل',rec.title],...Object.entries(rec.fields)];
+     const entries=[['اسم الطالب',rec.student_name],['موضوع السجل',rec.title],...Object.entries(docsNativeRecordFields(rec.fields).fields)];
      models.push({id:rec.source_record_id,title:guidanceLabel(rec),showEmptyFields:false,organization:{country:'المملكة العربية السعودية',authority:'وزارة التعليم',department:a4Profile.department,school:a4Profile.school},reference:{hijriDate:rec.date_hijri,status:rec.status},fields:entries.filter(([,v])=>String(v??'').trim()).map(([label,value],i)=>({id:'bulk-'+i,label:docsArabicFieldLabel(label),value:String(value??''),kind:'paragraph'})),attachments:[],signers:[{role:'الموجّه الطلابي',name:a4Profile.counselor}],site:{logoUrl:'/icon.png?v=19',url:location.origin}});
     }else throw Error('نوع سجل غير مدعوم');
     guard();await docsBulkRasterRecord(models.pop(),writer,guard,warnings);completed++;await new Promise(resolve=>setTimeout(resolve,0));
@@ -4762,10 +4783,10 @@ async function showGuidanceInlinePreview(record){
   };
   if(r.student_name&&r.student_name!=='لا يوجد')field('الطالب',r.student_name);
   field('موضوع السجل',r.title);field('التاريخ الهجري',r.date_hijri?r.date_hijri+' هـ':'');field('الحالة',r.status);
-  for(const [name,value] of Object.entries(r.fields||{}))field(name,value);
+  for(const [name,value] of Object.entries(docsNativeRecordFields(r.fields).fields))field(name,value);
   box.append(dl);
   if(editButton){editButton.disabled=false;editButton.onclick=()=>openGuidanceRecord(r.source_table,r.source_record_id)}
-  if(printButton){printButton.disabled=false;printButton.onclick=()=>printGuidanceReadySheet(r,{value:r.status||''},Object.entries(r.fields||{}).map(([name,value])=>({dataset:{field:name},value:String(value??'')})))}
+  if(printButton){printButton.disabled=false;printButton.onclick=()=>printGuidanceReadySheet(r,{value:r.status||''},Object.entries(docsNativeRecordFields(r.fields).fields).map(([name,value])=>({dataset:{field:name},value:String(value??'')})))}
  }catch(err){if(guidanceSelected===selected)box.textContent='تعذر عرض المعاينة: '+err.message}
 }
 function renderGuidanceRecords(){
@@ -4830,7 +4851,7 @@ function printGuidanceReadySheet(record,statusInput,fieldInputs){
  push('نوع السجل',guidanceLabel(record));
  push('حالة السجل',statusInput.value);
  if(record.title&&record.title.trim()!==guidanceLabel(record))push('موضوع السجل',record.title);
- for(const field of fieldInputs)if(field.dataset.field!=='حالة السجل'&&field.dataset.field!=='موضوع السجل')push(field.dataset.field,field.value);
+ for(const [label,value] of Object.entries(docsNativeRecordFields(Object.fromEntries(fieldInputs.map(field=>[field.dataset.field,field.value]))).fields))if(label!=='حالة السجل'&&label!=='موضوع السجل')push(label,value);
  if(!fields.length){say('لا توجد حقول معبأة للطباعة');return}
  const model={
    id:record.source_record_id,
@@ -4869,7 +4890,7 @@ async function openGuidanceRecord(type,id){
   document.getElementById('docsGuidanceMeta').textContent=[guidanceLabel(r),r.student_name,r.date_hijri?r.date_hijri+' هـ':'',r.source_record_id].filter(Boolean).join(' · ');
   const state=document.createElement('label');state.textContent='حالة السجل';const statusInput=document.createElement('select');statusInput.setAttribute('aria-label','حالة السجل');const choices=['مسودة','قيد التنفيذ','مكتمل','معتمد','مؤرشف','متأخر'];const current=String(r.status||'');if(!choices.includes(current))choices.unshift(current);for(const value of choices){const option=document.createElement('option');option.value=value;option.textContent=value||'غير مصنفة';statusInput.append(option)}statusInput.value=current;state.append(statusInput);form.append(state);
   const fieldInputs=[];
-  for(const [name,value] of Object.entries(r.fields||{})){
+  for(const [name,value] of Object.entries(docsNativeRecordFields(r.fields).fields)){
    const label=document.createElement('label');label.textContent=name;
    const field=document.createElement('textarea');field.value=String(value==null?'':value);field.rows=Math.min(8,Math.max(2,Math.ceil(field.value.length/100)));field.maxLength=25000;
    field.dataset.field=name;fieldInputs.push(field);label.append(field);form.append(label);
