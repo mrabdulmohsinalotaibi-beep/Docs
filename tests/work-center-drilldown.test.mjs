@@ -13,9 +13,9 @@ test('counts and status lists share a classifier over original rows',()=>{
  assert.match(page,/docsWorkSourceRows\.filter\(row=>docsWorkStatus\(row\)===docsWorkSelected\)/);
  assert.match(page,/docsRenderWorkCenter\(allOriginals\)/);
 });
-test('entries open existing edit or preview routes and reset on logout',()=>{
- assert.match(page,/edit\(doc\);return/);
- assert.match(page,/openMigratedA4\(sourceId\)/);
- assert.match(page,/openGuidanceRecord\(type,sourceId\)/);
+test('entries open read-only article routes and reset on logout',()=>{
+ assert.match(page,/docsReadArticle\('local',doc\.id\);return/);
+ assert.match(page,/docsReadArticle\('a4',sourceId\)/);
+ assert.match(page,/docsReadArticle\('guidance',sourceId,type\)/);
  assert.match(page,/docsWorkSelected='';docsWorkSourceRows=\[\]/);
 });
