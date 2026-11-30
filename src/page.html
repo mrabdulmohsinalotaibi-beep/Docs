@@ -1273,7 +1273,7 @@ body[data-docs-theme="terracotta"] .s360-hero{background:#484443!important;color
 <dialog id="docsUnifiedPreview" class="docs-unified-preview" aria-label="معاينة المستند A4"><div class="docs-unified-toolbar"><button type="button" id="docsUnifiedClose" class="btn">إغلاق المعاينة</button><button type="button" id="docsUnifiedPrint" class="primary">طباعة / PDF</button></div><div id="docsOriginalPreview" class="docs-canonical-host"></div></dialog><div class="student-choose-wrap"><label for="docStudentSearch">ابحث عن الطالب بالاسم</label><input id="docStudentSearch" type="search" autocomplete="off" placeholder="اكتب اسم الطالب للبحث…" aria-controls="docStudentSelect"><label>ربط المستند بملف الطالب 360° <select id="docStudentSelect" class="student-choose"><option value="">بدون ربط طالب</option></select></label><small class="muted">عند اختيار الطالب يظهر المستند في ملفه 360° وتُحفظ إحالة الطالب مع المستند.</small></div><label class="btn">إضافة صور الشواهد<input id="photoInput" type="file" accept="image/png,image/jpeg,image/webp" multiple style="display:block;margin-top:8px"></label>
 <p class="muted">حتى 10 صور لكل مستند، بحد 5 ميجابايت للصورة. تُحفظ محليًا.</p>
 <section class="a4-sign"><h3>الأسماء والصفات والتوقيعات</h3><p class="muted">اكتب الاسم والصفة يدويًا، ثم اختر «توقيع هذا الشخص» وارسم توقيعه بالقلم أو الإصبع.</p><div id="manualSigners" class="docs-manual-signers"></div><button type="button" id="addManualSigner" class="btn">+ إضافة اسم وصفة وتوقيع</button><div class="docs-signature-canvas"><strong id="activeSignerLabel">التوقيع اليدوي</strong><canvas id="signaturePad" width="720" height="200" aria-label="مساحة التوقيع اليدوي للشخص المحدد"></canvas><button type="button" id="clearSignature" class="btn">مسح توقيع الشخص المحدد</button></div></section>
-<section class="docs-completeness" id="docsCompleteness"><h3>فحص اكتمال السجل</h3><p id="docsCompletenessSummary" role="status">يظهر هنا ما يحتاج استكمالًا قبل الاعتماد.</p><ul id="docsCompletenessIssues"></ul><button type="button" class="btn" id="docsCheckCompleteness">فحص الاكتمال</button><p class="muted">يمكن حفظ مسودة ناقصة. لا يعتمد «مكتمل» مع وجود نواقص أساسية.</p></section><div class="actions docs-editor-actions"><button class="primary" type="button" id="saveDoc">حفظ</button><button class="btn" type="button" id="previewDoc">معاينة A4</button><button type="button" id="printDoc">طباعة / PDF</button><button class="btn docs-copy-button" type="button" id="saveDocCopy">حفظ نسخة جديدة</button></div></section>
+<section class="docs-completeness" id="docsCompleteness"><h3>فحص اكتمال السجل</h3><p id="docsCompletenessSummary" role="status">يظهر هنا ما يحتاج استكمالًا قبل الاعتماد.</p><ul id="docsCompletenessIssues"></ul><button type="button" class="btn" id="docsCheckCompleteness">فحص الاكتمال</button><p class="muted">يمكن حفظ مسودة ناقصة. لا يعتمد «مكتمل» مع وجود نواقص أساسية.</p></section><div class="actions docs-editor-actions"><button class="primary" type="button" id="saveDoc">حفظ</button><button class="btn" type="button" id="saveDocReturn">حفظ والعودة للعرض</button><button class="btn" type="button" id="previewDoc">معاينة A4</button><button type="button" id="printDoc">طباعة / PDF</button><button class="btn docs-copy-button" type="button" id="saveDocCopy">حفظ نسخة جديدة</button></div></section>
 <section class="panel" id="sampleMigrationPanel" hidden><div class="row"><div><h2>عينة من سجلات الذات</h2><p class="muted">ثلاثة سجلات حقيقية من حسابك في الذات، تُنسخ إلى مستنداتك على هذا الجهاز فقط للمراجعة. لا تتغير الأصول في الذات.</p></div><button type="button" class="btn" id="importAthatSample">عرض سجلات حسابي</button></div><p id="sampleMigrationStatus" class="muted" role="status">يُفحص حساب الذات بعد تسجيل الدخول.</p></section><section class="panel" id="migratedA4Library"><div class="row"><div><h2>أرشيف سجلات الذات A4</h2><p class="muted">نسخ السجلات المنقولة من الذات، قابلة للمعاينة والطباعة. السجلات المرتبطة بالطلاب تظهر أيضًا في ملف الطالب 360°.</p></div><button class="btn" type="button" id="reloadA4Library">تحديث الأرشيف</button></div><div class="row"><input id="migratedA4Search" class="search" type="search" placeholder="ابحث بعنوان السجل أو نوعه" aria-label="بحث الأرشيف"><select id="migratedA4Group" aria-label="فئة السجلات"><option value="شاهد">الشواهد</option><option value="مساندة">المساندة</option><option value="مشتقة">النسخ المشتقة</option><option value="مرجعية">السجلات المرجعية</option><option value="all">جميع المواد المساندة</option></select><select id="migratedA4Type"><option value="">كل أنواع السجلات</option></select><select id="migratedA4Link"><option value="all">جميع السجلات</option><option value="linked">مرتبطة بالطلاب</option><option value="unlinked">دون ربط مؤكد</option></select></div><p id="migratedA4LibraryStats" class="muted" role="status">جارٍ تحميل الأرشيف…</p><div id="migratedA4LibraryList" class="s360-a4-list"></div><div class="row" style="justify-content:center;margin-top:14px"><button class="btn" id="migratedA4ShowMore" type="button" hidden>عرض المزيد</button></div></section><section class="panel docs-audit-panel" id="docsAuditPanel">
 <div class="docs-audit-intro"><div><h2>مركز مراجعة الأعمال</h2><p class="muted">تقرير مراجعة محلي بلا حذف تلقائي. يشمل مستندات الجهاز وأصول A4 والسجلات المهيكلة التي وصلت فهارسها. تشابه البيانات ليس حكمًا بالتكرار.</p></div><button class="btn" id="auditExportCsv" type="button">تصدير الجرد CSV</button></div>
 <div class="docs-audit-stats" id="auditStats" aria-live="polite"></div><p id="auditCoverage" class="muted" role="status">فحص مصدر البيانات على هذا الجهاز…</p><div class="actions"><button type="button" id="auditRefreshSources" class="btn">تحديث الأصول من الحساب</button><button type="button" id="auditExportReport" class="btn">تقرير المراجعة النصي</button></div>
@@ -1956,6 +1956,7 @@ docsDeleteCurrentButton.onclick=async()=>{
  await refresh();say('حُذف المستند من الجهاز وسُجل للمزامنة القادمة.');
 };
 $('saveDoc').onclick=()=>docsSaveUpdated(false);
+$('saveDocReturn').onclick=async()=>{const owner=activeUser,connection=db,session=docsEditorSession;if(await docsSaveUpdated(false)&&!docsEditorDirty&&owner===activeUser&&connection===db&&session===docsEditorSession){docsArticleReturn={owner,connection,kind:'local',id:current,type:''};if(await docsFinishEditor('العودة إلى العرض'))docsReturnArticle()}};
 $('saveDocCopy').onclick=()=>docsSaveUpdated(true);
 async function docsFinishEditor(action){
  clearTimeout(docsAutoSaveTimer);
@@ -2422,15 +2423,15 @@ function docsWorkOpen(row){
  const sourceId=String(row.source_record_id||'');
  if(type==='local'){
   const doc=docs.find(item=>String(item.id)===sourceId||docsCanonicalKey(item)===sourceId);
-  if(doc){edit(doc);return}
+  if(doc){docsReadArticle('local',doc.id);return}
   say('تعذر العثور على أصل المستند المحلي في هذا الجهاز؛ راجع المزامنة والنسخ الاحتياطية.');return;
  }
  // Imported A4 source is opened from the account archive, not an editable duplicate.
  if(row.accountRecordKind!=='guidance'&&nativeA4Rows().some(item=>String(item.source_record_id)===sourceId)){
-  openMigratedA4(sourceId).catch(error=>say('تعذر فتح سجل A4: '+error.message));return;
+  docsReadArticle('a4',sourceId);return;
  }
  if(type&&sourceId&&guidanceRecords.some(item=>item.source_table===type&&String(item.source_record_id)===sourceId)){
-  openGuidanceRecord(type,sourceId).catch(error=>say('تعذر فتح السجل: '+error.message));return;
+  docsReadArticle('guidance',sourceId,type);return;
  }
  say('مصدر هذا السجل غير متاح الآن. افتح المستندات والسجلات لتحديث الفهرس قبل المحاولة.');
 }
@@ -3083,11 +3084,11 @@ async function docsReadArticle(kind,id,type=''){
    editRecord=()=>openGuidanceRecord(type,id);
   }else throw Error('نوع مستند غير مدعوم.');
   if(!valid())return;if(!model)throw Error('لا تتوفر معاينة لهذا السجل.');
-  heading.textContent=model.title||record.title||'مستند';meta.textContent=[record.kind,model.reference?.hijriDate,model.reference?.status].filter(Boolean).join(' · ');
+  heading.textContent=record.title||model.title||'مستند';meta.textContent=[record.kind,model.reference?.hijriDate,model.reference?.status].filter(Boolean).join(' · ');
   for(const f of model.fields||[])docsArticleField(root,f.label,f.value);
   if(!root.children.length)docsArticleField(root,'المحتوى',record.body||'لا توجد تفاصيل نصية محفوظة في هذا السجل.');
   if(model.attachments?.length){const section=document.createElement('section'),h=document.createElement('h3');h.textContent='الشواهد والمرفقات';section.append(h);
-   for(const a of model.attachments){const item=document.createElement('p');item.textContent=a.name||'مرفق';section.append(item);if(a.type==='image'&&originalA4RenderableImage(a.url)){const img=document.createElement('img');img.alt=a.name||'شاهد';img.src=a.url;img.loading='lazy';section.append(img)}}root.append(section)}
+   for(const a of model.attachments){const item=document.createElement('p');item.textContent=a.name||'مرفق';section.append(item);if(a.type==='image'&&originalA4RenderableImage(a.url)&&!/^data:image\/svg/i.test(a.url)){const img=document.createElement('img');img.alt=a.name||'شاهد';img.src=a.url;img.loading='lazy';section.append(img)}}root.append(section)}
   editBtn.disabled=false;editBtn.onclick=async()=>{if(!valid()||!docsCanReplaceEditor())return;docsArticleReturn={owner,connection,kind,id,type};d.close();try{if(kind==='guidance')openDocsView('templates');await editRecord()}catch(e){docsArticleReturn=null;say('تعذر فتح المحرر: '+e.message)}};
   printBtn.disabled=false;printBtn.onclick=()=>{if(valid())printOriginalA4Docs([],[model])};
  }catch(e){if(valid()){heading.textContent='تعذر فتح المستند';root.textContent=e.message||'حاول مرة أخرى.'}}
@@ -3096,7 +3097,7 @@ function docsReturnArticle(){
  const next=docsArticleReturn;docsArticleReturn=null;openDocsView('works');
  if(next&&next.owner===activeUser&&next.connection===db){const local=next.kind==='a4'?docs.find(row=>row.sourceA4===next.id):null;docsReadArticle(local?'local':next.kind,local?local.id:next.id,next.type)}
 }
-document.addEventListener('athat-docs-logout',()=>{docsArticleEpoch++;docsArticleReturn=null;const d=$('docsWorkArticle');if(d?.open)d.close();d?.remove();$('docsArticleCategories')?.querySelector('[data-article-categories]')?.replaceChildren()});
+document.addEventListener('athat-docs-logout',()=>{docsArticleEpoch++;docsArticleReturn=null;const d=$('docsWorkArticle');if(d?.open)d.close();d?.remove();$('docsGuidanceModal')?.remove();$('docsArticleCategories')?.querySelector('[data-article-categories]')?.replaceChildren()});
 /* DOCS_PRIVATE_ARTICLES_END */
 
 function draw(){
@@ -4326,7 +4327,7 @@ function renderStudentA4(studentKey){
  for(const id of [...entries.keys()])if(excluded.has(id))entries.delete(id);
  $('s360StudentA4Count').textContent='('+entries.size+')';
  if(!entries.size){root.textContent='لا توجد مستندات أصلية مرتبطة بهذا الطالب.';return}
- for(const [key,item] of entries){const b=document.createElement('button'),name=document.createElement('strong'),small=document.createElement('small');b.type='button';name.textContent=item.source?docsDisplayTitle(item.row):item.row.title;small.textContent=[item.row.kind,item.row.status].filter(Boolean).join(' · ');b.append(name,small);b.onclick=()=>item.source?openMigratedA4(key):edit(item.row);root.append(b)}
+ for(const [key,item] of entries){const b=document.createElement('button'),name=document.createElement('strong'),small=document.createElement('small');b.type='button';name.textContent=item.source?docsDisplayTitle(item.row):item.row.title;small.textContent=[item.row.kind,item.row.status].filter(Boolean).join(' · ');b.append(name,small);b.onclick=()=>item.source?docsReadArticle('a4',key):docsReadArticle('local',item.row.id);root.append(b)}
 }
 
 async function runA4Migration(){
@@ -5027,22 +5028,25 @@ function originalA4GuidanceModel(record,statusInput,fieldInputs){
 }
 function printGuidanceReadySheet(record,statusInput,fieldInputs){const model=originalA4GuidanceModel(record,statusInput,fieldInputs);if(model)printOriginalA4Docs([],[model]);}
 async function openGuidanceRecord(type,id){
+ const owner=activeUser,connection=db;if(!owner||!connection)return;
  let modal=document.getElementById('docsGuidanceModal');
  if(!modal){
   modal=document.createElement('div');modal.id='docsGuidanceModal';modal.hidden=true;
   modal.innerHTML='<section class="docs-guidance-dialog" role="dialog" aria-modal="true" aria-label="تفاصيل السجل"><div class="docs-guidance-modal-head"><strong id="docsGuidanceModalTitle"></strong><button class="btn" id="docsGuidanceClose" type="button">إغلاق</button></div><p class="muted" id="docsGuidanceMeta"></p><div id="docsGuidanceForm"></div><div class="docs-guidance-actions"><button type="button" id="docsGuidanceSave" class="primary">حفظ التعديلات</button><button type="button" id="docsGuidancePrint" class="btn">طباعة</button><span id="docsGuidanceNotice" role="status"></span></div></section>';
   document.body.append(modal);
-  document.getElementById('docsGuidanceClose').onclick=()=>{modal.hidden=true};
-  modal.onclick=e=>{if(e.target===modal)modal.hidden=true};
+  document.getElementById('docsGuidanceClose').onclick=()=>{modal.hidden=true;if(docsArticleReturn?.kind==='guidance')docsReturnArticle()};
+  modal.onclick=e=>{if(e.target===modal)document.getElementById('docsGuidanceClose').click()};
   document.getElementById('docsGuidancePrint').onclick=()=>say('افتح السجل كاملًا أولًا');
  }
  modal.hidden=false;
+ const request=crypto.randomUUID();modal.dataset.request=request;const sameRecord=()=>owner===activeUser&&connection===db&&modal.dataset.request===request&&!modal.hidden;
+ document.getElementById('docsGuidanceSave').disabled=true;document.getElementById('docsGuidancePrint').disabled=true;
  document.getElementById('docsGuidanceModalTitle').textContent='جارٍ فتح السجل…';
  document.getElementById('docsGuidanceForm').replaceChildren();
  document.getElementById('docsGuidanceNotice').textContent='';
  try{
   const data=await docsOfflineFetch('/api/guidance/record?type='+encodeURIComponent(type)+'&id='+encodeURIComponent(id));
-  if(modal.hidden)return;
+  if(!sameRecord())return;
   const r=data.record,form=document.getElementById('docsGuidanceForm');
   const followupSource=docsFollowupSource({...r,accountSourceTable:r.source_table});
   if(followupSource){const b=document.createElement('button');b.type='button';b.className='btn';b.textContent='خطة متابعة تربوية لهذا السجل';b.onclick=()=>docsOpenFollowup(followupSource);form.append(b)}
@@ -5058,19 +5062,20 @@ async function openGuidanceRecord(type,id){
   }
   const save=document.getElementById('docsGuidanceSave'),notice=document.getElementById('docsGuidanceNotice');
   document.getElementById('docsGuidancePrint').onclick=()=>printGuidanceReadySheet(r,statusInput,fieldInputs);
-  save.onclick=async()=>{
+  save.disabled=false;document.getElementById('docsGuidancePrint').disabled=false;
+  save.onclick=async()=>{if(!sameRecord())return;
    if(locallyCached&&!navigator.onLine){notice.textContent='النسخة المحلية للقراءة والطباعة؛ تحرير السجل السحابي يتطلب اتصالًا.';return}
    save.disabled=true;notice.textContent='جارٍ حفظ السجل…';
    try{
     const fields=Object.fromEntries(fieldInputs.map(el=>[el.dataset.field,el.value]));
     await guidanceFetch('/api/guidance/record',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({type,id,status:statusInput.value,fields})});
-    notice.textContent='تم الحفظ في قاعدة مستندات الذات دون تعديل المصدر الأصلي.';
+    if(!sameRecord())return;notice.textContent='تم الحفظ في قاعدة مستندات الذات دون تعديل المصدر الأصلي.';
     await loadGuidanceRecords();
-    if(studentActive)loadGuidanceStudentRecords(studentActive).catch(()=>{});
-   }catch(e){notice.textContent='تعذر الحفظ: '+e.message}
-   finally{save.disabled=false}
+    if(!sameRecord())return;if(studentActive)loadGuidanceStudentRecords(studentActive).catch(()=>{});if(docsArticleReturn?.kind==='guidance'){modal.hidden=true;docsReturnArticle()}
+   }catch(e){if(sameRecord())notice.textContent='تعذر الحفظ: '+e.message}
+   finally{if(owner===activeUser&&connection===db&&modal.dataset.request===request)save.disabled=false}
   };
- }catch(e){document.getElementById('docsGuidanceModalTitle').textContent='تعذر فتح السجل';document.getElementById('docsGuidanceNotice').textContent=e.message}
+ }catch(e){if(sameRecord()){document.getElementById('docsGuidanceModalTitle').textContent='تعذر فتح السجل';document.getElementById('docsGuidanceNotice').textContent=e.message}}
 }
 async function loadGuidanceStudentRecords(key){
  const owner=activeUser,ownerDb=db;
@@ -5085,7 +5090,7 @@ async function loadGuidanceStudentRecords(key){
   body.replaceChildren();
   if(!d.records?.length){body.textContent=d.offline?'لا توجد وقائع في النسخة المحلية لهذا الطالب؛ حدّث السجلات عند الاتصال.':'لا توجد وقائع مرتبطة بمعرّف هذا الطالب في السجلات المنقولة.';return}
   const summary=document.createElement('p');summary.className='muted';summary.textContent='عدد الوقائع والسجلات: '+d.records.length+' · يعرض الغياب كواقعة، وليس مستند A4 مستقل.'+(d.offline?' · نسخة الجهاز؛ قد تحتاج تحديثًا':'');body.append(summary);
-  for(const r of d.records){const b=document.createElement('button');b.type='button';b.className='docs-guidance-row';const strong=document.createElement('strong');strong.textContent=r.title;const small=document.createElement('small');small.textContent=[guidanceLabel(r),r.date_hijri?r.date_hijri+' هـ':'',r.status].filter(Boolean).join(' · ');b.append(strong,small);b.onclick=()=>openGuidanceRecord(r.source_table,r.source_record_id);body.append(b)}
+  for(const r of d.records){const b=document.createElement('button');b.type='button';b.className='docs-guidance-row';const strong=document.createElement('strong');strong.textContent=r.title;const small=document.createElement('small');small.textContent=[guidanceLabel(r),r.date_hijri?r.date_hijri+' هـ':'',r.status].filter(Boolean).join(' · ');b.append(strong,small);b.onclick=()=>docsReadArticle('guidance',r.source_record_id,r.source_table);body.append(b)}
  }catch(e){if(isCurrent())body.textContent='تعذر تحميل السجلات: '+e.message}
 }
 
@@ -5118,7 +5123,7 @@ workspaceGoto=function(target){
  $('showDocsAgain').hidden=target!=='students';
  $('showStudent360').hidden=target==='students';
  for(const b of workspaceNav.querySelectorAll('button[data-workspace]'))b.setAttribute('aria-current',b.dataset.workspace===target?'page':'false');
- if(target==='documents'&&activeUser){if(['editor','templates'].includes(docsView))openDocsView('works');draw()}if(target==='home'&&activeUser)refreshModernHome().catch(()=>{});
+ if(target==='documents'&&activeUser){if(['editor','templates','programs'].includes(docsView))openDocsView('works');draw()}if(target==='home'&&activeUser)refreshModernHome().catch(()=>{});
  if(target==='messages'){messagesOnOpen().catch(e=>messageNotice('تعذر تحميل المركز: '+e.message))}
  if(target==='settings')document.dispatchEvent(new Event('athat-docs-settings-open'));  if(innerWidth<=650)window.scrollTo(0,0);else workspaceNav.scrollIntoView({block:'start',behavior:'instant'});
 };
@@ -5177,17 +5182,18 @@ for(const [key,label] of [['works','مستنداتي وسجلاتي'],['portfoli
 }
 openDocsView=function(key){
  if(key==='imported'||key==='portfolio')key='works';if(!sections[key])key='works';docsView=key;
- const target=['templates','editor'].includes(key)?'forms':'documents';if(activeUser&&activeWorkspace!==target)workspaceGoto(target);
+ const target=['templates','editor','programs'].includes(key)?'forms':'documents';if(activeUser&&activeWorkspace!==target)workspaceGoto(target);
  for(const [name,element] of Object.entries(sections))element.hidden=name!==key;
  for(const btn of selector.querySelectorAll('button'))btn.setAttribute('aria-current',btn.dataset.view===key?'page':'false');
  if(key==='review')auditRender();if(key==='works'&&activeUser&&guidanceLoadedUser!==activeUser&&!guidanceLoadInFlight)loadGuidanceRecords().catch(e=>console.warn('guidance_list_unavailable',e.message));
 };
-workspacePages.documents.append(recordsHeader,selector,originalWorks,docsGuidancePanel,programBundle,originalArchive,review);
+workspacePages.documents.append(recordsHeader,selector,originalWorks,docsGuidancePanel,originalArchive,review);
 const formsHeader=document.createElement('section');formsHeader.className='panel docs-forms-header';
-formsHeader.innerHTML='<h2>مركز إدارة الأعمال والنماذج</h2><p>أنشئ وحرّر مستنداتك هنا، واستعرضها في موقع أعمالك الخاص.</p><div class="row"><button type="button" class="btn" data-forms="templates">مكتبة النماذج</button><button type="button" class="btn" data-forms="works">العودة إلى أعمالي</button></div>';
-formsHeader.querySelector('[data-forms="templates"]').onclick=()=>{if(docsCanReplaceEditor())openDocsView('templates')};
+formsHeader.innerHTML='<h2>مركز إدارة الأعمال والنماذج</h2><p>أنشئ وحرّر مستنداتك هنا، واستعرضها في موقع أعمالك الخاص.</p><div class="row"><button type="button" class="btn" data-forms="templates">مكتبة النماذج</button><button type="button" class="btn" data-forms="programs">البرامج والخطط</button><button type="button" class="btn" data-forms="works">العودة إلى أعمالي</button></div>';
+formsHeader.querySelector('[data-forms="templates"]').onclick=()=>openDocsView('templates');
+formsHeader.querySelector('[data-forms="programs"]').onclick=()=>openDocsView('programs');
 formsHeader.querySelector('[data-forms="works"]').onclick=()=>openDocsView('works');
-workspacePages.forms.append(formsHeader,originalTemplates,originalEditor);
+workspacePages.forms.append(formsHeader,originalTemplates,programBundle,originalEditor);
 const modeSwitch=document.createElement('nav');modeSwitch.className='docs-mode-switch';modeSwitch.setAttribute('aria-label','مساحتا مستندات الذات');
 modeSwitch.innerHTML='<button type="button" data-mode="works" aria-pressed="true">موقع أعمالي</button><button type="button" data-mode="forms" aria-pressed="false">مركز النماذج والتحرير</button>';
 modeSwitch.querySelector('[data-mode="works"]').onclick=()=>{activateDocsTab('all');openDocsView('works')};
@@ -6133,7 +6139,7 @@ function filterAdminUsers(){const term=adminUserSearch.value.trim().toLocaleLowe
 adminUserSearch.addEventListener('input',filterAdminUsers);
 docsAdminOpenTab('overview');
 
-docsMain.prepend(workspacePages.admin);docsMain.prepend(workspacePages.settings);docsMain.prepend(workspacePages.students);docsMain.prepend(workspacePages.forms);docsMain.prepend(workspacePages.documents);docsMain.prepend(workspacePages.home);docsMain.prepend(workspaceNav);workspaceNav.after(settingsButton,adminWorkspaceButton);
+docsMain.prepend(workspacePages.admin);docsMain.prepend(workspacePages.settings);docsMain.prepend(workspacePages.students);docsMain.prepend(workspacePages.forms);docsMain.prepend(workspacePages.documents);docsMain.prepend(workspacePages.home);docsMain.prepend(workspaceNav);workspaceNav.after(settingsButton,adminWorkspaceButton,modeSwitch);
 originalHero.after($('docsStorageSummary'));
 
 const messagePage=workspacePages.messages;messagePage.innerHTML="\n<section class=\"panel msg-center\">\n <div class=\"msg-head\"><div><h2>مركز الرسائل</h2><p class=\"muted\">رسائل أولياء الأمور والمنشورات · إعداد محلي وإرسال يدوي عبر واتساب</p></div><div class=\"msg-head-actions\"><button id=\"msgExport\" type=\"button\" class=\"btn\">تصدير الأرشيف</button><button id=\"msgNew\" type=\"button\" class=\"primary\">＋ رسالة جديدة</button></div></div>\n <nav class=\"msg-tabs\" aria-label=\"أقسام مركز الرسائل\"><button type=\"button\" data-msg-tab=\"compose\">إنشاء رسالة</button><button type=\"button\" data-msg-tab=\"parents\">أرشيف أولياء الأمور</button><button type=\"button\" data-msg-tab=\"posts\">أرشيف المنشورات</button></nav>\n <p id=\"msgNotice\" class=\"msg-notice\" role=\"status\" aria-live=\"polite\">الرسائل تحفظ محليًا على هذا الجهاز. لا يُرسَل شيء تلقائيًا.</p>\n <section id=\"msgCompose\">\n <div class=\"msg-two\"><label>نوع الرسالة<select id=\"msgKind\"><option value=\"parents\">رسالة لأولياء الأمور</option><option value=\"posts\">منشور أو تعميم</option></select></label>\n <label>نموذج الرسالة<select id=\"msgTemplate\"><option value=\"\">رسالة جديدة</option><option value=\"absence\">تنبيه بشأن المواظبة</option><option value=\"meeting\">دعوة لقاء ولي الأمر</option><option value=\"praise\">إشادة وتقدير</option><option value=\"followup\">متابعة تربوية</option><option value=\"announcement\">إعلان مدرسي</option></select></label></div>\n <div class=\"msg-fields\"><label>عنوان الرسالة<input id=\"msgTitle\" maxlength=\"120\" placeholder=\"مثال: متابعة المواظبة أو دعوة ولي الأمر\"></label></div>\n <section class=\"msg-compose-ai\" aria-label=\"مساعد صياغة الرسائل الذكي\">\n <div class=\"msg-compose-ai-heading\"><strong>مساعد صياغة الرسائل الذكي</strong><small>اكتب الفكرة أو النقاط أو التعليمات التي تريد تحويلها إلى رسالة واتساب رسمية.</small></div>\n <label class=\"msg-agree\"><input id=\"msgSiteContext\" type=\"checkbox\" checked> الاستفادة من اسم المدرسة وإدارة التعليم والمرحلة في الصياغة.</label>\n <label class=\"msg-agree\"><input id=\"msgAIPrivacy\" type=\"checkbox\"> أتأكد أن التعليمات لا تتضمن بيانات شخصية أو حساسة عن الطلاب أو أولياء الأمور.</label>\n <label class=\"msg-ai-instructions\" for=\"msgBrief\">اكتب ما تريد من الذكاء الاصطناعي صياغته\n <textarea id=\"msgBrief\" rows=\"5\" maxlength=\"1600\" placeholder=\"مثال: اكتب رسالة لأولياء الأمور عن أهمية الحضور المبكر، بصياغة رسمية مختصرة، مع شكر الأسرة على تعاونها.\"></textarea></label>\n <div class=\"msg-ai-generate\"><button type=\"button\" class=\"primary\" id=\"msgAI\">✦ توليد الرسالة</button><small>سيظهر النص المقترح في حقل الرسالة أدناه، ويمكنك تعديله قبل الإرسال.</small></div>\n </section>\n <label>نص الرسالة القابل للتعديل<textarea id=\"msgText\" rows=\"7\" maxlength=\"3500\" placeholder=\"اكتب رسالة واتساب هنا، أو استخدم المساعد الذكي لصياغتها.\"></textarea></label>\n <div id=\"msgRecipients\" class=\"msg-recipients\"><h3>تحديد المستلمين</h3>\n <div class=\"msg-two\"><label>طريقة التوجيه<select id=\"msgAudience\"><option value=\"individual\">أشخاص محددون</option><option value=\"classroom\">فصل كامل</option><option value=\"grade\">صف كامل</option><option value=\"care\">فئة الرعاية الخاصة (رسالة عامة فقط)</option><option value=\"all\">جميع أولياء الأمور</option></select></label><label>بحث عن الطلاب<input id=\"msgSearch\" placeholder=\"اسم الطالب أو الفصل\" type=\"search\"></label></div>\n <div class=\"msg-two\"><label>الصف<select id=\"msgGrade\"><option value=\"\">اختر الصف</option></select></label><label>الفصل<select id=\"msgClass\"><option value=\"\">اختر الفصل</option></select></label></div>\n <p id=\"msgRosterStatus\" class=\"muted\">يُحمّل دليل الطلاب عند فتح المركز.</p>\n <button class=\"btn\" type=\"button\" id=\"msgRefreshRoster\">تحديث دليل الطلاب</button>\n <div class=\"msg-recipient-grid\"><div><div class=\"msg-roster-head\"><b>المستلمون المتاحون</b><span id=\"msgCount\">0</span></div><div id=\"msgRoster\" class=\"msg-roster\"></div><button type=\"button\" class=\"btn\" id=\"msgMore\" hidden>عرض المزيد</button></div>\n <div class=\"msg-selected\"><b>معاينة المستلمين</b><p id=\"msgSelected\" class=\"muted\">لم يُحدّد مستلم بعد.</p><p class=\"muted\">لا تُعدّ أرقام الاتصال صحيحة ما لم تتحقق منها. تُفتح محادثة منفصلة لكل ولي أمر.</p><label>رقم يدوي لرسالة فردية (اختياري)<input id=\"msgManualPhone\" inputmode=\"tel\" dir=\"ltr\" placeholder=\"05xxxxxxxx أو +9665xxxxxxxx\"></label></div></div></div>\n <div class=\"msg-actions\"><button id=\"msgSave\" class=\"btn\" type=\"button\">حفظ في الأرشيف</button><button id=\"msgPrepare\" type=\"button\" class=\"primary\">تجهيز واتساب</button><button id=\"msgShare\" type=\"button\" class=\"btn\">مشاركة منشور في واتساب</button></div>\n <section id=\"msgDispatch\" class=\"msg-dispatch\" hidden><h3>قائمة الإرسال عبر واتساب</h3><p class=\"muted\">افتح المحادثة المطلوبة واضغط إرسال داخل واتساب بنفسك. فتح المحادثة لا يعني أن الرسالة أُرسلت.</p><div id=\"msgDispatchItems\"></div></section>\n </section>\n <section id=\"msgArchive\" hidden><div class=\"msg-archive-bar\"><h3 id=\"msgArchiveHeading\">أرشيف الرسائل</h3><input id=\"msgArchiveSearch\" type=\"search\" placeholder=\"البحث في العناوين والنصوص\"></div><div id=\"msgArchiveItems\"></div></section>\n</section>";
