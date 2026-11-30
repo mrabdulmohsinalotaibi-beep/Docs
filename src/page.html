@@ -1184,8 +1184,8 @@ body[data-docs-theme="terracotta"] .s360-hero{background:#484443!important;color
 .docs-mode-switch button[aria-pressed="true"]{background:#484443;color:#fff}
 #docsArticleCategories [data-article-categories]{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}
 #docsArticleCategories button{border:1px solid #D5D1C8;border-radius:12px;background:#ECE9E0;color:#484443;padding:14px;text-align:start;min-height:48px;font-weight:700}
-#docsWorkArticle{box-sizing:border-box;width:min(760px,calc(100% - 24px));max-height:90dvh;overflow:auto;padding:clamp(16px,4vw,32px);border:1px solid #D5D1C8;border-radius:18px;background:#fff;color:#484443;direction:rtl;line-height:1.85}
-#docsWorkArticle::backdrop{background:rgba(30,28,26,.58)}
+#docsWorkArticle{box-sizing:border-box;width:100%;max-width:900px;margin:0 auto;overflow:visible;padding:clamp(16px,4vw,32px);border:1px solid #D5D1C8;border-radius:18px;background:#fff;color:#484443;direction:rtl;line-height:1.85}
+#workspace-category[hidden],#docsWorkArticle[hidden]{display:none!important}#workspace-category #nativeDocsType{display:none!important}#workspace-category [data-category-title]{margin-top:12px}#workspace-category #docs .doc{background:#fff}#docsWorkArticle [data-body]{background:#ECE9E0;padding:clamp(4px,2vw,16px);overflow:hidden}#docsWorkArticle .doc-a4{width:100%;max-width:186mm;min-height:273mm;padding:clamp(8px,3vw,20px)}#docsWorkArticle .doc-a4 section{padding:0;border:0}#docsWorkArticle .doc-a4 h2{font-size:16px;margin:0}#docsWorkArticle .doc-a4 .doc-header{grid-template-columns:minmax(0,1fr) minmax(36px,24mm) minmax(0,1fr);gap:6px}#docsWorkArticle .docs-article-actions button{flex:1;justify-content:center;min-height:44px}@media(max-width:600px){#docsWorkArticle .doc-a4{min-height:0;font-size:12px}#docsWorkArticle .doc-a4 .doc-fields{grid-template-columns:1fr}#docsWorkArticle .doc-a4 .doc-header{font-size:9px}}
 #docsWorkArticle .docs-article-top,#docsWorkArticle .docs-article-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 #docsWorkArticle h2{font-size:clamp(22px,4vw,32px);margin:20px 0 4px;overflow-wrap:anywhere}
 #docsWorkArticle [data-body] section{border-top:1px solid #ECE9E0;padding:14px 0}
@@ -1195,7 +1195,7 @@ body[data-docs-theme="terracotta"] .s360-hero{background:#484443!important;color
 #workspace-forms[hidden],#workspace-forms #editor[hidden]{display:none!important}
 #docs .doc{border-radius:14px;padding:16px;gap:9px}
 #docs .doc .info b{font-size:1.08rem;line-height:1.6}
-@media(max-width:650px){#docsArticleCategories [data-article-categories]{grid-template-columns:repeat(2,minmax(0,1fr))}#docsWorkArticle{max-height:85dvh}}
+@media(max-width:650px){#docsArticleCategories [data-article-categories]{grid-template-columns:repeat(2,minmax(0,1fr))}#docsWorkArticle{max-height:none;margin-bottom:calc(110px + env(safe-area-inset-bottom,0px))}}
 @media print{#docsWorkArticle,.docs-mode-switch{display:none!important}}
 </style></head><body><script>(function(){var key='athat-docs-ui-theme-v3',allowed=['terracotta','mono'],v;try{v=localStorage.getItem(key)}catch(e){}v=allowed.includes(v)?v:'terracotta';document.addEventListener('DOMContentLoaded',function(){var themeMeta=document.querySelector('meta[name="theme-color"]'),button=document.getElementById('docsThemeButton'),menu=document.getElementById('docsThemeMenu');function apply(value){v=value;document.body.dataset.docsTheme=value;if(themeMeta)themeMeta.setAttribute('content',value==='mono'?'#111111':'#484443');if(menu)menu.querySelectorAll('[data-theme-choice]').forEach(function(item){item.setAttribute('aria-pressed',String(item.dataset.themeChoice===value))})}apply(v);if(!button||!menu)return;function close(focus){menu.hidden=true;button.setAttribute('aria-expanded','false');if(focus)button.focus()}button.addEventListener('click',function(){if(!menu.hidden){close(false);return}menu.hidden=false;button.setAttribute('aria-expanded','true');menu.querySelector('[aria-pressed="true"]')?.focus()});menu.addEventListener('click',function(e){var item=e.target.closest('[data-theme-choice]');if(!item||!allowed.includes(item.dataset.themeChoice))return;apply(item.dataset.themeChoice);try{localStorage.setItem(key,v)}catch(e){}close(true)});document.addEventListener('click',function(e){if(!menu.hidden&&!menu.contains(e.target)&&!button.contains(e.target))close(false)});document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!menu.hidden){e.preventDefault();close(true)}});document.addEventListener('focusin',function(e){if(!menu.hidden&&!menu.contains(e.target)&&e.target!==button)close(false)})})})();</script>
 <header class="top"><div class="brand"><div class="logo"><img src="/brand.svg?v=19" alt="شعار مستندات الذات الأصلي DOCS ATHAT" width="88" height="88"></div><div><b>مستندات الذات</b><small>ATHAT Docs · أعمالك وشواهدك</small></div></div><div class="docs-theme-picker"><button type="button" id="docsThemeButton" aria-label="تغيير المظهر" title="تغيير المظهر" aria-expanded="false" aria-controls="docsThemeMenu"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1.4a1.7 1.7 0 0 0 1.1-3c-.9-.8-.3-2.2.9-2.2H18a3 3 0 0 0 3-3C21 7.3 17 3 12 3Z"/><circle cx="7.5" cy="11" r=".8"/><circle cx="10" cy="7.5" r=".8"/><circle cx="14.5" cy="7.5" r=".8"/><circle cx="17.5" cy="11" r=".8"/></svg></button><div id="docsThemeMenu" hidden aria-label="خيارات المظهر"><button type="button" data-theme-choice="terracotta" aria-pressed="false">الفحمي والعاجي</button><button type="button" data-theme-choice="mono" aria-pressed="false">الأسود والأبيض</button></div></div><div id="sessionPanel" hidden><small id="accountName"></small><button id="logoutDocs" type="button">تسجيل خروج</button></div></header><div id="docsLiveIndicators" class="docs-live-indicators" hidden aria-label="حالة الحفظ والمزامنة"><span id="docsLocalIndicator" class="docs-live-indicator" data-state="yellow" role="status"><i></i><span>الحفظ بالجهاز: جارٍ التحقق</span></span><span id="docsPeerIndicator" class="docs-live-indicator" data-state="neutral" role="status"><i></i><span>مزامنة الأجهزة: غير متصل</span></span></div>
@@ -1755,7 +1755,7 @@ function edit(d,t){
   }
  }
  editor.toggleAttribute('data-compact-program',compact);
- activeTemplate={...baseTemplate,fields:mergedFields,officialDefinitions:mergedDefinitions};
+ activeTemplate={...baseTemplate,fields:mergedFields,officialDefinitions:mergedDefinitions};const unifiedPicker=$('docsUnifiedTemplate');if(unifiedPicker){const index=catalog.indexOf(baseTemplate);unifiedPicker.value=index>=0?String(index):'';unifiedPicker.disabled=!!d;}
  if(!activeTemplate)throw Error('لا يوجد قالب متاح لتحرير هذا السجل.');
  current=d?.id||null;photos=structuredClone(d?.photos||[]);
  aiManualSave=false;aiClearUndo();docsEditorDirty=false;docsEditorRevision++;docsEditorSession++;
@@ -3043,17 +3043,26 @@ document.addEventListener('athat-docs-logout',()=>{
 
 /* DOCS_PRIVATE_ARTICLES_START */
 let docsArticleEpoch=0,docsArticleReturn=null;
+let docsCategoryKind='',docsCategoryLabel='';
+function docsCategoryOpen(kind,label){
+ if(!activeUser||!db)return;
+ activateDocsTab('all');openDocsView('works');
+ docsCategoryKind=kind;docsCategoryLabel=label;
+ $('search').value='';$('nativeDocsLink').value='all';$('nativeDocsType').value=kind;
+ workspaceGoto('category');draw();window.scrollTo(0,0);
+}
 function docsArticleCategories(select){
  const root=$('docsArticleCategories')?.querySelector('[data-article-categories]');if(!root||!activeUser)return;
  root.replaceChildren();
- for(const option of select.options){if(!option.value)continue;const b=document.createElement('button');b.type='button';b.textContent=option.textContent;b.onclick=()=>{activateDocsTab('all');openDocsView('works');$('search').value='';$('nativeDocsLink').value='all';$('nativeDocsType').value=option.value;draw()};root.append(b)}
+ for(const option of select.options){if(!option.value)continue;const b=document.createElement('button');b.type='button';b.textContent=option.textContent;b.onclick=()=>docsCategoryOpen(option.value,option.textContent);root.append(b)}
  if(!root.children.length)root.textContent='تظهر التصنيفات عند حفظ أعمالك أو تحميل سجلات الحساب.';
 }
+let docsArticleBack='documents';
 function docsArticleDialog(){
  let d=$('docsWorkArticle');if(d)return d;
- d=document.createElement('dialog');d.id='docsWorkArticle';d.setAttribute('aria-labelledby','docsWorkArticleTitle');
- d.innerHTML='<div class="docs-article-top"><span>موقع أعمالي · عرض خاص</span><button type="button" class="btn" data-close>رجوع</button></div><article><h2 id="docsWorkArticleTitle"></h2><p data-meta class="muted"></p><div data-body></div></article><div class="docs-article-actions"><button type="button" class="primary" data-edit disabled>تحرير في مركز النماذج</button><button type="button" class="btn" data-print disabled>طباعة A4</button></div>';
- $('appMain').append(d);d.querySelector('[data-close]').onclick=()=>d.close();
+ d=document.createElement('section');d.id='docsWorkArticle';d.hidden=true;d.setAttribute('aria-labelledby','docsWorkArticleTitle');
+ d.innerHTML='<div class="docs-article-top"><span>موقع أعمالي · عرض خاص</span><button type="button" class="btn" data-close>رجوع</button></div><h2 id="docsWorkArticleTitle" class="docs-article-heading"></h2><p data-meta class="muted"></p><div data-body></div><div class="docs-article-actions"><button type="button" class="primary" data-edit disabled>تحرير</button><button type="button" class="btn" data-print disabled>طباعة A4</button></div>';
+ const host=document.createElement('section');host.id='workspace-article';host.className='workspace-page';host.hidden=true;workspacePages.article=host;docsMain.append(host);host.append(d);Object.defineProperty(d,'open',{get:()=>!d.hidden});d.close=()=>{d.hidden=true;d.dispatchEvent(new Event('close'));if(activeWorkspace==='article')workspaceGoto(docsArticleBack||'documents')};d.querySelector('[data-close]').onclick=()=>d.close();
  d.addEventListener('close',()=>{if(d.open)return;docsArticleEpoch++;d.querySelector('[data-body]').replaceChildren();d.querySelector('h2').textContent='';d.querySelector('[data-meta]').textContent='';for(const b of d.querySelectorAll('[data-edit],[data-print]')){b.disabled=true;b.onclick=null}});
  return d;
 }
@@ -3067,7 +3076,7 @@ async function docsReadArticle(kind,id,type=''){
  const valid=()=>owner===activeUser&&db===connection&&d.open&&epoch===docsArticleEpoch;
  const root=d.querySelector('[data-body]'),heading=d.querySelector('h2'),meta=d.querySelector('[data-meta]'),editBtn=d.querySelector('[data-edit]'),printBtn=d.querySelector('[data-print]');
  heading.textContent='جارٍ فتح المستند…';meta.textContent='';root.replaceChildren();editBtn.disabled=printBtn.disabled=true;editBtn.onclick=printBtn.onclick=null;
- if(!d.open)d.showModal();
+ if(activeWorkspace!=='article'){docsArticleBack=activeWorkspace==='forms'?'documents':activeWorkspace;workspaceGoto('article')}d.hidden=false;window.scrollTo(0,0);
  try{
   let model,record,editRecord;
   if(kind==='local'){
@@ -3085,19 +3094,16 @@ async function docsReadArticle(kind,id,type=''){
   }else throw Error('نوع مستند غير مدعوم.');
   if(!valid())return;if(!model)throw Error('لا تتوفر معاينة لهذا السجل.');
   heading.textContent=record.title||model.title||'مستند';meta.textContent=[record.kind,model.reference?.hijriDate,model.reference?.status].filter(Boolean).join(' · ');
-  for(const f of model.fields||[])docsArticleField(root,f.label,f.value);
-  if(!root.children.length)docsArticleField(root,'المحتوى',record.body||'لا توجد تفاصيل نصية محفوظة في هذا السجل.');
-  if(model.attachments?.length){const section=document.createElement('section'),h=document.createElement('h3');h.textContent='الشواهد والمرفقات';section.append(h);
-   for(const a of model.attachments){const item=document.createElement('p');item.textContent=a.name||'مرفق';section.append(item);if(a.type==='image'&&originalA4RenderableImage(a.url)&&!/^data:image\/svg/i.test(a.url)){const img=document.createElement('img');img.alt=a.name||'شاهد';img.src=a.url;img.loading='lazy';section.append(img)}}root.append(section)}
-  editBtn.disabled=false;editBtn.onclick=async()=>{if(!valid()||!docsCanReplaceEditor())return;docsArticleReturn={owner,connection,kind,id,type};d.close();try{if(kind==='guidance')openDocsView('templates');await editRecord()}catch(e){docsArticleReturn=null;say('تعذر فتح المحرر: '+e.message)}};
+  const paper=originalA4Dom(model);root.append(paper);
+  editBtn.disabled=false;editBtn.onclick=async()=>{if(!valid()||!docsCanReplaceEditor())return;docsArticleReturn={owner,connection,kind,id,type,back:docsArticleBack};d.close();try{if(kind==='guidance')openDocsView('templates');await editRecord()}catch(e){docsArticleReturn=null;say('تعذر فتح المحرر: '+e.message)}};
   printBtn.disabled=false;printBtn.onclick=()=>{if(valid())printOriginalA4Docs([],[model])};
  }catch(e){if(valid()){heading.textContent='تعذر فتح المستند';root.textContent=e.message||'حاول مرة أخرى.'}}
 }
 function docsReturnArticle(){
- const next=docsArticleReturn;docsArticleReturn=null;openDocsView('works');
+ const next=docsArticleReturn;docsArticleReturn=null;openDocsView('works');if(next?.back==='category'&&docsCategoryKind)workspaceGoto('category');
  if(next&&next.owner===activeUser&&next.connection===db){const local=next.kind==='a4'?docs.find(row=>row.sourceA4===next.id):null;docsReadArticle(local?'local':next.kind,local?local.id:next.id,next.type)}
 }
-document.addEventListener('athat-docs-logout',()=>{docsArticleEpoch++;docsArticleReturn=null;const d=$('docsWorkArticle');if(d?.open)d.close();d?.remove();$('docsGuidanceModal')?.remove();$('docsArticleCategories')?.querySelector('[data-article-categories]')?.replaceChildren()});
+document.addEventListener('athat-docs-logout',()=>{docsArticleEpoch++;docsArticleReturn=null;docsCategoryKind='';docsCategoryLabel='';const d=$('docsWorkArticle');if(d?.open)d.close();d?.remove();workspacePages.article?.remove();delete workspacePages.article;$('docsGuidanceModal')?.remove();$('docsArticleCategories')?.querySelector('[data-article-categories]')?.replaceChildren()});
 /* DOCS_PRIVATE_ARTICLES_END */
 
 function draw(){
@@ -3113,7 +3119,7 @@ function draw(){
  for(const id of ['search','nativeDocsType','nativeDocsLink'])$(id).hidden=isPortfolio;
  if(isPortfolio){docsRenderProfessionalPortfolio(allOriginals);return;}
  const select=$('nativeDocsType'),selectedType=select.value;select.replaceChildren(new Option('جميع التصنيفات',''));
- for(const type of [...new Set([...imports.map(x=>x.kind),...docs.map(x=>x.kind),...(guidanceLoadedUser===activeUser?guidanceRecords.map(x=>guidanceLabel(x)):[])].filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar')))select.add(new Option(type,type));select.value=selectedType;
+ for(const type of [...new Set([...imports.map(x=>x.kind),...docs.map(x=>x.kind),...(guidanceLoadedUser===activeUser?guidanceRecords.map(x=>guidanceLabel(x)):[])].filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar')))select.add(new Option(type,type));select.value=activeWorkspace==='category'?docsCategoryKind:selectedType;
  docsArticleCategories(select);
  const q=str($('search').value).toLocaleLowerCase('ar'),kind=select.value,link=$('nativeDocsLink').value;
  const allLocal=docs.filter(d=>(tab!=='archive'||d.status==='مؤرشف')&&(!kind||d.kind===kind)&&(link==='all'||(link==='linked')===Boolean(d.studentKey))&&(!q||[d.title,d.kind,d.body,d.studentName].join(' ').toLocaleLowerCase('ar').includes(q)));
@@ -5181,16 +5187,21 @@ for(const [key,label] of [['works','مستنداتي وسجلاتي'],['portfoli
  const btn=document.createElement('button');btn.type='button';btn.dataset.view=key;btn.textContent=label;btn.onclick=()=>{openDocsView(key);if(key==='portfolio')activateDocsTab('portfolio')};selector.append(btn);
 }
 openDocsView=function(key){
- if(key==='imported'||key==='portfolio')key='works';if(!sections[key])key='works';docsView=key;
+ if(key==='imported'||key==='portfolio')key='works';if(!sections[key])key='works';docsView=key;const unifiedPicker=$('docsUnifiedTemplate');if(unifiedPicker&&key!=='editor'){unifiedPicker.disabled=false;unifiedPicker.value=''}
  const target=['templates','editor','programs'].includes(key)?'forms':'documents';if(activeUser&&activeWorkspace!==target)workspaceGoto(target);
  for(const [name,element] of Object.entries(sections))element.hidden=name!==key;
  for(const btn of selector.querySelectorAll('button'))btn.setAttribute('aria-current',btn.dataset.view===key?'page':'false');
  if(key==='review')auditRender();if(key==='works'&&activeUser&&guidanceLoadedUser!==activeUser&&!guidanceLoadInFlight)loadGuidanceRecords().catch(e=>console.warn('guidance_list_unavailable',e.message));
 };
 workspacePages.documents.append(recordsHeader,selector,originalWorks,docsGuidancePanel,originalArchive,review);
+const categoryPage=document.createElement('section');categoryPage.id='workspace-category';categoryPage.className='workspace-page';categoryPage.hidden=true;workspacePages.category=categoryPage;docsMain.append(categoryPage);
+const categoryHeading=document.createElement('section');categoryHeading.className='panel';categoryHeading.innerHTML='<button type="button" class="btn" data-category-back>جميع الأقسام</button><h2 data-category-title></h2><p class="muted">السجلات والمستندات الخاصة بهذا القسم</p>';categoryPage.append(categoryHeading);
+categoryHeading.querySelector('[data-category-back]').onclick=()=>workspaceGoto('home');
+const categoryListAnchor=document.createComment('original works position');originalWorks.before(categoryListAnchor);
 const formsHeader=document.createElement('section');formsHeader.className='panel docs-forms-header';
 formsHeader.innerHTML='<h2>مركز إدارة الأعمال والنماذج</h2><p>أنشئ وحرّر مستنداتك هنا، واستعرضها في موقع أعمالك الخاص.</p><div class="row"><button type="button" class="btn" data-forms="templates">مكتبة النماذج</button><button type="button" class="btn" data-forms="programs">البرامج والخطط</button><button type="button" class="btn" data-forms="works">العودة إلى أعمالي</button></div>';
-formsHeader.querySelector('[data-forms="templates"]').onclick=()=>openDocsView('templates');
+const pickerLabel=document.createElement('label');pickerLabel.className='a4-filter';pickerLabel.textContent='اختر نوع النموذج';const picker=document.createElement('select');picker.id='docsUnifiedTemplate';picker.setAttribute('aria-label','اختر نوع النموذج');picker.add(new Option('اختر نموذجًا…',''));for(const [i,t] of catalog.entries()){const o=new Option(t.group+' — '+t.title,String(i));picker.add(o)}pickerLabel.append(picker);formsHeader.append(pickerLabel);picker.onchange=()=>{const selected=picker.value;if(selected==='')return;const t=catalog[Number(selected)];if(!t||!docsCanReplaceEditor()){const previous=catalog.findIndex(x=>x.title===activeTemplate?.title&&x.group===activeTemplate?.group);picker.value=previous>=0?String(previous):'';return}edit(null,t)};
+formsHeader.querySelector('[data-forms="templates"]').onclick=()=>{if(docsCanReplaceEditor()){openDocsView('templates');picker.focus()}};
 formsHeader.querySelector('[data-forms="programs"]').onclick=()=>openDocsView('programs');
 formsHeader.querySelector('[data-forms="works"]').onclick=()=>openDocsView('works');
 workspacePages.forms.append(formsHeader,originalTemplates,programBundle,originalEditor);
@@ -5200,7 +5211,7 @@ modeSwitch.querySelector('[data-mode="works"]').onclick=()=>{activateDocsTab('al
 modeSwitch.querySelector('[data-mode="forms"]').onclick=()=>{if(docsCanReplaceEditor())openDocsView('templates')};
 docsMain.prepend(modeSwitch);
 const oldWorkspaceGoto=workspaceGoto;
-workspaceGoto=function(target){oldWorkspaceGoto(target);for(const button of modeSwitch.querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.dataset.mode===(activeWorkspace==='forms'?'forms':'works')))};
+workspaceGoto=function(target){if(target==='category'&&!docsCategoryKind)target='documents';if(target==='category'){categoryHeading.querySelector('[data-category-title]').textContent=docsCategoryLabel;categoryPage.append(originalWorks);originalWorks.hidden=false;$('nativeDocsType').value=docsCategoryKind;$('nativeDocsType').disabled=true;}else{categoryListAnchor.after(originalWorks);$('nativeDocsType').disabled=false;if(target==='documents'&&activeWorkspace==='category'){$('nativeDocsType').value=''}}const article=$('docsWorkArticle');if(target!=='article'&&article?.open){article.hidden=true;article.dispatchEvent(new Event('close'))}oldWorkspaceGoto(target);if(target==='category'&&activeUser)draw();for(const button of modeSwitch.querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.dataset.mode===(activeWorkspace==='forms'?'forms':'works')))};
 openDocsView('works');
 const homeActions=document.createElement('section');homeActions.className='docs-quick-grid';homeActions.setAttribute('aria-label','أقسام الموقع');
 for(const [id,label,description,view] of [['documents','مستنداتي وسجلاتي','جميع أعمال حسابي في صفحة واحدة','works'],['students','الطلاب','ملفات الطلاب وروابط أعمالهم',''],['documents','مستند جديد','النماذج الرسمية A4','templates']]){
