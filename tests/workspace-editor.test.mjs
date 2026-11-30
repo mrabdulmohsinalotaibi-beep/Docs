@@ -19,10 +19,10 @@ test('the editor and its input controls are unique',()=>{
 });
 
 test('the editor is mounted before the program button handler is wired',()=>{
- const mount=appScript.indexOf('workspacePages.documents.append(recordsHeader,selector,originalWorks,docsGuidancePanel,originalTemplates,programBundle,originalArchive,review,originalEditor)');
+ const mount=appScript.indexOf('workspacePages.forms.append(formsHeader,originalTemplates,programBundle,originalEditor)');
  const attachHome=appScript.indexOf('docsMain.prepend(workspacePages.home)',mount);
  const programHandler=appScript.indexOf("$('editorPrograms').onclick=",attachHome);
- assert.ok(mount>=0,'Mount editor once in Documents workspace');
+ assert.ok(mount>=0,'Mount editor once in Forms workspace');
  assert.ok(attachHome>mount,'Attach home workspace to the document');
  assert.ok(programHandler>attachHome,'Find editor controls only after they are in the document');
  assert.doesNotMatch(appScript,/originalEditor\.parentNode\?\.removeChild\(originalEditor\)/,'Do not orphan the editor');
@@ -60,8 +60,8 @@ test('four primary navigation pages exist and Settings is separate',()=>{
  assert.match(page,/#workspaceNav\{position:fixed!important;[^}]*grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
  assert.match(appScript,/workspacePages\.messages/);
  assert.match(appScript,/settingsButton\.onclick=\(\)=>workspaceGoto\('settings'\)/);
- assert.match(appScript,/workspacePages\.documents\.append\(recordsHeader,selector,originalWorks,docsGuidancePanel,originalTemplates,programBundle,originalArchive,review,originalEditor\)/);
- assert.match(appScript,/workspacePages\.home\.append\(originalHero,premiumMetrics,dailyBrief,workCenter,latestHeading,cards\)/);
+ assert.match(appScript,/workspacePages\.documents\.append\(recordsHeader,selector,originalWorks,docsGuidancePanel,originalArchive,review\)/);
+ assert.match(appScript,/workspacePages\.home\.append\(originalHero,categoryPanel,premiumMetrics,dailyBrief,workCenter,latestHeading,cards\)/);
  assert.match(appScript,/workCenter\.before\(commandCenter\)/);
  assert.doesNotMatch(appScript,/workspacePages\.home\.append\([^\n]*homeActions/);
 });
@@ -230,4 +230,16 @@ test('migrated originals inherit a unique student number and retain confirmed so
  assert.deepEqual(Array.from(result,row=>[row.source_record_id,row.student_key]),[
   ['unique','student-a'],['duplicate',''],['confirmed','student-c'],['conflict','']
  ]);
+});
+
+test('article workspace is a private read-only projection and editing stays in forms',()=>{
+ assert.match(appScript,/workspacePages\.forms\.append\(formsHeader,originalTemplates,programBundle,originalEditor\)/);
+ assert.match(appScript,/docsReadArticle\('local',d\.id\)/);
+ assert.match(appScript,/docsReadArticle\('a4',d\.source_record_id\)/);
+ assert.match(appScript,/docsReadArticle\('guidance',record\.source_record_id,record\.source_table\)/);
+ const read=appScript.slice(appScript.indexOf('async function docsReadArticle('),appScript.indexOf('function docsReturnArticle('));
+ assert.match(read,/owner===activeUser&&db===connection/);
+ assert.match(read,/editRecord=\(\)=>edit\(record\)/);
+ assert.match(read,/printOriginalA4Docs\(\[\],\[model\]\)/);
+ assert.doesNotMatch(read,/\b(?:task|docsSaveUpdated)\(/);
 });
