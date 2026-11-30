@@ -3270,6 +3270,44 @@ function printOriginalA4Docs(rows,prebuiltModels,preparedWindow){
 
 
 // Bulk export: use account originals, never modify stored records.
+
+// Local PDF writer: one JPEG-backed A4 page at a time, without opening a popup.
+function docsBulkPdfWriter(){
+ const parts=[],offsets=[0],pages=[];let size=0;const enc=new TextEncoder();
+ const put=v=>{const b=typeof v==='string'?enc.encode(v):v;parts.push(b);size+=b.size??b.byteLength};
+ const obj=(id,body)=>{offsets[id]=size;put(id+' 0 obj\n');put(body);put('\nendobj\n')};
+ put('%PDF-1.4\n');
+ return {async page(canvas){
+  const jpeg=await new Promise((ok,no)=>canvas.toBlob(b=>b?ok(b):no(Error('تعذر تحويل الصفحة إلى PDF')),'image/jpeg',0.76));
+  const id=3+pages.length*3,im=id+1,stream=id+2;pages.push(id);
+  obj(id,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 '+im+' 0 R >> >> /Contents '+stream+' 0 R >>');
+  offsets[im]=size;put(im+' 0 obj\n<< /Type /XObject /Subtype /Image /Width '+canvas.width+' /Height '+canvas.height+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+jpeg.size+' >>\nstream\n');put(jpeg);put('\nendstream\nendobj\n');
+  const draw='q 595.28 0 0 841.89 0 0 cm /Im0 Do Q\n';obj(stream,'<< /Length '+draw.length+' >>\nstream\n'+draw+'endstream');
+ },finish(){
+  if(!pages.length)throw Error('لا توجد صفحات');
+  obj(1,'<< /Type /Catalog /Pages 2 0 R >>');obj(2,'<< /Type /Pages /Count '+pages.length+' /Kids ['+pages.map(id=>id+' 0 R').join(' ')+'] >>');
+  const xref=size;put('xref\n0 '+offsets.length+'\n0000000000 65535 f \n');for(let i=1;i<offsets.length;i++)put(String(offsets[i]).padStart(10,'0')+' 00000 n \n');
+  put('trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF\n');return new Blob(parts,{type:'application/pdf'});
+ }};
+}
+async function docsBulkRasterRecord(model,writer,guard,warnings){
+ const c=document.createElement('canvas');c.width=794;c.height=1123;const ctx=c.getContext('2d',{alpha:false});let y=0;
+ const getImage=src=>new Promise(resolve=>{if(!src){resolve(null);return}const img=new Image();let done=false;const finish=v=>{if(done)return;done=true;clearTimeout(timer);img.onload=img.onerror=null;resolve(v)};const timer=setTimeout(()=>finish(null),5000);img.onload=()=>finish(img);img.onerror=()=>finish(null);img.src=src});
+ const ministry=await getImage(ORIGINAL_MOE_A4_LOGO),brand=await getImage(ORIGINAL_ATHAT_A4_FOOTER_LOGO);
+ const imageFit=(img,x,top,w,h)=>{const scale=Math.min(w/img.naturalWidth,h/img.naturalHeight);const iw=img.naturalWidth*scale,ih=img.naturalHeight*scale;ctx.drawImage(img,x+(w-iw)/2,top,iw,ih)};
+ const font=(size,bold=false)=>{ctx.font=(bold?'bold ':'')+size+'px Arial, sans-serif';ctx.direction='rtl';ctx.textAlign='right';ctx.fillStyle='#484443'};
+ const wrap=(value,max)=>{const out=[];for(const p of String(value??'').split(/\r?\n/)){let line='';for(const word of p.split(/\s+/)){if(!word)continue;const next=line?line+' '+word:word;if(ctx.measureText(next).width>max&&line){out.push(line);line=''}if(ctx.measureText(word).width>max){for(const ch of word){if(ctx.measureText(line+ch).width>max&&line){out.push(line);line=''}line+=ch}}else line+=(line?' ':'')+word;}out.push(line)}return out};
+ const start=()=>{ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);font(17);const org=originalA4OrganizationLines(model.organization||{});org.forEach((v,i)=>ctx.fillText(v,748,39+i*23,310));if(ministry)imageFit(ministry,342,24,110,80);ctx.textAlign='left';ctx.fillText(String(model.reference?.hijriDate||''),46,39,200);ctx.strokeStyle='#484443';ctx.beginPath();ctx.moveTo(46,145);ctx.lineTo(748,145);ctx.stroke();y=171};
+ const flush=async()=>{guard();if(brand)imageFit(brand,362,1050,70,48);await writer.page(c);guard();};
+ const ensure=async h=>{if(y+h>1035){await flush();start()}};
+ const paragraph=async(value,size=19,bold=false)=>{font(size,bold);const lines=wrap(value,692);for(const line of lines){await ensure(size+10);font(size,bold);ctx.fillText(line,748,y+size);y+=size+10}y+=5};
+ start();await paragraph(model.title||'مستند رسمي',25,true);
+ for(const f of model.fields||[]){if(!model.showEmptyFields&&!String(f.value??'').trim())continue;await ensure(65);await paragraph(docsArabicFieldLabel(f.label),19,true);await paragraph(String(f.value??'')||'—');}
+ for(const a of model.attachments||[]){await paragraph(a.name||'مرفق',19,true);const src=a.thumbnailUrl||a.url||'';const img=a.type==='pdf'?null:await getImage(src);guard();if(!img){warnings.count++;await paragraph('مرفق غير مضمّن في هذه النسخة؛ راجع السجل الأصلي.');continue}const h=Math.min(420,692*img.naturalHeight/img.naturalWidth);await ensure(h+12);imageFit(img,46,y,702,h);y+=h+12}
+ for(const signer of model.signers||[]){await paragraph((signer.role||'التوقيع')+' — '+(signer.name||''),19,true);if(signer.signatureText)await paragraph(signer.signatureText);for(const src of [signer.signatureUrl,signer.stampUrl].filter(Boolean)){const img=await getImage(src);guard();if(!img){warnings.count++;await paragraph('تعذر تضمين صورة التوقيع أو الختم');continue}await ensure(85);imageFit(img,520,y,220,75);y+=85}}
+ await flush();c.width=c.height=1;
+}
+
 function docsBulkExportDialog(){
  if(!activeUser||!db){say('سجّل الدخول أولًا');return}
  if($('docsBulkExportDialog'))return;
@@ -3277,11 +3315,11 @@ function docsBulkExportDialog(){
  const rows=docsAccountOriginals();
  const category=r=>String(r.accountRecordKind==='guidance'?guidanceLabel(r):r.kind||'غير مصنف');
  const dialog=document.createElement('dialog');dialog.id='docsBulkExportDialog';dialog.dir='rtl';
- dialog.style.cssText='width:min(94vw,680px);max-height:85dvh;overflow:auto;padding:20px;border:1px solid #484443;border-radius:12px;background:#fff;color:#484443';
- dialog.innerHTML='<h2>تصدير السجلات PDF</h2><p>اختر التصنيف أو حدد السجلات. يحفظ الملف عبر نافذة الطباعة.</p><label>التصنيف <select data-category></select></label><label> الحالة <select data-status></select></label><label>من تاريخ هجري <input data-from placeholder="1448/01/01" inputmode="numeric"></label><label>إلى تاريخ هجري <input data-to placeholder="1448/12/30" inputmode="numeric"></label><label><input type="checkbox" data-private> نسخة إحصائية آمنة (بدون عناوين أو نصوص أو شواهد أو توقيعات شخصية)</label><input type="search" data-search placeholder="البحث في عناوين السجلات" aria-label="البحث في السجلات"><div class="row"><button type="button" data-all>تحديد النتائج</button><button type="button" data-none>إلغاء تحديد النتائج</button></div><div data-list style="max-height:40dvh;overflow:auto"></div><p data-notice role="status"></p><div class="row"><button type="button" data-export class="primary">تجهيز PDF واحد</button><button type="button" data-close>إغلاق</button></div>';
+ dialog.style.cssText='width:min(94vw,680px);max-height:88dvh;overflow:auto;padding:16px;box-sizing:border-box;margin:auto;border:1px solid #484443;border-radius:12px;background:#fff;color:#484443';
+ dialog.innerHTML='<style>#docsBulkExportDialog>label{display:grid;gap:5px;margin:8px 0}#docsBulkExportDialog>label:has([data-private]){display:flex;align-items:flex-start;line-height:1.5}#docsBulkExportDialog>label input:not([type=checkbox]),#docsBulkExportDialog>label select,#docsBulkExportDialog>[data-search]{width:100%;max-width:100%;box-sizing:border-box;min-height:40px}#docsBulkExportDialog .row{display:flex;flex-wrap:wrap;gap:8px;position:static}#docsBulkExportDialog [data-list] label{align-items:flex-start;line-height:1.5}#docsBulkExportDialog [data-list] input{flex:none}#docsBulkExportDialog h2{margin:0 0 10px}</style><h2>تصدير السجلات PDF</h2><p>اختر التصنيف أو حدد السجلات. يجهز الملف محليًا ثم يظهر زر التحميل والمشاركة.</p><label>التصنيف <select data-category></select></label><label> الحالة <select data-status></select></label><label>من تاريخ هجري <input data-from placeholder="1448/01/01" inputmode="numeric"></label><label>إلى تاريخ هجري <input data-to placeholder="1448/12/30" inputmode="numeric"></label><label><input type="checkbox" data-private> نسخة إحصائية آمنة (بدون عناوين أو نصوص أو شواهد أو توقيعات شخصية)</label><input type="search" data-search placeholder="البحث في عناوين السجلات" aria-label="البحث في السجلات"><div class="row"><button type="button" data-all>تحديد النتائج</button><button type="button" data-none>إلغاء تحديد النتائج</button></div><div data-list style="max-height:40dvh;overflow:auto"></div><p data-notice role="status"></p><div class="row"><button type="button" data-export class="primary">تجهيز PDF واحد</button><button type="button" data-download hidden>تحميل / مشاركة PDF</button><button type="button" data-cancel hidden>إلغاء التجهيز</button><button type="button" data-close>إغلاق</button></div>';
  document.body.append(dialog);
  const q=s=>dialog.querySelector(s),cat=q('[data-category]'),status=q('[data-status]'),search=q('[data-search]'),list=q('[data-list]'),notice=q('[data-notice]'),exportBtn=q('[data-export]');
- const chosen=new Set();let busy=false;
+ const chosen=new Set();let busy=false,cancelled=false,readyFile=null,readyUrl='';const download=q('[data-download]'),cancel=q('[data-cancel]');cancel.onclick=()=>{cancelled=true;notice.textContent='جارٍ إلغاء التجهيز…'};download.onclick=async()=>{if(!readyFile||owner!==activeUser||ownerDb!==db)return;try{if(navigator.canShare?.({files:[readyFile]})){await navigator.share({files:[readyFile]});return}}catch(e){if(e.name==='AbortError')return}const a=document.createElement('a');a.href=readyUrl;a.download=readyFile.name;document.body.append(a);a.click();a.remove()};
  cat.add(new Option('جميع التصنيفات',''));for(const c of [...new Set(rows.map(category))].sort((a,b)=>a.localeCompare(b,'ar')))cat.add(new Option(c,c));
  status.add(new Option('جميع الحالات',''));for(const [k,v] of Object.entries(docsWorkLabels))status.add(new Option(v,k));
  const dateKey=v=>{const m=docsLatinDigits(v).match(/^(\\d{4})[/-](\\d{1,2})[/-](\\d{1,2})$/);return m&&+m[2]>=1&&+m[2]<=12&&+m[3]>=1&&+m[3]<=30?m[1]+m[2].padStart(2,'0')+m[3].padStart(2,'0'):''};
@@ -3292,34 +3330,33 @@ function docsBulkExportDialog(){
  cat.onchange=status.onchange=search.oninput=q('[data-from]').oninput=q('[data-to]').oninput=drawList;
  q('[data-all]').onclick=()=>{for(const {i} of visible())chosen.add(i);drawList()};
  q('[data-none]').onclick=()=>{for(const {i} of visible())chosen.delete(i);drawList()};
- q('[data-close]').onclick=()=>{if(!busy)dialog.close()};dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault()});dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+ q('[data-close]').onclick=()=>{if(!busy)dialog.close()};dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault()});dialog.addEventListener('close',()=>{if(readyUrl)URL.revokeObjectURL(readyUrl);readyFile=null;dialog.remove()},{once:true});
  exportBtn.onclick=async()=>{
   if(busy||!chosen.size||activeUser!==owner||db!==ownerDb)return;
   if(!confirm('سيحتوي الملف على محتوى السجلات والبيانات الشخصية الموجودة فيها. احفظه في مكان آمن. متابعة؟'))return;
-  const win=window.open('','_blank');if(!win){notice.textContent='اسمح بفتح نافذة الطباعة';return}
-  busy=true;exportBtn.disabled=true;const models=[];const privateMode=q('[data-private]').checked;const batch=[...chosen].map(i=>rows[i]);
-  const current=()=>owner===activeUser&&ownerDb===db&&!win.closed;
+  if(readyUrl)URL.revokeObjectURL(readyUrl);readyFile=null;download.hidden=true;cancelled=false;cancel.hidden=false;
+  busy=true;exportBtn.disabled=true;const models=[];const writer=docsBulkPdfWriter(),warnings={count:0};const privateMode=q('[data-private]').checked;const batch=[...chosen].map(i=>rows[i]);
+  const current=()=>owner===activeUser&&ownerDb===db&&!cancelled;const guard=()=>{if(!current())throw Error('أُلغي التجهيز أو تغير الحساب')};let completed=0;
   try{
    for(const r of batch){
     if(!current())throw Error('تغير الحساب أو أغلقت النافذة');
-    notice.textContent='جارٍ تجهيز '+(models.length+1)+' من '+batch.length;
-    if(privateMode){models.push({id:'summary-'+models.length,title:'سجل مهني',showEmptyFields:false,organization:{country:'المملكة العربية السعودية',authority:'وزارة التعليم'},reference:{},fields:[{id:'type',label:'نوع السجل',value:r.accountRecordKind==='guidance'?'سجل إرشادي':r.accountRecordKind==='a4'?'سجل رسمي':'مستند محلي',kind:'text'},{id:'status',label:'الحالة',value:docsWorkLabels[classifyDocsWorkStatus(r.status)]||'غير مصنفة',kind:'text'}],attachments:[],signers:[],site:{logoUrl:'/icon.png?v=19',url:location.origin}});continue;}
-    if(r.localRecord||r.accountSourceTable==='local')models.push(originalA4LocalModel(r.localRecord||r));
+    notice.textContent='جارٍ تجهيز '+(completed+1)+' من '+batch.length;
+    if(privateMode){models.push({id:'summary-'+models.length,title:'سجل مهني',showEmptyFields:false,organization:{country:'المملكة العربية السعودية',authority:'وزارة التعليم'},reference:{},fields:[{id:'type',label:'نوع السجل',value:r.accountRecordKind==='guidance'?'سجل إرشادي':r.accountRecordKind==='a4'?'سجل رسمي':'مستند محلي',kind:'text'},{id:'status',label:'الحالة',value:docsWorkLabels[classifyDocsWorkStatus(r.status)]||'غير مصنفة',kind:'text'}],attachments:[],signers:[],site:{logoUrl:'/icon.png?v=19',url:location.origin}});}else if(r.localRecord||r.accountSourceTable==='local')models.push(originalA4LocalModel(r.localRecord||r));
     else if(r.accountRecordKind==='a4'){
-     const d=await docsOfflineFetch('/api/students/a4-record?id='+encodeURIComponent(r.source_record_id));
+     const cached=await docsCachedItem('a4:'+r.source_record_id).catch(()=>null);const d=cached?.record?{record:cached.record}:await docsOfflineFetch('/api/students/a4-record?id='+encodeURIComponent(r.source_record_id));
      if(!d.record?.payload||String(d.record.source_record_id)!==String(r.source_record_id))throw Error('لم يتوفر أصل أحد السجلات');
      models.push(originalA4SourceModel(d.record,d.record.payload));
     }else if(r.accountRecordKind==='guidance'){
-     const d=await docsOfflineFetch('/api/guidance/record?type='+encodeURIComponent(r.source_table)+'&id='+encodeURIComponent(r.source_record_id));
+     const cached=await docsCachedItem('guidance:'+r.source_table+':'+r.source_record_id).catch(()=>null);const d=cached?.record?{record:cached.record}:await docsOfflineFetch('/api/guidance/record?type='+encodeURIComponent(r.source_table)+'&id='+encodeURIComponent(r.source_record_id));
      const rec=d.record;if(!rec?.fields||String(rec.source_record_id)!==String(r.source_record_id))throw Error('لم يتوفر محتوى أحد السجلات');
      const entries=[['اسم الطالب',rec.student_name],['موضوع السجل',rec.title],...Object.entries(rec.fields)];
      models.push({id:rec.source_record_id,title:guidanceLabel(rec),showEmptyFields:false,organization:{country:'المملكة العربية السعودية',authority:'وزارة التعليم',department:a4Profile.department,school:a4Profile.school},reference:{hijriDate:rec.date_hijri,status:rec.status},fields:entries.filter(([,v])=>String(v??'').trim()).map(([label,value],i)=>({id:'bulk-'+i,label:docsArabicFieldLabel(label),value:String(value??''),kind:'paragraph'})),attachments:[],signers:[{role:'الموجّه الطلابي',name:a4Profile.counselor}],site:{logoUrl:'/icon.png?v=19',url:location.origin}});
     }else throw Error('نوع سجل غير مدعوم');
+    guard();await docsBulkRasterRecord(models.pop(),writer,guard,warnings);completed++;await new Promise(resolve=>setTimeout(resolve,0));
    }
-   if(!current())throw Error('تغير الحساب أو أغلقت النافذة');
-   printOriginalA4Docs([],models,win);notice.textContent='تم تجهيز '+models.length+' سجل للطباعة / حفظ PDF';
-  }catch(e){if(!win.closed)win.close();notice.textContent='لم يتم التصدير: '+e.message+'؛ لم يتم إسقاط أي سجل بصمت.'}
-  finally{busy=false;exportBtn.disabled=!chosen.size}
+   guard();const blob=writer.finish();readyFile=new File([blob],'ATHAT-records-'+hijriToday().replaceAll('/','-')+'.pdf',{type:'application/pdf'});readyUrl=URL.createObjectURL(blob);download.hidden=false;notice.textContent='تم تجهيز '+completed+' سجل. اضغط تحميل / مشاركة PDF.'+(warnings.count?' تنبيه: '+warnings.count+' مرفق أو توقيع غير مضمّن؛ راجع السجل الأصلي.':'');
+  }catch(e){notice.textContent='لم يتم التصدير: '+e.message+'؛ لم يتم إسقاط أي سجل بصمت.'}
+  finally{busy=false;cancel.hidden=true;exportBtn.disabled=!chosen.size}
  };
  drawList();dialog.showModal();
 }
