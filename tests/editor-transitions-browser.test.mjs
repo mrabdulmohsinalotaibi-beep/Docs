@@ -43,7 +43,7 @@ const documents=(page,id)=>page.evaluate(async owner=>{
 
 test('opening another template cannot replace an unsaved draft or a save still in progress',{timeout:55000},()=>fixture(async(page,logouts)=>{
  await page.locator('#docTitle').fill('مسودة يجب أن تبقى');
- await page.locator('#docsViewSelector [data-view="templates"]').click();
+ await page.locator('[data-forms="templates"]').click();
  await page.locator('#templates button').nth(1).click();
  assert.equal(await page.locator('#docTitle').inputValue(),'مسودة يجب أن تبقى','switch must preserve dirty inputs');
  assert.equal(await page.locator('#editor').isVisible(),true);
@@ -66,7 +66,7 @@ test('opening another template cannot replace an unsaved draft or a save still i
  },first);
  await page.locator('#saveDoc').click();
  await page.waitForFunction(()=>typeof window.finishSave==='function');
- await page.locator('#docsViewSelector [data-view="templates"]').click();await page.locator('#templates button').nth(1).click();
+ await page.locator('[data-forms="templates"]').click();await page.locator('#templates button').nth(1).click();
  assert.equal(await page.locator('#docTitle').inputValue(),'مسودة يجب أن تبقى');
  await page.locator('#logoutDocs').click();
  assert.equal(logouts(),0,'logout must wait for the save acknowledgement');
@@ -75,7 +75,7 @@ test('opening another template cannot replace an unsaved draft or a save still i
  await page.waitForTimeout(1200);
  assert.equal(await page.evaluate(()=>window.documentWrites),1,'manual save consumes the queued autosave without a redundant write');
  assert.equal((await documents(page,first)).filter(row=>row.title==='مسودة يجب أن تبقى').length,1);
- await page.locator('#docsViewSelector [data-view="templates"]').click();await page.locator('#templates button').nth(1).click();
+ await page.locator('[data-forms="templates"]').click();await page.locator('#templates button').nth(1).click();
  assert.notEqual(await page.locator('#docTitle').inputValue(),'مسودة يجب أن تبقى','switch is allowed after saving');
 }));
 
@@ -101,4 +101,29 @@ test('failed logout save preserves the account; retry saves before another accou
  assert.deepEqual(await documents(page,second),[]);
  await page.waitForTimeout(1200);
  assert.deepEqual(await documents(page,second),[],'queued autosave must not migrate an old draft into the new account');
+}));
+
+test('private article opens for reading, edits the same record, and clears on account change',{timeout:55000},()=>fixture(async(page,logouts)=>{
+ await page.locator('#docTitle').fill('مستند تجربة القراءة');
+ const saveStep=page.locator('#editor .a4-steps button').nth(4);
+ if(await saveStep.isVisible())await saveStep.click();
+ await page.locator('#saveDocReturn').click();
+ await page.locator('#docsWorkArticle').waitFor({state:'visible'});
+ assert.equal(await page.locator('#workspace-documents').isVisible(),true);
+ assert.equal(await page.locator('#workspace-forms').isVisible(),false);
+ assert.equal(await page.locator('#docsWorkArticle h2').textContent(),'مستند تجربة القراءة');
+ assert.equal(await page.locator('#docsWorkArticle input, #docsWorkArticle textarea').count(),0);
+ const firstRows=await documents(page,first);assert.equal(firstRows.length,1);
+ await page.locator('#docsWorkArticle [data-edit]').click();
+ await page.locator('#editor').waitFor({state:'visible'});
+ assert.equal(await page.locator('#workspace-forms').isVisible(),true);
+ await page.locator('#docTitle').fill('مستند بعد التعديل');
+ if(await saveStep.isVisible())await saveStep.click();
+ await page.locator('#saveDocReturn').click();
+ await page.locator('#docsWorkArticle').waitFor({state:'visible'});
+ assert.equal(await page.locator('#docsWorkArticle h2').textContent(),'مستند بعد التعديل');
+ const rows=await documents(page,first);assert.equal(rows.length,1);assert.equal(rows[0].id,firstRows[0].id);
+ await page.locator('#docsWorkArticle [data-close]').click();
+ await page.locator('#logoutDocs').click();await page.locator('#authGate').waitFor({state:'visible'});
+ assert.equal(logouts(),1);assert.equal(await page.locator('#docsWorkArticle').count(),0);
 }));

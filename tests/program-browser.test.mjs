@@ -39,9 +39,9 @@ test("regional plans and local import work in browser without network upload", {
   await page.locator("#saveSchoolProfile").click();
   await page.locator('#workspaceNav button[data-workspace="home"]').click();
   await page.locator("#newBtn").click();
-  await page.locator('#workspace-documents').waitFor({state:'visible'});
-  await page.locator('#docsViewSelector button[data-view="templates"]').waitFor({state:'visible'});
-  await page.locator('#docsViewSelector button[data-view="programs"]').click();
+  await page.locator('#workspace-forms').waitFor({state:'visible'});
+  await page.locator('#templatesPanel').waitFor({state:'visible'});
+  await page.locator('[data-forms="programs"]').click();
   await page.locator('#docsProgramBundle').waitFor({state:'visible'});
   await page.selectOption("#programScope","regional");
   await page.selectOption("#programWeek","3");
@@ -83,7 +83,7 @@ test("regional plans and local import work in browser without network upload", {
   assert.ok(await page.locator('#docsOriginalPreview .doc-a4').count());
   await page.locator('#docsUnifiedClose').click();
   assert.equal(await page.locator('#docsUnifiedPreview').evaluate(el=>el.open),false);
-  await page.locator('#docsViewSelector button[data-view="templates"]').click();
+  await page.locator('[data-forms="templates"]').click();
   await page.locator('#groups button').filter({hasText:'سجل التقارير الإرشادية في نور'}).click();
   await page.locator('#templates button').getByText('البرامج والأعمال',{exact:true}).click();
   await page.locator('#editor[data-compact-program]').waitFor();
