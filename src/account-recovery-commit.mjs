@@ -1,5 +1,5 @@
 import {openRecoveryStaging} from './account-recovery-envelope.mjs';
-import {stageGuidanceRecovery} from './guidance-recovery-stage.mjs';
+import {stageAccountRecovery} from './guidance-recovery-stage.mjs';
 // Restricted add-only transaction. Not wired into production until all consumers
 // understand accountOrigin and every original link/attachment is preserved.
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
@@ -17,10 +17,10 @@ export async function commitRecoveryFromVerifiedFile({accountId,database,file,pa
  const {localBackup,remote}=packageData;
  validateLocal(localBackup.documents);validateLocal(localBackup.deletions);
  // Compute the candidates anew from authenticated backup; do not trust caller-supplied rows.
- const plan=await stageGuidanceRecovery({accountId,entries:remote.snapshots.docs_guidance_entries,links:remote.snapshots.docs_guidance_links,students:remote.snapshots.docs_students,evidence:remote.snapshots.docs_evidence_files,verifiedEvidence:remote.evidence,a4:remote.snapshots.docs_a4_records,local:localBackup.documents,catalog});ensure(guard);
+ const plan=await stageAccountRecovery({accountId,remote,local:localBackup.documents,catalog});ensure(guard);
  if(plan.review.length&&!allowPartial)throw Error('Unresolved records: '+plan.review.length);
  // Never present this guidance-only path as complete account conversion if A4 data exists.
- const a4Pending=remote.snapshots.docs_a4_records.rows.length;
+ const a4Pending=plan.a4Pending;
  if(a4Pending&&!allowPartial)throw Error('A4 records require the A4 recovery adapter');
  const counts={existing:plan.existing.length,review:plan.review.length,a4Pending};
  if(!plan.candidates.length)return {added:0,...counts};

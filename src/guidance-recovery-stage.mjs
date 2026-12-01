@@ -141,3 +141,55 @@ export async function stageGuidanceRecovery({accountId,entries,links,students,ev
  }
  return {accountId,candidates,review,existing,canWrite:false,canDelete:false};
 }
+
+// Conservative A4 adapter. Complex source formats, signatures and linked evidence
+// stay in the encrypted package and existing archive until a lossless adapter exists.
+export async function stageAccountRecovery({accountId,remote,local,catalog}){
+ const s=remote.snapshots;
+ const base=await stageGuidanceRecovery({accountId,entries:s.docs_guidance_entries,links:s.docs_guidance_links,students:s.docs_students,evidence:s.docs_evidence_files,verifiedEvidence:remote.evidence,a4:s.docs_a4_records,local,catalog});
+ const rows=requireScoped(s.docs_a4_records,accountId),links=requireScoped(s.docs_a4_student_links,accountId),aliases=requireScoped(s.docs_a4_dedupe_aliases,accountId),prepared=requireScoped(s.docs_a4_prepared,accountId),students=requireScoped(s.docs_students,accountId),files=requireScoped(s.docs_evidence_files,accountId);
+ const guidance=requireScoped(s.docs_guidance_entries,accountId),seen=new Set();
+ const a4Candidates=[],a4Review=[],a4Existing=[];
+ const known=new Set(students.map(r=>r.student_key));
+ const isEmpty=v=>v===undefined||v===null||v===''||(Array.isArray(v)&&!v.length);
+ const supportedPayload=new Set(['template_type','template_label','form_fields','title','status','hijri_date','report_date','document_number','academic_term','school_name','education_department','student_name','attachments','signers','created_at','updated_at']);
+ for(const row of rows){
+  const id=row.source_record_id;
+  const review=reason=>a4Review.push({kind:'a4',recordId:id,reason});
+  if(typeof id!=='string'||!id.trim()||id.length>250||seen.has(id)){review('a4-invalid-or-duplicate-id');continue;}
+  seen.add(id);
+  if(rows.filter(r=>r.source_record_id===id).length!==1){review('a4-duplicate-origin');continue;}
+  if(local.some(d=>d.sourceA4===id)){a4Existing.push({kind:'a4',recordId:id});continue;}
+  if(aliases.some(a=>a.duplicate_source_id===id||a.canonical_source_id===id)){review('a4-alias-review');continue;}
+  if(guidance.some(g=>g.source_record_id===id)||/^unified:|^counselor-rewrite:/.test(id)){review('a4-possible-shared-origin');continue;}
+  if(files.some(f=>f.parent_record_id===id)||prepared.some(p=>p.source_record_id===id)){review('a4-evidence-or-prepared-review');continue;}
+  let p;
+  try{p=JSON.parse(row.payload_json);}catch{review('a4-invalid-payload');continue;}
+  if(!isObject(p)||Object.entries(p).some(([k,v])=>!supportedPayload.has(k)&&!isEmpty(v))||!isEmpty(p.attachments)||!isEmpty(p.signers)||!isObject(p.form_fields)){review('a4-complex-payload');continue;}
+  const matches=catalog.filter(t=>p.template_type?t.sourceTemplateId===p.template_type:t.title===p.template_label);
+  if(matches.length!==1){review('a4-template-review');continue;}
+  const t=matches[0],fields={},defs=[];
+  let invalid=false;
+  for(const [key,value] of Object.entries(p.form_fields)){
+   if(value==null)continue;
+   if(!['string','number','boolean'].includes(typeof value)||/^data:/i.test(String(value))||String(value).length>25000||metadata.test(fieldLabel(key))){invalid=true;break;}
+   const def=(t.officialDefinitions||[]).find(f=>f.key===key||f.label===key);
+   const label=def?.label||((t.fields||[]).some(f=>f.split('|')[0]===key)?key:'');
+   if(!label||label.includes('|')||label.length>110||['__proto__','constructor','prototype'].includes(label)||own(fields,label)){invalid=true;break;}
+   fields[label]=String(value);defs.push({key,label,kind:def?.kind||'textarea',options:Array.isArray(def?.options)?def.options:[]});
+  }
+  if(invalid||!Object.values(fields).some(v=>v.trim())){review('a4-field-review');continue;}
+  const linked=new Set(links.filter(l=>l.source_record_id===id).map(l=>l.student_key));
+  if(row.student_key)linked.add(row.student_key);
+  if(linked.size>1||[...linked].some(k=>!known.has(k))){review('a4-student-link-review');continue;}
+  const date=p.hijri_date||p.report_date||row.date_text;
+  const d=typeof date==='string'?date.match(/^(14\d{2})[-/](\d{1,2})[-/](\d{1,2})$/):null;
+  if(!d||+d[2]<1||+d[2]>12||+d[3]<1||+d[3]>30||typeof row.status!=='string'||typeof row.title!=='string'||!row.title.trim()){review('a4-date-status-title-review');continue;}
+  if(p.status&&p.status!==row.status||p.title&&p.title!==row.title){review('a4-metadata-conflict');continue;}
+  const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(['a4',id])));
+  const nativeId='docs-a4-recovery-v1:'+Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('');
+  if(local.some(r=>r.id===nativeId)){review('a4-local-id-conflict');continue;}
+  a4Candidates.push({id:nativeId,sourceA4:id,sourceA4Kind:row.kind||'',sourceTemplateId:p.template_type||null,sourceTemplateLabel:p.template_label||t.title,studentLinkReviewed:true,title:row.title,kind:t.title,group:t.group,subgroup:t.subgroup||'',fields,a4FieldDefinitions:defs,body:Object.entries(fields).map(([k,v])=>k+': '+v).join('\n\n'),status:row.status,hijriDate:date,number:String(p.document_number||''),term:String(p.academic_term||''),school:String(p.school_name||''),department:String(p.education_department||''),studentKey:[...linked][0]||null,studentName:String(p.student_name||''),photos:[],signers:[]});
+ }
+ return {...base,candidates:[...base.candidates,...a4Candidates],review:[...base.review,...a4Review],existing:[...base.existing,...a4Existing],a4Pending:a4Review.length,a4Ready:a4Candidates.length};
+}

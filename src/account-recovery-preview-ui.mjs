@@ -22,10 +22,10 @@ export function mountAccountRecoveryPreview({root,getSession,readLocal,catalog,e
  }
  function report(payload,plan,verified){
   const snapshots=payload.snapshots;
-  const planned=plan?['مرشحة للتحويل: '+plan.candidates.length,'موجودة محليًا: '+plan.existing.length,'تحتاج مراجعة: '+plan.review.length]:['تعذر تصنيف بعض السجلات؛ الحزمة محفوظة للمراجعة دون تحويل.'];
+  const planned=plan?['مرشحة للتحويل: '+plan.candidates.length,'موجودة محليًا: '+plan.existing.length,'تحتاج مراجعة: '+plan.review.length,'A4 جاهزة: '+plan.a4Ready,'A4 للمراجعة: '+plan.a4Pending]:['تعذر تصنيف بعض السجلات؛ الحزمة محفوظة للمراجعة دون تحويل.'];
   return ['السجلات الإرشادية: '+snapshots.docs_guidance_entries.rows.length,'سجلات A4: '+snapshots.docs_a4_records.rows.length,'روابط الطلاب: '+snapshots.docs_guidance_links.rows.length,'المرفقات المحفوظة في الحزمة: '+payload.evidence.length,...planned,verified?'نجح التحقق من تشفير الحزمة ومحتواها.':'','هذا التقرير للمعاينة؛ لا يُحذف أي أصل.'].filter(Boolean).join('\n');
  }
- const planFor=(accountId,remote,local)=>api.stageGuidanceRecovery({accountId,entries:remote.snapshots.docs_guidance_entries,links:remote.snapshots.docs_guidance_links,students:remote.snapshots.docs_students,evidence:remote.snapshots.docs_evidence_files,verifiedEvidence:remote.evidence,a4:remote.snapshots.docs_a4_records,local,catalog});
+ const planFor=(accountId,remote,local)=>api.stageAccountRecovery({accountId,remote,local,catalog});
  create.onclick=async()=>{
   const job=start();if(!job)return;
   const {session,secret,guard,finish,token}=job;
@@ -67,7 +67,7 @@ export function mountAccountRecoveryPreview({root,getSession,readLocal,catalog,e
    notice.textContent=report(payload.remote,plan,true)+'\nتم فتح الملف المختار بنجاح.';
    if(intent==='apply'){
     if(!plan?.candidates.length){notice.textContent+='\nلا توجد سجلات جاهزة للتحويل.';return;}
-    if(!confirm('تحويل '+plan.candidates.length+' سجلًا مؤكدًا فقط؟ سيبقى '+plan.review.length+' سجلًا للمراجعة، وتبقى أصول A4 والمرفقات غير المحسومة محفوظة. لن يتم حذف أو استبدال أي بيانات.'))return;
+    if(!confirm('تحويل '+plan.candidates.length+' سجلًا مؤكدًا فقط؟ سيبقى '+plan.review.length+' سجلًا للمراجعة، وتبقى جميع الأصول والمرفقات غير المحسومة محفوظة. لن يتم حذف أو استبدال أي بيانات.'))return;
     notice.textContent='جارٍ مقارنة الحساب بالنسخة المحفوظة ثم حفظ السجلات الجاهزة…';
     const result=await api.commitRecoveryFromVerifiedFile({accountId:session.accountId,database:session.connection,file:selected,password:secret,guard,decrypt,catalog,approve:true,allowPartial:true,readFresh:()=>api.collectRecoveryExport({accountId:session.accountId,guard,...api.browserRecoveryReaders()})});
     if(!guard())return;
