@@ -1254,7 +1254,7 @@ body[data-docs-theme="terracotta"] .s360-hero{background:#155B88!important;color
 <button type="button" id="saveLocalPrograms">مراجعة واعتماد البرامج في جهازي</button>
 <button type="button" id="clearLocalPrograms">مسح البرامج المحلية لهذا الحساب والإدارة</button>
 </section><section class="ai-panel" id="athatAi" aria-label="مساعد مستندات الذات الذكي">
-<h3>مساعد مستندات الذات الذكي</h3>
+<h3>الموجّه الذكي</h3><p class="muted">ابدأ بعنوان عام، ثم اختر البحث وكتابة المستند أو التعبئة من المعلومات المتاحة. النص المقترح يحتاج مراجعتك قبل الحفظ؛ لا يُعدّ إثباتًا للتنفيذ.</p>
 <select id="aiMode" aria-label="خيارات تعبئة المستند"><option value="fill">تعبئة من المعلومات التي أدخلتها</option><option value="ideas">مسودة مقترحة بالأفكار</option><option value="rewrite">تحسين صياغة الحقول النصية</option><option value="summary">تلخيص محتوى المستند</option></select>
 <p class="muted">تستخدم التعبئة الذكية نص الحقول المناسبة والملاحظة الإضافية عبر DeepSeek. احذف أي بيانات شخصية من النص قبل التوليد.</p><textarea id="aiBrief" rows="3" placeholder="ملاحظة إضافية اختيارية، دون أسماء أو بيانات شخصية…"  aria-label="وصف المستند أو المطلوب"></textarea>
 <p class="muted">للبحث والكتابة، استخدم عنوانًا عامًا. يُرسل العنوان إلى خدمات البحث، وتُرسل النصوص المناسبة من التقرير إلى DeepSeek عند صياغته. احذف الأسماء والبيانات الشخصية قبل المتابعة.</p>
@@ -1603,7 +1603,8 @@ $('aiResearch').onclick=async()=>{
    if(eligible.includes(field)&&field.el.isConnected&&field.el.value.trim()===field.value&&typeof value==='string'&&value.trim()&&!value.startsWith('['))content[field.label]=value;
   }
   if(!Object.keys(content).length)return aiStatus('لم تتوفر حقول قابلة للتعبئة من نتائج البحث.',true);
-  const references=payload.references.map(({kind,title,url})=>kind+' — '+title+'\n'+url).join('\n\n');
+  const references=(Array.isArray(payload.references)?payload.references:[]).filter(ref=>ref&&typeof ref.title==='string'&&typeof ref.url==='string'&&/^https:\/\//i.test(ref.url)).map(({kind,title,url})=>String(kind||'مرجع')+' — '+title+'\n'+url).join('\n\n');
+  if(!references)return aiStatus('لم ترجع الخدمة مراجع صالحة؛ لم تُطبّق نصوص البحث على المستند.',true);
   const storedReference=[...$('officialFields').querySelectorAll('[data-field]')].find(el=>el.dataset.field===referencesLabel);
   if(!storedReference){
    const label=document.createElement('label');label.className='wide';label.textContent=referencesLabel;
@@ -1627,10 +1628,10 @@ $('aiGenerate').onclick=async()=>{
  const context=fields.filter(f=>f.value&&f.el.tagName!=='SELECT').map(f=>f.label+': '+f.value.slice(0,450)).join('\n');
  const brief=[ $('aiBrief').value.trim(),context ].filter(Boolean).join('\n').slice(0,4000);
  if(mode!=='ideas'&&brief.length<3)return aiStatus('أدخل معلومة واقعية في النموذج أو في الملاحظة الإضافية.',true);
- aiBusy=true;$('aiGenerate').disabled=true;aiResetSuggestions();aiStatus('جارٍ إعداد المقترحات بواسطة DeepSeek…');
+ const session=docsEditorSession,owner=activeUser;
+ const stillEditing=()=>docsEditorSession===session&&activeUser===owner;
+ aiBusy=true;$('aiResearch').disabled=true;$('aiGenerate').disabled=true;aiResetSuggestions();aiStatus('جارٍ إعداد المقترحات بواسطة DeepSeek…');
  try{
-  const session=docsEditorSession,owner=activeUser;
-  const stillEditing=()=>docsEditorSession===session&&activeUser===owner;
   if(mode==='fill'||mode==='rewrite'||mode==='ideas'){
    const eligible=fields.filter(f=>mode==='rewrite'?!!f.value:!f.value);
    if(!eligible.length)throw Error('لا توجد حقول مناسبة لهذا الخيار.');
@@ -1662,8 +1663,8 @@ $('aiGenerate').onclick=async()=>{
    }
   }
   aiStatus(Object.keys(aiSuggested).length?(mode==='ideas'?'هذه أفكار مقترحة للمراجعة. اختر ما تريد تطبيقه ثم حرر النص واحفظه يدويًا.':'راجع الحقول المقترحة واختر ما تريد تطبيقه. يمكنك تعديلها قبل الحفظ.'):'لم تُرجع الخدمة مقترحات قابلة للتطبيق.');
- }catch(e){aiStatus('تعذر توليد المقترحات: '+(e.name==='AbortError'?'انتهت مهلة الاتصال.':e.message),true)}
- finally{aiBusy=false;$('aiGenerate').disabled=false}
+ }catch(e){if(stillEditing())aiStatus('تعذر توليد المقترحات: '+(e.name==='AbortError'?'انتهت مهلة الاتصال.':e.message),true)}
+ finally{aiBusy=false;$('aiResearch').disabled=false;$('aiGenerate').disabled=false}
 };
 $('aiApplyAll').onclick=()=>{
  if(docsSaveInFlight)return aiStatus('انتظر اكتمال الحفظ قبل تطبيق المقترحات.',true);
@@ -1782,7 +1783,7 @@ function edit(d,t){
  const date=d?.hijriDate||(compact?d?.fields?.['تاريخ التنفيذ الهجري']:'')||'';
  docsSetEditorField('hijriDate',date||(d&&(compact||d.sourceA4)?'':hijriToday()),true);
  renderFields(activeTemplate.fields,compact?{'ما تم تنفيذه':d?.fields?.['آلية التنفيذ']||d?.fields?.['الأعمال المنفذة']||'',...d?.fields}:d?.fields||{});
- if($('aiSuggestions')&&$('aiApplyAll'))aiResetSuggestions();
+ if($('aiSuggestions')&&$('aiApplyAll')){aiResetSuggestions();aiStatus('')}
  docsSetEditorField('aiBrief','');
  if($('paperTitle'))$('paperTitle').textContent=$('docTitle').value;
  if($('editorHeading'))$('editorHeading').textContent=d?'تحرير: '+(d.title||'المستند'):'إنشاء '+activeTemplate.title;
@@ -1851,7 +1852,7 @@ function docsCanReplaceEditor(){
 }
 function docsResetEditorSession(){
  clearTimeout(docsAutoSaveTimer);docsAutoSaveTimer=null;docsAutoSavePending=false;
- aiManualSave=false;aiClearUndo();docsEditorDirty=false;docsEditorRevision++;docsEditorSession++;
+ aiManualSave=false;aiClearUndo();aiResetSuggestions();aiStatus('');docsEditorDirty=false;docsEditorRevision++;docsEditorSession++;
  current=null;photos=[];activeTemplate=null;docsManualSigners=[];
  $('editor').classList.remove('visible');
  for(const id of ['docTitle','docKind','aiBrief'])$(id).value='';
@@ -6428,6 +6429,8 @@ document.body.append($('s360A4Preview'));
  const assistantToggle=document.createElement('button');assistantToggle.type='button';assistantToggle.className='btn docs-program-disclosure';assistantToggle.textContent='المساعد الذكي';assistantToggle.hidden=true;
  if(aiPanel)aiPanel.before(assistantToggle);
  assistantToggle.onclick=()=>{aiPanel.hidden=!aiPanel.hidden;assistantToggle.setAttribute('aria-expanded',String(!aiPanel.hidden))};
+ const aiEntry=document.createElement('button');aiEntry.type='button';aiEntry.id='docsAiEntry';aiEntry.className='btn';aiEntry.textContent='✦ البحث والكتابة بالموجّه الذكي';basic.after(aiEntry);
+ aiEntry.onclick=()=>{if(!aiPanel)return;if(editor.hasAttribute('data-compact-program')){aiPanel.hidden=false;assistantToggle.setAttribute('aria-expanded','true')}else setStep(1);aiPanel.scrollIntoView({block:'start',behavior:'auto'});$('aiResearch').focus({preventScroll:true})};
  let active=0;
  function setStep(index){
   const compact=editor.hasAttribute('data-compact-program');
