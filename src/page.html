@@ -2902,7 +2902,47 @@ function docsPrintProfessionalPortfolio(summary){
  if(!activeUser||!db||tab!=='portfolio')return;
  const win=window.open('','_blank');if(!win){say('اسمح بفتح نافذة الطباعة');return}
  win.opener=null;
- win.document.open();win.document.write('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>ملف الإنجاز المهني</title><style>@page{size:A4;margin:16mm}body{font:14px Tahoma,Arial,sans-serif;color:#155B88;line-height:1.8}'+docsPortfolioStyle+'@media print{.portfolio-cover{break-after:auto;padding:16mm 8mm}h3{break-after:avoid}thead{display:table-header-group}}</style><body>'+docsPortfolioMarkup(summary)+'</body></html>');win.document.close();win.focus();win.print();
+ win.document.open();win.document.write('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>ملف الإنجاز المهني</title><style>@page{size:A4;margin:16mm}body{font:14px Tahoma,Arial,sans-serif;color:#155B88;line-height:1.8}'+docsPortfolioStyle+'@media print{.portfolio-cover{break-after:auto;padding:16mm 8mm}h3{break-after:avoid}thead{display:table-header-group}}</style><body>'+docsPortfolioMarkup(summary)+'<style id="docs-fixed-app-shell">
+@media screen{
+body:has(#appMain:not([hidden])){height:100dvh!important;overflow:hidden!important;display:flex!important;flex-direction:column!important;box-sizing:border-box}
+body[data-docs-theme]:has(#appMain:not([hidden])) header.top{position:relative!important;flex:0 0 auto!important;display:grid!important;grid-template-columns:1fr auto 1fr!important;align-items:center!important;padding:0 12px!important;gap:4px!important;min-height:0!important;background:white!important;z-index:160!important}
+body[data-docs-theme]:has(#appMain:not([hidden])) header.top .brand{grid-column:2;grid-row:1;justify-content:center!important;margin:0!important}
+body[data-docs-theme]:has(#appMain:not([hidden])) header.top .brand .logo{width:104px!important;height:104px!important;min-width:104px!important;min-height:104px!important;flex:0 0 104px!important}
+body:has(#appMain:not([hidden])) #docsAccountMenu{grid-column:1;grid-row:1;justify-self:start}
+body:has(#appMain:not([hidden])) #docsShellHealth{grid-column:3;grid-row:1;justify-self:end;font-size:11px;max-width:100%;white-space:normal;padding:6px;color:#155B88;background:white;border:1px solid #D8E5EB;border-radius:10px;min-height:40px}
+#docsAccountMenu{position:relative}
+#docsAccountMenu>summary{list-style:none;cursor:pointer;color:#155B88;border:1px solid #D8E5EB;border-radius:10px;width:44px;height:44px;display:grid;place-items:center;font-size:23px}
+#docsAccountMenu>summary::-webkit-details-marker{display:none}
+.docs-account-menu-content{position:absolute;inset-inline-start:0;top:100%;width:min(280px,85vw);padding:10px;background:white;border:1px solid #D8E5EB;border-radius:14px;box-shadow:0 8px 20px #155B8822;display:grid;gap:8px;z-index:200}
+.docs-account-menu-content #docsSettingsShortcuts{margin:0}
+.docs-account-menu-content #sessionPanel{justify-content:center!important}
+.docs-account-menu-content .docs-theme-picker{justify-self:center}
+body:has(#appMain:not([hidden])) #docsMobileHealth{flex:none;padding:0 10px!important;text-align:center;font-size:11px}
+body:has(#appMain:not([hidden])) #docsMobileHealth>summary{min-height:25px!important;padding:3px!important}
+body[data-docs-theme]:has(#appMain:not([hidden])) #appMain{flex:1 1 auto;min-height:0!important;overflow-y:auto!important;overscroll-behavior:contain;max-height:none!important;padding-top:6px!important;padding-bottom:calc(80px + env(safe-area-inset-bottom))!important}
+body:has(#workspace-home:not([hidden])) #appMain{display:flex!important;flex-direction:column!important}
+#workspace-home:not([hidden]){flex:1;min-height:0;display:flex!important;flex-direction:column}
+#docsEditorialHome{display:flex!important;flex-direction:column;flex:1;gap:8px;min-height:0;margin:0!important;padding:0!important}
+#docsEditorialHome .docs-editorial-masthead{padding:5px!important;margin:0!important;border:0!important;box-shadow:none!important;background:white!important}
+#docsEditorialHome .docs-editorial-masthead>span,#docsEditorialHome .docs-editorial-masthead>p{display:none!important}
+#docsEditorialHome .docs-editorial-masthead h1{font-size:clamp(18px,4vw,26px)!important;margin:0!important;line-height:1.25}
+#docsEditorialHome .docs-editorial-links{margin:4px 0 0!important;gap:6px!important}
+#docsEditorialHome .docs-editorial-links button{min-height:36px!important;padding:4px 8px!important;font-size:12px!important}
+#docsEditorialHome #docsOrangeSearch{margin:0!important;min-height:40px!important}
+#docsEditorialHome #docsOrangeSearch input{min-height:40px!important;padding:6px 10px!important;font-size:13px!important}
+#docsCompactHomeGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(4,minmax(44px,1fr));gap:8px;flex:1;min-height:208px;max-height:560px;width:100%;max-width:820px;margin:0 auto}
+#docsCompactHomeGrid button{display:flex!important;flex-direction:column;justify-content:center;align-items:center;gap:4px;min-width:0;min-height:44px;padding:6px!important;border:1px solid #D8E5EB!important;border-radius:12px!important;background:white!important;color:#155B88!important;box-shadow:none!important;text-align:center!important}
+#docsCompactHomeGrid svg{width:clamp(22px,4vh,34px);height:clamp(22px,4vh,34px);flex:none}
+#docsCompactHomeGrid strong{font-size:clamp(11px,3.1vw,16px);line-height:1.3;overflow-wrap:anywhere}
+body:has(#appMain:not([hidden])) .docs-mode-switch{display:none!important}
+body:has(#appMain:not([hidden])) #workspaceNav button[data-workspace=forms]:not([aria-current=page]){background:#EDF5F9!important;color:#155B88!important}
+body:has(#appMain:not([hidden])) #workspaceNav button[aria-current=page]{background:#155B88!important;color:white!important}
+#workspace-documents #docsMobileRecent{display:block!important}
+body:has(#appMain:not([hidden]))>footer{display:none!important}
+@media(min-width:768px){#docsCompactHomeGrid{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(70px,1fr));min-height:148px}}
+@media(max-height:650px){body[data-docs-theme]:has(#appMain:not([hidden])) header.top .brand .logo{width:72px!important;height:72px!important;min-width:72px!important;min-height:72px!important;flex:0 0 72px!important}#docsCompactHomeGrid svg{width:20px;height:20px}#docsCompactHomeGrid{gap:5px}}
+}
+</style></body></html>');win.document.close();win.focus();win.print();
 }
 function docsPreviewTermPortfolio(summary){
  const existing=$('docsPortfolioShare');if(existing?.open)return;
@@ -3036,11 +3076,15 @@ document.addEventListener('athat-docs-logout',()=>{
 
 /* DOCS_PRIVATE_ARTICLES_START */
 let docsArticleEpoch=0,docsArticleReturn=null;
-let docsCategoryKind='',docsCategoryLabel='';
+let docsCategoryKind='',docsCategoryLabel='',docsCategoryGroup=null;
+const docsHomeGroups=[['plans','الخطط والبرامج',/خطة|الخطط|برنامج|برامج|مهام الخطة|نشاط|أنشطة/,'M3 5h18v16H3z M7 2v6 M17 2v6 M3 10h18 M7 14h4'],['behavior','السلوك والمواظبة',/سلوك|مواظبة|غياب|تأخر|انضباط|مخالف/,'M7 4h10v3h3v14H4V7h3z M8 14l3 3 5-6'],['cases','الحالات الإرشادية',/حالة|حالات|إحالة|إحالات|مقابلة|مقابلات|جلسة|جلسات|تدخل/,'M12 20 4 12Q0 5 6 4q4-1 6 4 2-5 6-4 6 1 2 8z'],['committees','اللجان والاجتماعات',/لجنة|لجان|اجتماع|مجلس|مجالس|لقاء/,'M16 21v-3a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v3 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M17 4a4 4 0 0 1 0 8 M21 21v-3a4 4 0 0 0-4-4'],['records','السجلات والتقارير',null,'M6 3h8l4 4v14H6z M14 3v5h4 M9 12h6 M9 16h6'],['portfolio','ملف الإنجاز',null,'M3 7h18v14H3z M8 7V3h8v4 M3 13h18'],['measure','القياس والتحليل',null,'M3 3v18h18 M7 17v-5 M12 17V8 M17 17V5'],['archive','الأرشيف والشواهد',null,'M3 7h7l2 2h9v12H3z M3 7V4h7l2 3']];
+function docsGroupMatches(kind){return !docsCategoryGroup||docsCategoryGroup.test(String(kind||''))}
+function docsOpenHomeGroup(id){const group=docsHomeGroups.find(g=>g[0]===id);if(!group||!activeUser)return;docsCategoryGroup=null;activateDocsTab('all');openDocsView('works');$('search').value='';$('nativeDocsType').value='';$('nativeDocsLink').value='all';if(id==='portfolio'){activateDocsTab('portfolio');return}if(id==='archive'){activateDocsTab('archive');return}if(id==='measure'){docsCommandJump('settings','docsMeasureCenter','');return}if(group[2]){docsCategoryGroup=group[2];docsCategoryKind='';docsCategoryLabel=group[1];workspaceGoto('category')}else draw()}
+
 function docsCategoryOpen(kind,label){
  if(!activeUser||!db)return;
  activateDocsTab('all');openDocsView('works');
- docsCategoryKind=kind;docsCategoryLabel=label;
+ docsCategoryGroup=null;docsCategoryKind=kind;docsCategoryLabel=label;
  $('search').value='';$('nativeDocsLink').value='all';$('nativeDocsType').value=kind;
  workspaceGoto('category');draw();window.scrollTo(0,0);
 }
@@ -3129,17 +3173,17 @@ function draw(){
  for(const type of [...new Set([...imports.map(x=>x.kind),...docs.map(x=>x.kind),...(guidanceLoadedUser===activeUser?guidanceRecords.map(x=>guidanceLabel(x)):[])].filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar')))select.add(new Option(type,type));select.value=activeWorkspace==='category'?docsCategoryKind:selectedType;
  docsArticleCategories(select);
  const q=str($('search').value).toLocaleLowerCase('ar'),kind=select.value,link=$('nativeDocsLink').value;
- const allLocal=docs.filter(d=>(tab!=='archive'||d.status==='مؤرشف')&&(!kind||d.kind===kind)&&(link==='all'||(link==='linked')===Boolean(d.studentKey))&&(!q||[d.title,d.kind,d.body,d.studentName].join(' ').toLocaleLowerCase('ar').includes(q)));
+ const allLocal=docs.filter(d=>(tab!=='archive'||d.status==='مؤرشف')&&docsGroupMatches(d.kind)&&(!kind||d.kind===kind)&&(link==='all'||(link==='linked')===Boolean(d.studentKey))&&(!q||[d.title,d.kind,d.body,d.studentName].join(' ').toLocaleLowerCase('ar').includes(q)));
  const uniqueLocal=new Map();
  for(const d of allLocal){const key=docsCanonicalKey(d);if(!uniqueLocal.has(key))uniqueLocal.set(key,{...d,versions:[d]});else uniqueLocal.get(key).versions.push(d)}
  const local=[...uniqueLocal.values()].sort((a,b)=>str(b.hijriDate||docsDisplayHijri(b.created)||'').localeCompare(str(a.hijriDate||docsDisplayHijri(a.created)||''))||str(b.updated).localeCompare(str(a.updated)));
- const remote=virtual.filter(x=>(tab!=='archive'||x.status==='مؤرشف')&&(!q||[x.title,x.kind,x.date_text,x.source_student_name].join(' ').toLocaleLowerCase('ar').includes(q))&&(!kind||x.kind===kind)&&(link==='all'||(link==='linked')===x.linked));
+ const remote=virtual.filter(x=>(tab!=='archive'||x.status==='مؤرشف')&&(!q||[x.title,x.kind,x.date_text,x.source_student_name].join(' ').toLocaleLowerCase('ar').includes(q))&&docsGroupMatches(x.kind)&&(!kind||x.kind===kind)&&(link==='all'||(link==='linked')===x.linked));
  remote.sort((a,b)=>String(b.date_text||'').localeCompare(String(a.date_text||'')));
  // Read-only account entries appear next to new documents, not in a separate old-records page.
  const guidanceUnique=new Map();
  if((tab==='all'||tab==='portfolio')&&guidanceLoadedUser===activeUser){for(const record of guidanceRecords){
   const sourceKey=guidanceRecordLink(record);if(!record.source_record_id||guidanceUnique.has(sourceKey))continue;
-  if(kind&&guidanceLabel(record)!==kind)continue;
+  if(!docsGroupMatches(guidanceLabel(record))||(kind&&guidanceLabel(record)!==kind))continue;
   if(link!=='all'&&(link==='linked')!==Boolean(record.student_key))continue;
   if(q&&![record.title,record.student_name,record.date_hijri,record.kind,guidanceLabel(record)].join(' ').toLocaleLowerCase('ar').includes(q))continue;
   guidanceUnique.set(sourceKey,record);
@@ -5149,7 +5193,7 @@ workspaceGoto=function(target){
  const selectedNav=['documents','category','article'].includes(target)?'home':['messages','settings','admin'].includes(target)?'more':target;for(const b of workspaceNav.querySelectorAll('button[data-workspace]'))b.setAttribute('aria-current',b.dataset.workspace===selectedNav?'page':'false');
  if(target==='documents'&&activeUser){if(['editor','templates','programs'].includes(docsView))openDocsView('works');draw()}if(target==='home'&&activeUser)refreshModernHome().catch(()=>{});
  if(target==='messages'){messagesOnOpen().catch(e=>messageNotice('تعذر تحميل المركز: '+e.message))}
- if(target==='settings')document.dispatchEvent(new Event('athat-docs-settings-open'));if(target==='followup'&&activeUser){refreshModernHome().catch(()=>{});docsRenderDailyBrief().catch(()=>{})}window.scrollTo(0,0);
+ if(target==='settings')document.dispatchEvent(new Event('athat-docs-settings-open'));if(target==='followup'&&activeUser){refreshModernHome().catch(()=>{});docsRenderDailyBrief().catch(()=>{})}window.scrollTo(0,0);docsMain.scrollTop=0;
 };
 for(const [id,label] of navLabels){const btn=document.createElement('button');btn.type='button';btn.dataset.workspace=id;btn.dataset.navIcon=({home:'⌂',followup:'☷',forms:'＋',students:'♙',more:'▦'})[id];btn.textContent=label;btn.onclick=()=>{if(id==='forms'){if(docsCanReplaceEditor())openDocsView('templates');return}workspaceGoto(id);if(id==='students')refreshStudentDirectory().then(()=>refreshStudentInsights()).then(()=>refreshStudentCareIndex()).then(()=>loadMigratedA4()).catch(e=>say(e.message))};workspaceNav.append(btn)}
 const settingsButton=document.createElement('button');settingsButton.type='button';settingsButton.id='workspaceSettingsLink';settingsButton.textContent='⚙ الإعدادات';settingsButton.onclick=()=>workspaceGoto('settings');
@@ -5231,7 +5275,7 @@ modeSwitch.querySelector('[data-mode="works"]').onclick=()=>{activateDocsTab('al
 modeSwitch.querySelector('[data-mode="forms"]').onclick=()=>{if(docsCanReplaceEditor())openDocsView('templates')};
 docsMain.prepend(modeSwitch);
 const oldWorkspaceGoto=workspaceGoto;
-workspaceGoto=function(target){if(target==='category'&&!docsCategoryKind)target='documents';if(target==='category'){categoryHeading.querySelector('[data-category-title]').textContent=docsCategoryLabel;categoryPage.append(originalWorks);originalWorks.hidden=false;$('nativeDocsType').value=docsCategoryKind;$('nativeDocsType').disabled=true;}else{categoryListAnchor.after(originalWorks);$('nativeDocsType').disabled=false;if(target==='documents'&&activeWorkspace==='category'){$('nativeDocsType').value=''}}const article=$('docsWorkArticle');if(target!=='article'&&article?.open){article.hidden=true;article.dispatchEvent(new Event('close'))}oldWorkspaceGoto(target);if(target==='category'&&activeUser)draw();for(const button of modeSwitch.querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.dataset.mode===(activeWorkspace==='forms'?'forms':'works')))};
+workspaceGoto=function(target){if(target==='category'&&!docsCategoryKind&&!docsCategoryGroup)target='documents';if(target!=='category'&&target!=='article')docsCategoryGroup=null;if(target==='category'){categoryHeading.querySelector('[data-category-title]').textContent=docsCategoryLabel;categoryPage.append(originalWorks);originalWorks.hidden=false;$('nativeDocsType').value=docsCategoryKind;$('nativeDocsType').disabled=true;}else{categoryListAnchor.after(originalWorks);$('nativeDocsType').disabled=false;if(target==='documents'&&activeWorkspace==='category'){$('nativeDocsType').value=''}}const article=$('docsWorkArticle');if(target!=='article'&&article?.open){article.hidden=true;article.dispatchEvent(new Event('close'))}oldWorkspaceGoto(target);if(target==='category'&&activeUser)draw();for(const button of modeSwitch.querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.dataset.mode===(activeWorkspace==='forms'?'forms':'works')))};
 openDocsView('works');
 const homeActions=document.createElement('section');homeActions.className='docs-quick-grid';homeActions.setAttribute('aria-label','أقسام الموقع');
 for(const [id,label,description,view] of [['documents','مستنداتي وسجلاتي','جميع أعمال حسابي في صفحة واحدة','works'],['students','الطلاب','ملفات الطلاب وروابط أعمالهم',''],['documents','مستند جديد','النماذج الرسمية A4','templates']]){
@@ -6735,10 +6779,11 @@ for(const [label,description,action] of [
  ['الإعدادات والنسخ الاحتياطي','الحساب والاستيراد والتصدير والحفظ',()=>workspaceGoto('settings')]
 ]){const b=document.createElement('button');b.type='button';b.className='btn';const title=document.createElement('strong'),note=document.createElement('small');title.textContent=label;note.textContent=description;b.append(title,note);b.onclick=action;moreLinks.append(b)}
 workspacePages.followup.append(followupIntro);workspacePages.more.append(moreIntro);
+const compactHomeGrid=document.createElement('section');compactHomeGrid.id='docsCompactHomeGrid';compactHomeGrid.setAttribute('aria-label','الأقسام الرئيسية');for(const [id,label,pattern,path] of docsHomeGroups){const b=document.createElement('button');b.type='button';b.dataset.homeGroup=id;const title=document.createElement('strong');title.textContent=label;b.append(orangeIcon(path),title);b.onclick=()=>docsOpenHomeGroup(id);compactHomeGrid.append(b)}
 function applyEditorialHome(){
  applyMobileWorkspace();
  mobileHome.prepend(editorialHome);
- editorialHome.append(orangeSearch,categoryPanel,mobileRecent);editorialHome.querySelector('.docs-editorial-links').prepend(editorialCreate);
+ editorialHome.append(orangeSearch,compactHomeGrid);editorialHome.querySelector('.docs-editorial-links').prepend(editorialCreate);workspacePages.documents.append(categoryPanel,mobileRecent);
  editorialUtilities.append(originalHero,orangeHomeGrid,orangeCreate,mobileWork);editorialUtilities.hidden=true;
  workspacePages.followup.append(premiumMetrics,dailyBrief,workCenter,followupCenter);
  workspacePages.more.append(mobileTools,mobileBackup,commandCenter,latestHeading,cards);
@@ -7184,7 +7229,7 @@ body[data-docs-theme="mono"] :is(#docsAdminPanel .admin-tab[aria-selected=true],
 @media print{#docsInstallPanel,#docsInstallApp,#docsSettingsShortcuts{display:none!important}}
 </style><script id="docs-pwa-install-ui">
 (()=>{let promptEvent=null;addEventListener('beforeinstallprompt',event=>{event.preventDefault();promptEvent=event});addEventListener('appinstalled',()=>{promptEvent=null;const status=document.getElementById('docsInstallStatus');if(status)status.textContent='تم تثبيت مستندات الذات على الجهاز.'});
-function init(){const header=document.querySelector('header.top');if(!header)return;const button=document.createElement('button');button.type='button';button.id='docsInstallApp';button.className='btn';button.textContent='تثبيت / تحديث التطبيق';const panel=document.createElement('section');panel.id='docsInstallPanel';panel.hidden=true;panel.innerHTML='<img src="/pwa-icon-512.png?v=22" width="100" height="100" alt="أيقونة مستندات الذات"><h2>مستندات الذات على جهازك</h2><p id="docsInstallStatus" role="status">ثبّت التطبيق بالشعار الجديد أو حدّث النسخة المثبتة.</p><div class="docs-install-actions"><button type="button" id="docsInstallConfirm">تثبيت التطبيق</button><a href="/?update=1" target="_blank" rel="noopener">التحقق من التحديث</a><button type="button" id="docsInstallClose">إغلاق</button></div><p class="muted">إذا لم يظهر طلب التثبيت، افتح قائمة المتصفح واختر تثبيت التطبيق أو إضافة إلى الشاشة الرئيسية. في Safari استخدم مشاركة ثم إضافة إلى الشاشة الرئيسية. لا تمسح بيانات الموقع أو التخزين المحلي.</p>';header.append(button);header.after(panel);button.setAttribute('aria-controls',panel.id);button.setAttribute('aria-expanded','false');const toggle=open=>{panel.hidden=!open;button.setAttribute('aria-expanded',String(open));if(open)panel.querySelector('#docsInstallConfirm').focus()};button.onclick=()=>toggle(panel.hidden);panel.querySelector('#docsInstallClose').onclick=()=>{toggle(false);button.focus()};panel.querySelector('#docsInstallConfirm').onclick=async()=>{const status=panel.querySelector('#docsInstallStatus');if(matchMedia('(display-mode: standalone)').matches||navigator.standalone){status.textContent='التطبيق مثبت بالفعل. استخدم التحقق من التحديث.';return}if(!promptEvent){status.textContent='افتح قائمة المتصفح واختر تثبيت التطبيق أو إضافة إلى الشاشة الرئيسية. إذا كان مثبتًا سابقًا فاستخدم التحقق من التحديث.';return}const event=promptEvent;promptEvent=null;try{await event.prompt();const result=await event.userChoice;status.textContent=result.outcome==='accepted'?'تم قبول طلب التثبيت.':'لم يُكتمل طلب التثبيت.'}catch{status.textContent='استخدم خيار التثبيت من قائمة المتصفح.'}}}
+function init(){const header=document.querySelector('header.top');if(!header)return;const button=document.createElement('button');button.type='button';button.id='docsInstallApp';button.className='btn';button.textContent='تثبيت / تحديث التطبيق';const panel=document.createElement('section');panel.id='docsInstallPanel';panel.hidden=true;panel.innerHTML='<img src="/pwa-icon-512.png?v=22" width="100" height="100" alt="أيقونة مستندات الذات"><h2>مستندات الذات على جهازك</h2><p id="docsInstallStatus" role="status">ثبّت التطبيق بالشعار الجديد أو حدّث النسخة المثبتة.</p><div class="docs-install-actions"><button type="button" id="docsInstallConfirm">تثبيت التطبيق</button><a href="/?update=1" target="_blank" rel="noopener">التحقق من التحديث</a><button type="button" id="docsInstallClose">إغلاق</button></div><p class="muted">إذا لم يظهر طلب التثبيت، افتح قائمة المتصفح واختر تثبيت التطبيق أو إضافة إلى الشاشة الرئيسية. في Safari استخدم مشاركة ثم إضافة إلى الشاشة الرئيسية. لا تمسح بيانات الموقع أو التخزين المحلي.</p>';header.append(button);header.after(panel);const menu=document.createElement('details');menu.id='docsAccountMenu';menu.innerHTML='<summary aria-label="قائمة الحساب والأدوات">☰</summary><div class="docs-account-menu-content"></div>';header.append(menu);const contents=menu.querySelector('div');for(const id of ['docsThemeButton','sessionPanel','docsAdminHeaderTools','docsSettingsShortcuts','docsInstallApp']){const node=document.getElementById(id);if(node)contents.append(id==='docsThemeButton'?node.parentElement:node)}contents.addEventListener('click',event=>{if(event.target.closest('#workspaceSettingsLink,#workspaceAdminLink,#docsGoAdmin,#docsAdminBell,#logoutDocs,#docsInstallApp'))menu.open=false});const health=document.getElementById('docsMobileHealth');if(health){const healthButton=document.createElement('button');healthButton.type='button';healthButton.id='docsShellHealth';healthButton.textContent='الحفظ والمزامنة';healthButton.onclick=()=>{menu.open=false;health.open=!health.open};header.append(healthButton)}button.setAttribute('aria-controls',panel.id);button.setAttribute('aria-expanded','false');const toggle=open=>{panel.hidden=!open;button.setAttribute('aria-expanded',String(open));if(open)panel.querySelector('#docsInstallConfirm').focus()};button.onclick=()=>toggle(panel.hidden);panel.querySelector('#docsInstallClose').onclick=()=>{toggle(false);button.focus()};panel.querySelector('#docsInstallConfirm').onclick=async()=>{const status=panel.querySelector('#docsInstallStatus');if(matchMedia('(display-mode: standalone)').matches||navigator.standalone){status.textContent='التطبيق مثبت بالفعل. استخدم التحقق من التحديث.';return}if(!promptEvent){status.textContent='افتح قائمة المتصفح واختر تثبيت التطبيق أو إضافة إلى الشاشة الرئيسية. إذا كان مثبتًا سابقًا فاستخدم التحقق من التحديث.';return}const event=promptEvent;promptEvent=null;try{await event.prompt();const result=await event.userChoice;status.textContent=result.outcome==='accepted'?'تم قبول طلب التثبيت.':'لم يُكتمل طلب التثبيت.'}catch{status.textContent='استخدم خيار التثبيت من قائمة المتصفح.'}}}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
 </script></body></html>
