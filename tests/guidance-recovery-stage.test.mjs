@@ -52,3 +52,11 @@ test('invalid date and missing template are not fabricated',async()=>{
  let p=await stageGuidanceRecovery(b);assert.equal(p.candidates[0].photos[0],'data:image/png;base64,'+btoa(String.fromCharCode(...data)));
  b.a4=snapshot([{source_record_id:'a1'}]);p=await stageGuidanceRecovery(b);assert.equal(p.review[0].reason,'evidence-needs-lossless-adapter');
  });
+
+ test('verified typed PDF is preserved separately from printable images',async()=>{
+ const b=base(),id='pdf-fixture',data=new TextEncoder().encode('%PDF-1.7\n%%EOF');
+ const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),x=>x.toString(16).padStart(2,'0')).join('');
+ b.a4=snapshot();b.evidence=snapshot([{evidence_source_id:id,parent_record_id:'a1',parent_source_table:'attendance',status:'linked',content_type:'application/pdf',file_name:'fixture.pdf'}]);
+ b.verifiedEvidence=[{id,metadata:b.evidence.rows[0],blob:new Blob([data]),size:data.length,digest}];
+ const p=await stageGuidanceRecovery(b);assert.equal(p.candidates[0].photos.length,0);assert.equal(p.candidates[0].recoveryFiles[0].digest,digest);assert.equal(atob(p.candidates[0].recoveryFiles[0].base64),'%PDF-1.7\n%%EOF');
+ });

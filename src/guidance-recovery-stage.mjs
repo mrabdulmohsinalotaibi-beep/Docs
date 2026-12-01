@@ -91,7 +91,7 @@ export async function stageGuidanceRecovery({accountId,entries,links,students,ev
   if([...linked].some(x=>!studentKeys.has(x))){review.push({...identity,reason:'unknown-student'});continue;}
 
   // Evidence parent identifiers are not typed. Never assume ownership or silently omit files.
-  const photos=[];
+  const photos=[],recoveryFiles=[];
   const related=byEvidence.get(recordId)||[];
   if(related.length){
    // The evidence table is used for A4 too. Require explicit typed association; a matching untyped ID is not enough.
@@ -99,7 +99,7 @@ export async function stageGuidanceRecovery({accountId,entries,links,students,ev
    let invalid=false;
    for(const file of related){
     const item=evidenceBytes.get(file.evidence_source_id);
-    if(file.parent_source_table!==type||file.status!=='linked'||!item||item.metadata?.user_id!==accountId||item.metadata?.parent_record_id!==recordId||item.metadata?.parent_source_table!==type||item.metadata?.evidence_source_id!==file.evidence_source_id||!['image/png','image/jpeg','image/webp'].includes(file.content_type)){invalid=true;break;}
+    if(file.parent_source_table!==type||file.status!=='linked'||!item||item.metadata?.user_id!==accountId||item.metadata?.parent_record_id!==recordId||item.metadata?.parent_source_table!==type||item.metadata?.evidence_source_id!==file.evidence_source_id||!['image/png','image/jpeg','image/webp','application/pdf'].includes(file.content_type)){invalid=true;break;}
     let bytes;
     try{bytes=item.blob instanceof Blob?new Uint8Array(await item.blob.arrayBuffer()):Uint8Array.from(atob(item.bytes),c=>c.charCodeAt(0));}catch{invalid=true;break;}
     if(!bytes.length||bytes.length>5*1024*1024||bytes.length!==item.size){invalid=true;break;}
@@ -108,9 +108,11 @@ export async function stageGuidanceRecovery({accountId,entries,links,students,ev
     const png=bytes[0]===137&&bytes[1]===80&&bytes[2]===78&&bytes[3]===71&&bytes[4]===13&&bytes[5]===10&&bytes[6]===26&&bytes[7]===10;
     const jpeg=bytes[0]===255&&bytes[1]===216&&bytes[2]===255;
     const webp=String.fromCharCode(...bytes.subarray(0,4))==='RIFF'&&String.fromCharCode(...bytes.subarray(8,12))==='WEBP';
-    if(!({'image/png':png,'image/jpeg':jpeg,'image/webp':webp}[file.content_type])){invalid=true;break;}
+    const pdf=String.fromCharCode(...bytes.subarray(0,5))==='%PDF-';
+    if(!({'image/png':png,'image/jpeg':jpeg,'image/webp':webp,'application/pdf':pdf}[file.content_type])){invalid=true;break;}
     let binary='';for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
-    photos.push('data:'+file.content_type+';base64,'+btoa(binary));
+    if(pdf&&file.content_type==='application/pdf')recoveryFiles.push({id:file.evidence_source_id,name:String(file.file_name||'شاهد.pdf').slice(0,180),type:'application/pdf',size:bytes.length,digest,base64:btoa(binary)});
+    else photos.push('data:'+file.content_type+';base64,'+btoa(binary));
    }
    if(invalid){review.push({...identity,reason:'evidence-needs-lossless-adapter'});continue;}
   }
@@ -131,7 +133,7 @@ export async function stageGuidanceRecovery({accountId,entries,links,students,ev
    fields,body:Object.entries(fields).map(([k,v])=>k+': '+v).join('\n\n'),
    hijriDate:row.date_hijri,status:row.status,studentKey:row.student_key||(linked.size===1?[...linked][0]:null),
    studentName:typeof row.student_name==='string'?row.student_name:'',
-   studentKeys:[...linked],photos,accountOrigin:{kind:'guidance',type,id:recordId},
+   studentKeys:[...linked],photos,recoveryFiles,accountOrigin:{kind:'guidance',type,id:recordId},
    // Raw field data remains separate from editable fields. Never send this to external services.
    recoveryOriginal:{fieldsJson:row.fields_json,updatedAt:row.updated_at??null,
     originalStatus:row.status,originalDate:row.date_hijri}
