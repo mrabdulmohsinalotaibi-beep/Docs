@@ -38,7 +38,7 @@ test('failed close preserves edits; successful save persists; backup history is 
   assert.deepEqual(errors,[]);
   assert.equal(await page.locator('#docsStartupNotice').isVisible(),false,await page.locator('#docsStartupNotice').textContent());
   await page.locator('#workspaceNav [data-workspace="more"]').click();
-  if(!await page.locator('#docsMobileBackup').evaluate(el=>el.open))await page.locator('#docsMobileBackup > summary').click();
+  await page.locator('#workspace-more .docs-centered-links button').filter({hasText:'النسخ الاحتياطية'}).click();await page.locator('#workspace-settings #dsPanelStorage').waitFor({state:'visible'});
   await page.locator('#docsStorageSummary').waitFor({state:'visible'});
   assert.match(await page.locator('#docsBackupExportStatus').innerText(),/لا يوجد ملف نسخة/);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'summary must fit a mobile viewport');
@@ -70,7 +70,7 @@ test('failed close preserves edits; successful save persists; backup history is 
   assert.equal(saved.filter(row=>row.title==='مسودة اختبار فشل الحفظ').length,1);
   assert.equal(await page.locator('#docsEditorSaveStatus').getAttribute('data-state'),'saved');
   await page.locator('#workspaceNav [data-workspace="more"]').click();
-  if(!await page.locator('#docsMobileBackup').evaluate(el=>el.open))await page.locator('#docsMobileBackup > summary').click();
+  await page.locator('#workspace-more .docs-centered-links button').filter({hasText:'النسخ الاحتياطية'}).click();await page.locator('#workspace-settings #dsPanelStorage').waitFor({state:'visible'});
   const downloadReady=page.waitForEvent('download');
   await page.locator('#docsStorageBackup').click();
   const download=await downloadReady;
@@ -85,13 +85,13 @@ test('failed close preserves edits; successful save persists; backup history is 
   await page.waitForFunction(id=>Boolean(localStorage.getItem('docs-backup-download-v1-'+id)),firstId);
   assert.equal(await page.locator('[data-ds-tab="storage"]').getAttribute('aria-selected'),'true');
   await page.locator('#workspaceNav [data-workspace="more"]').click();
-  if(!await page.locator('#docsMobileBackup').evaluate(el=>el.open))await page.locator('#docsMobileBackup > summary').click();
+  await page.locator('#workspace-more .docs-centered-links button').filter({hasText:'النسخ الاحتياطية'}).click();await page.locator('#workspace-settings #dsPanelStorage').waitFor({state:'visible'});
   assert.match(await page.locator('#docsBackupExportStatus').innerText(),/آخر ملف نسخة أُنشئ هنا/);
   await page.screenshot({path:'/tmp/docs-storage-home-mobile.png',fullPage:true});
   accountId=secondId;
   await page.reload({waitUntil:'load'});
   await page.locator('#workspaceNav [data-workspace="more"]').click();
-  if(!await page.locator('#docsMobileBackup').evaluate(el=>el.open))await page.locator('#docsMobileBackup > summary').click();
+  await page.locator('#workspace-more .docs-centered-links button').filter({hasText:'النسخ الاحتياطية'}).click();await page.locator('#workspace-settings #dsPanelStorage').waitFor({state:'visible'});
   await page.locator('#docsStorageSummary').waitFor({state:'visible'});
   await page.waitForFunction(()=>document.getElementById('docsBackupExportStatus').textContent.includes('لا يوجد ملف نسخة'));
   assert.deepEqual(errors,[]);
