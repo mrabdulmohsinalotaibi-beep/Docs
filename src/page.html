@@ -1451,7 +1451,7 @@ function say(s){$('toast').textContent=s;$('toast').style.display='block';clearT
 function openDb(userId){return new Promise((ok,no)=>{const r=indexedDB.open(storage+'-'+userId,3);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('documents'))r.result.createObjectStore('documents',{keyPath:'id'});if(!r.result.objectStoreNames.contains('deletions'))r.result.createObjectStore('deletions',{keyPath:'id'});if(!r.result.objectStoreNames.contains('cloudSnapshots'))r.result.createObjectStore('cloudSnapshots',{keyPath:'id'})};r.onsuccess=()=>{window.dispatchEvent(new CustomEvent('docs:local-status',{detail:{state:'green',message:'التخزين جاهز؛ لم يُختبر حفظ تغيير بعد'}}));ok(r.result)};r.onerror=()=>{window.dispatchEvent(new CustomEvent('docs:local-status',{detail:{state:'red',message:'تعذر فتح التخزين'}}));no(r.error)}})}
 function task(mode,action,database=db){return new Promise((ok,no)=>{const t=database.transaction('documents',mode);if(mode==='readwrite')window.dispatchEvent(new CustomEvent('docs:local-status',{detail:{state:'yellow',message:'جارٍ الحفظ'}}));try{action(t.objectStore('documents'))}catch(e){no(e);return}t.oncomplete=()=>{if(mode==='readwrite')window.dispatchEvent(new CustomEvent('docs:local-status',{detail:{state:'green',message:'تم الحفظ'}}));ok()};t.onerror=()=>{if(mode==='readwrite')window.dispatchEvent(new CustomEvent('docs:local-status',{detail:{state:'red',message:'فشل الحفظ'}}));no(t.error)}})}
 function all(){return new Promise((ok,no)=>{const r=db.transaction('documents').objectStore('documents').getAll();r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
-async function refresh(){docs=await all();docs.sort((a,b)=>str(b.hijriDate||docsDisplayHijri(b.created)||'').localeCompare(str(a.hijriDate||docsDisplayHijri(a.created)||''))||str(b.updated).localeCompare(str(a.updated)));draw()}
+async function refresh(){docs=await all();docs.sort((a,b)=>str(b.hijriDate||(b.accountOrigin||b.recoveredAt?'':docsDisplayHijri(b.created))||'').localeCompare(str(a.hijriDate||(a.accountOrigin||a.recoveredAt?'':docsDisplayHijri(a.created))||''))||str(b.updated).localeCompare(str(a.updated)));draw()}
 function drawTemplates(){const g=$('groups');g.replaceChildren();for(const label of groups){const b=document.createElement('button');b.textContent=label;b.className=group===label?'active':'';b.onclick=()=>{group=label;drawTemplates()};g.append(b)}const filter=$('subgroupFilter');if(filter.dataset.group!==group){filter.replaceChildren();filter.add(new Option('كل التصنيفات',''));for(const sub of A4_REF.groups[group]||[])filter.add(new Option(sub,sub));filter.dataset.group=group;}const el=$('templates');el.replaceChildren();catalog.filter(t=>t.group===group&&(!filter.value||t.subgroup===filter.value)).forEach(t=>{const b=document.createElement('button');b.className='template';b.innerHTML='<span>▤</span><b>'+esc(t.title)+'</b><small>'+esc(t.subgroup||'نموذج رسمي A4')+'</small>';b.onclick=()=>edit(null,t);el.append(b)})}
 $('subgroupFilter').onchange=drawTemplates;
 function renderFields(fields,values){
@@ -1787,7 +1787,7 @@ function edit(d,t){
  if($('previewDepartment')&&$('previewCounselor'))syncProfilePreview();
  docsSetEditorField('documentNumber',d?.number||'');
  const date=d?.hijriDate||(compact?d?.fields?.['تاريخ التنفيذ الهجري']:'')||'';
- docsSetEditorField('hijriDate',date||(d&&(compact||d.sourceA4)?'':hijriToday()),true);
+ docsSetEditorField('hijriDate',date||(d&&(compact||d.sourceA4||d.accountOrigin||d.recoveredAt)?'':hijriToday()),true);
  renderFields(activeTemplate.fields,compact?{'ما تم تنفيذه':d?.fields?.['آلية التنفيذ']||d?.fields?.['الأعمال المنفذة']||'',...d?.fields}:d?.fields||{});
  if($('aiSuggestions')&&$('aiApplyAll')){aiResetSuggestions();aiStatus('')}
  docsSetEditorField('aiBrief','');
@@ -2482,7 +2482,7 @@ function docsOpenOriginalList(title,rows){
  dialog.querySelector('button').onclick=()=>dialog.close();
  const search=dialog.querySelector('input'),status=dialog.querySelector('[role="status"]');
  const results=dialog.querySelector('.docs-original-rows'),more=dialog.querySelector('.docs-original-more');
- const date=row=>row.date_text||row.date_hijri||row.hijriDate||docsDisplayHijri(row.created);
+ const date=row=>row.date_text||row.date_hijri||row.hijriDate||(row.accountOrigin||row.recoveredAt?'':docsDisplayHijri(row.created));
  const sorted=[...rows].sort((a,b)=>docsChronologyKey(date(b)).localeCompare(docsChronologyKey(date(a))));
  let visible=30;
  function render(){
@@ -3209,7 +3209,7 @@ function draw(){
  const allLocal=docs.filter(d=>(tab!=='archive'||d.status==='مؤرشف')&&docsGroupMatches(d.kind)&&(!kind||d.kind===kind)&&(link==='all'||(link==='linked')===Boolean(d.studentKey))&&(!q||[d.title,d.kind,d.body,d.studentName].join(' ').toLocaleLowerCase('ar').includes(q)));
  const uniqueLocal=new Map();
  for(const d of allLocal){const key=docsCanonicalKey(d);if(!uniqueLocal.has(key))uniqueLocal.set(key,{...d,versions:[d]});else uniqueLocal.get(key).versions.push(d)}
- const local=[...uniqueLocal.values()].sort((a,b)=>str(b.hijriDate||docsDisplayHijri(b.created)||'').localeCompare(str(a.hijriDate||docsDisplayHijri(a.created)||''))||str(b.updated).localeCompare(str(a.updated)));
+ const local=[...uniqueLocal.values()].sort((a,b)=>str(b.hijriDate||(b.accountOrigin||b.recoveredAt?'':docsDisplayHijri(b.created))||'').localeCompare(str(a.hijriDate||(a.accountOrigin||a.recoveredAt?'':docsDisplayHijri(a.created))||''))||str(b.updated).localeCompare(str(a.updated)));
  const remote=virtual.filter(x=>(tab!=='archive'||x.status==='مؤرشف')&&(!q||[x.title,x.kind,x.date_text,x.source_student_name].join(' ').toLocaleLowerCase('ar').includes(q))&&docsGroupMatches(x.kind)&&(!kind||x.kind===kind)&&(link==='all'||(link==='linked')===x.linked));
  remote.sort((a,b)=>String(b.date_text||'').localeCompare(String(a.date_text||'')));
  // Read-only account entries appear next to new documents, not in a separate old-records page.

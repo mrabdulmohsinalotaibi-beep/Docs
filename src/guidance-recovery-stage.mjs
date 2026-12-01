@@ -116,7 +116,8 @@ export async function stageGuidanceRecovery({accountId,entries,links,students,ev
    }
    if(invalid){review.push({...identity,reason:'evidence-needs-lossless-adapter'});continue;}
   }
-  const template=catalog.find(t=>t.title===TEMPLATE[type]);
+  const preferred={attendance:'noor:attendance',interviews:'interview',counseling_cases:'case',referrals:'referral',committees:'noor:committee',plan_tasks:'noor:plan'};
+  const template=catalog.find(t=>t.title===TEMPLATE[type])||catalog.find(t=>t.sourceTemplateId===preferred[type])||catalog.find(t=>t.canonicalTitle===TEMPLATE[type]);
   if(!template){review.push({...identity,reason:'template-missing'});continue;}
   let fields;
   try{fields=parseFields(row.fields_json)}catch{review.push({...identity,reason:'field-review-required'});continue;}
@@ -124,18 +125,18 @@ export async function stageGuidanceRecovery({accountId,entries,links,students,ev
    review.push({...identity,reason:'insufficient-content'});continue;
   }
   const date=typeof row.date_hijri==='string'?row.date_hijri.match(/^(14\d{2})[-/](\d{1,2})[-/](\d{1,2})$/):null;
-  if(!date||+date[2]<1||+date[2]>12||+date[3]<1||+date[3]>30){
+  if(row.date_hijri!=null&&row.date_hijri!==''&&(!date||+date[2]<1||+date[2]>12||+date[3]<1||+date[3]>30)){
    review.push({...identity,reason:'date-review-required'});continue;
   }
-  if(typeof row.status!=='string'){review.push({...identity,reason:'status-review-required'});continue;}
+  if(row.status!=null&&typeof row.status!=='string'){review.push({...identity,reason:'status-review-required'});continue;}
   candidates.push({
    id:docId,title:row.title,kind:template.title,group:template.group,subgroup:template.subgroup||'',
    fields,body:Object.entries(fields).map(([k,v])=>k+': '+v).join('\n\n'),
-   hijriDate:row.date_hijri,status:row.status,studentKey:row.student_key||(linked.size===1?[...linked][0]:null),
+   hijriDate:row.date_hijri||'',status:row.status??'',studentKey:row.student_key||(linked.size===1?[...linked][0]:null),
    studentName:typeof row.student_name==='string'?row.student_name:'',
    studentKeys:[...linked],photos,recoveryFiles,accountOrigin:{kind:'guidance',type,id:recordId},
    // Raw field data remains separate from editable fields. Never send this to external services.
-   recoveryOriginal:{fieldsJson:row.fields_json,updatedAt:row.updated_at??null,
+   recoveryOriginal:{fieldsJson:row.fields_json,createdAt:row.created_at??null,updatedAt:row.updated_at??null,
     originalStatus:row.status,originalDate:row.date_hijri}
   });
  }
