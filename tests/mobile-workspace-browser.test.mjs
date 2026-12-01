@@ -30,8 +30,8 @@ test('mobile workspace preserves routes, recent originals, account isolation and
   assert.equal(await page.locator('#workspaceNav').evaluate(el=>getComputedStyle(el).position),'fixed');
   assert.equal(await page.locator('#workspace-home .hero').isVisible(),false);
   assert.equal(await page.locator('#docsEditorialHome h1').textContent(),'مكتبة أعمالي');
-  assert.equal(await page.locator('#docsEditorialHome h1').evaluate(el=>getComputedStyle(el).color),'rgb(255, 255, 255)');
-  assert.match(await page.locator('header.top .logo img').getAttribute('src'),/brand\.svg\?v=20/);
+  assert.equal(await page.locator('#docsEditorialHome h1').evaluate(el=>getComputedStyle(el).color),'rgb(32, 59, 73)');
+  assert.match(await page.locator('header.top .logo img').getAttribute('src'),/brand\.svg\?v=21/);
   for(const width of [320,390,768,960,1280]){
    await page.setViewportSize({width,height:1000});
    const brand=await page.locator('header.top .logo').evaluate(el=>{
@@ -42,7 +42,7 @@ test('mobile workspace preserves routes, recent originals, account isolation and
    assert.ok(Math.abs(brand.width-brand.height)<=1,'logo container remains square at '+width);
    assert.ok(Math.abs(brand.imgWidth-brand.imgHeight)<=1,'image remains square at '+width);
    assert.ok(brand.inside&&brand.loaded&&brand.square&&!brand.overflow,'full logo must fit viewport at '+width);
-   assert.equal(brand.fit,'contain');assert.equal(await page.locator('#docsEditorialHome').isVisible(),true);assert.equal(await page.locator('#docsOrangeHomeGrid').isVisible(),false);
+   assert.equal(brand.fit,'contain');assert.equal(await page.locator('body').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 255, 255)');assert.equal(await page.locator('#workspace-home').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 255, 255)');assert.equal(await page.locator('#docsEditorialHome').isVisible(),true);assert.equal(await page.locator('#docsOrangeHomeGrid').isVisible(),false);
   }
   await page.setViewportSize({width:390,height:844});
   await page.locator('#workspaceNav [data-workspace="forms"]').click();
