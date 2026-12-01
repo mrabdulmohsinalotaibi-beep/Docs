@@ -7,7 +7,7 @@ const encode=bytes=>{let s='';for(let i=0;i<bytes.length;i+=8192)s+=String.fromC
 const decode=value=>Uint8Array.from(atob(value),c=>c.charCodeAt(0));
 function session(guard){if(typeof guard!=='function'||guard()!==true)throw Error('Recovery session changed')}
 function scope(accountId,localBackup,remote){
- if(typeof accountId!=='string'||!accountId||localBackup?.accountId!==accountId||remote?.accountId!==accountId||!Array.isArray(localBackup.documents)||!Array.isArray(localBackup.responses)||!Array.isArray(localBackup.files)||!Array.isArray(remote.evidence)||remote.coverage!=='repeat-read-verified-not-atomic')throw Error('Recovery package account or inventory mismatch');
+ if(typeof accountId!=='string'||!accountId||localBackup?.accountId!==accountId||remote?.accountId!==accountId||!Array.isArray(localBackup.documents)||!Array.isArray(localBackup.mirrorResponses??localBackup.responses)||!Array.isArray(localBackup.mirrorFiles??localBackup.files)||!Array.isArray(remote.evidence)||remote.coverage!=='repeat-read-verified-not-atomic')throw Error('Recovery package account or inventory mismatch');
  const expected=['docs_guidance_entries','docs_guidance_links','docs_students','docs_evidence_files','docs_a4_records','docs_a4_student_links','docs_a4_dedupe_aliases','docs_a4_prepared','docs_care_categories','docs_student_care','docs_student_record_edits'];
  for(const table of expected){const s=remote.snapshots?.[table];if(s?.accountId!==accountId||s.complete!==true||!Array.isArray(s.rows)||s.rows.some(r=>r?.user_id!==accountId))throw Error('Incomplete or foreign export');}
 }
