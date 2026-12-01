@@ -50,9 +50,9 @@ export async function stageGuidanceRecovery({accountId,entries,links,students,ev
  const knownStudents=requireScoped(students,accountId),files=requireScoped(evidence,accountId);
  const studentKeys=new Set(knownStudents.map(x=>x.student_key).filter(validId));
  const key=(type,id)=>JSON.stringify([type,id]);
- const byOrigin=new Map(),byRecordId=new Map(),byLink=new Map(),byEvidence=new Map(),existingIds=new Set(),existingOrigins=new Set();
+ const byOrigin=new Map(),byLink=new Map(),byEvidence=new Map(),existingIds=new Set(),existingOrigins=new Set();
  for(const row of local){
-  if(!isObject(row)||!validId(row.id))throw Error('Invalid local inventory');
+  if(!isObject(row)||typeof row.id!=='string'||!row.id.trim()||row.id.length>200)throw Error('Invalid local inventory');
   existingIds.add(row.id);
   const o=row.accountOrigin;
   if(o?.kind==='guidance')existingOrigins.add(key(o.type,o.id));
@@ -61,7 +61,6 @@ export async function stageGuidanceRecovery({accountId,entries,links,students,ev
   if(!own(TEMPLATE,row.source_table)||!validId(row.source_record_id))throw Error('Invalid guidance identity');
   const k=key(row.source_table,row.source_record_id);
   byOrigin.set(k,(byOrigin.get(k)||0)+1);
-  byRecordId.set(row.source_record_id,(byRecordId.get(row.source_record_id)||0)+1);
  }
  for(const link of relations){
   const k=key(link.source_table,link.source_record_id);
@@ -93,7 +92,8 @@ export async function stageGuidanceRecovery({accountId,entries,links,students,ev
   if(typeof row.title!=='string'||!row.title.trim()||!Object.values(fields).some(x=>x.trim())){
    review.push({...identity,reason:'insufficient-content'});continue;
   }
-  if(typeof row.date_hijri!=='string'||!/^14\d{2}[-/]\d{1,2}[-/]\d{1,2}$/.test(row.date_hijri)){
+  const date=typeof row.date_hijri==='string'?row.date_hijri.match(/^(14\d{2})[-/](\d{1,2})[-/](\d{1,2})$/):null;
+  if(!date||+date[2]<1||+date[2]>12||+date[3]<1||+date[3]>30){
    review.push({...identity,reason:'date-review-required'});continue;
   }
   if(typeof row.status!=='string'){review.push({...identity,reason:'status-review-required'});continue;}
