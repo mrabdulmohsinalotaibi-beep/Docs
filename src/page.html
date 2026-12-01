@@ -6717,13 +6717,13 @@ function applyMobileWorkspace(){
 // The editorial homepage uses the same real account views at every viewport.
 const editorialHome=document.createElement('section');editorialHome.id='docsEditorialHome';editorialHome.setAttribute('aria-label','مكتبة أعمالي');
 editorialHome.innerHTML='<div class="docs-editorial-masthead"><span>مستندات الذات / المساحة الخاصة</span><h1>مكتبة أعمالي</h1><p>أعمالك المهنية، مرتبة في أقسام ومقالات خاصة بحسابك.</p><div class="docs-editorial-links"><button type="button" data-editorial="forms">＋ إنشاء من نموذج</button><button type="button" data-editorial="works">جميع الأعمال ←</button></div></div>';
-editorialHome.querySelector('[data-editorial="forms"]').onclick=()=>{if(docsCanReplaceEditor())openDocsView('templates')};
+const editorialCreate=$('newBtn');editorialCreate.textContent='＋ إنشاء من نموذج';editorialCreate.dataset.editorial='forms';editorialCreate.onclick=()=>{if(docsCanReplaceEditor())openDocsView('templates')};editorialHome.querySelector('[data-editorial="forms"]').replaceWith(editorialCreate);
 editorialHome.querySelector('[data-editorial="works"]').onclick=()=>{activateDocsTab('all');openDocsView('works')};
 const editorialUtilities=document.createElement('details');editorialUtilities.id='docsEditorialUtilities';editorialUtilities.innerHTML='<summary>إدارة الحساب والأدوات</summary>';mobileHome.append(editorialUtilities);
 function applyEditorialHome(){
  applyMobileWorkspace();
  mobileHome.prepend(editorialHome);
- editorialHome.append(orangeSearch,categoryPanel,mobileRecent);
+ editorialHome.append(orangeSearch,categoryPanel,mobileRecent);editorialHome.querySelector('.docs-editorial-links').prepend(editorialCreate);
  editorialUtilities.append(originalHero,orangeHomeGrid,orangeCreate,followupCenter,mobileWork,mobileTools,mobileBackup);
  if(!mobileMedia.matches)editorialUtilities.append(premiumMetrics,dailyBrief,workCenter,commandCenter,latestHeading,cards);
  // Reuse the original create control in the tools area; the main action opens the template library.
@@ -7068,7 +7068,7 @@ body[data-docs-theme="terracotta"] #worksPanel #docs.docs-blog-feed>article.doc{
 #docsEditorialHome .docs-editorial-masthead p{margin:0 0 18px;color:#F3EBFA!important;font-size:14px}
 #docsEditorialHome .docs-editorial-links{display:flex;gap:8px;flex-wrap:wrap}
 #docsEditorialHome .docs-editorial-links button{min-height:46px;border-radius:9px;padding:10px 16px;background:#fff;color:#4B2B70;border:1px solid #fff;font-weight:700}
-#docsEditorialHome .docs-editorial-links button+button{background:transparent;color:#fff;border-color:#B568BA}
+#docsEditorialHome .docs-editorial-links #newBtn{width:auto!important;min-height:46px!important;background:#fff!important;color:#4B2B70!important;border:1px solid #fff!important;box-shadow:none!important;margin:0!important} #docsEditorialHome .docs-editorial-links button+button{background:transparent;color:#fff;border-color:#B568BA}
 #workspace-home #docsEditorialHome #docsOrangeSearch{display:flex!important;margin:0!important;border:1px solid #E3D7EE!important;min-height:50px;border-radius:10px!important}
 #workspace-home #docsEditorialHome #docsArticleCategories,#workspace-home #docsEditorialHome #docsMobileRecent{display:block!important;background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important;position:static!important;order:0!important}
 #docsEditorialHome .docs-editorial-section-head,#docsEditorialHome #docsMobileRecent>.row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
