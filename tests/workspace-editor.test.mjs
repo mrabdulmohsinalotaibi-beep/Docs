@@ -55,7 +55,7 @@ test('opening an original prepopulates documented source fields without inventin
 });
 
 test('five primary navigation pages including Forms exist and Settings is separate',()=>{
- assert.match(appScript,/\['home','الرئيسية'\],\['followup','المتابعة'\],\['forms','النماذج'\],\['students','الطلاب'\],\['more','المزيد'\]/);
+ assert.match(appScript,/\['home','الرئيسية'\],\['students','الطلاب'\],\['forms','النماذج'\],\['followup','المتابعة'\],\['more','المزيد'\]/);
  assert.match(page,/#workspaceNav\{grid-template-columns:repeat\(5,minmax\(0,1fr\)\)!important/);
  assert.match(appScript,/if\(id==='forms'\)\{if\(docsCanReplaceEditor\(\)\)openDocsView\('templates'\);return\}/);
  assert.match(appScript,/workspacePages\.messages/);
@@ -245,3 +245,20 @@ test('article workspace is a private read-only projection and editing stays in f
 });
 
 test('private article has a local guarded PDF share action and direct editing',()=>{assert.match(appScript,/docsShareArticlePDF\(model,valid\)/);assert.match(appScript,/await docsBulkRasterRecord\(model,writer,guard,warnings\)/);assert.match(appScript,/if\(!valid\(\)\|\|closed\|\|!file\)return/);assert.match(appScript,/navigator\.share\(\{files:\[file\],title:model\.title\}\)/);assert.match(appScript,/document\.addEventListener\('athat-docs-logout',logout/);assert.match(appScript,/printOriginalA4Docs\(\[\],\[model\]\)/);assert.match(appScript,/await editRecord\(\)/);});
+
+test('professional domain projection is exclusive and leaves unknown kinds in the library',()=>{
+ const source=appScript.match(/function docsRecordDomain\(kind\)\{[\s\S]*?\n\}(?=\nfunction docsGroupMatches)/)?.[0];
+ assert.ok(source);
+ const classify=runInNewContext(source+'\ndocsRecordDomain');
+ for(const [kind,expected] of [
+  ['خطة تعديل السلوك','behavior'],['تحويل بسبب التأخر أو الغياب','behavior'],
+  ['مقابلة ولي أمر الطالب','committees'],['محضر لجنة التوجيه الطلابي','committees'],
+  ['خطة مقابلة طلابية','cases'],['الحالات الاجتماعية','cases'],['الإحالات والمتابعة','cases'],
+  ['تحليل النتائج','measure'],['الاستبانات','measure'],['قياس الأثر','measure'],
+  ['خطة التوجيه الطلابي','plans'],['البرامج والأعمال','plans'],
+  ['سجل التقارير الإرشادية في نور — العمل اليومي','plans'],
+  ['فهرس المستندات','library'],['نوع غير معروف','library'],['','library']
+ ]) assert.equal(classify(kind),expected,kind);
+ assert.match(appScript,/docsRecordDomain\(kind\)===docsCategoryGroup/);
+ assert.match(appScript,/if\(id==='measure'\)\{workspaceGoto\('measure'\);return\}/);
+});

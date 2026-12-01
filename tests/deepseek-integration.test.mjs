@@ -19,7 +19,10 @@ test('Docs API exclusively handles DeepSeek with account session and same-origin
 });
 test('compact assistant sends only on generation click and applies reviewed proposals',()=>{
  assert.match(client,/\$\('aiGenerate'\)\.onclick=async\(\)=>/);
- assert.match(page,/<h3>مساعد مستندات الذات الذكي<\/h3>/);
+ assert.match(page,/<h3>الموجّه الذكي<\/h3>/);
+ assert.match(client,/aiEntry\.id='docsAiEntry'/);
+ assert.match(client,/if\(stillEditing\(\)\)aiStatus\('تعذر توليد المقترحات/);
+ assert.match(client,/if\(!references\)return aiStatus\(/);
  assert.match(page,/<textarea id="aiBrief" rows="3"/);
  assert.doesNotMatch(page,/id="aiConsent"|id="aiSignOut"|id="aiConnected"|id="aiLogin"/);
  assert.doesNotMatch(page,/فصل الاتصال|تعبئة احترافية للمستندات/);

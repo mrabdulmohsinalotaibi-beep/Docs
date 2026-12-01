@@ -1254,7 +1254,7 @@ body[data-docs-theme="terracotta"] .s360-hero{background:#155B88!important;color
 <button type="button" id="saveLocalPrograms">مراجعة واعتماد البرامج في جهازي</button>
 <button type="button" id="clearLocalPrograms">مسح البرامج المحلية لهذا الحساب والإدارة</button>
 </section><section class="ai-panel" id="athatAi" aria-label="مساعد مستندات الذات الذكي">
-<h3>مساعد مستندات الذات الذكي</h3>
+<h3>الموجّه الذكي</h3><p class="muted">ابدأ بعنوان عام، ثم اختر البحث وكتابة المستند أو التعبئة من المعلومات المتاحة. النص المقترح يحتاج مراجعتك قبل الحفظ؛ لا يُعدّ إثباتًا للتنفيذ.</p>
 <select id="aiMode" aria-label="خيارات تعبئة المستند"><option value="fill">تعبئة من المعلومات التي أدخلتها</option><option value="ideas">مسودة مقترحة بالأفكار</option><option value="rewrite">تحسين صياغة الحقول النصية</option><option value="summary">تلخيص محتوى المستند</option></select>
 <p class="muted">تستخدم التعبئة الذكية نص الحقول المناسبة والملاحظة الإضافية عبر DeepSeek. احذف أي بيانات شخصية من النص قبل التوليد.</p><textarea id="aiBrief" rows="3" placeholder="ملاحظة إضافية اختيارية، دون أسماء أو بيانات شخصية…"  aria-label="وصف المستند أو المطلوب"></textarea>
 <p class="muted">للبحث والكتابة، استخدم عنوانًا عامًا. يُرسل العنوان إلى خدمات البحث، وتُرسل النصوص المناسبة من التقرير إلى DeepSeek عند صياغته. احذف الأسماء والبيانات الشخصية قبل المتابعة.</p>
@@ -1603,7 +1603,8 @@ $('aiResearch').onclick=async()=>{
    if(eligible.includes(field)&&field.el.isConnected&&field.el.value.trim()===field.value&&typeof value==='string'&&value.trim()&&!value.startsWith('['))content[field.label]=value;
   }
   if(!Object.keys(content).length)return aiStatus('لم تتوفر حقول قابلة للتعبئة من نتائج البحث.',true);
-  const references=payload.references.map(({kind,title,url})=>kind+' — '+title+'\n'+url).join('\n\n');
+  const references=(Array.isArray(payload.references)?payload.references:[]).filter(ref=>ref&&typeof ref.title==='string'&&typeof ref.url==='string'&&/^https:\/\//i.test(ref.url)).map(({kind,title,url})=>String(kind||'مرجع')+' — '+title+'\n'+url).join('\n\n');
+  if(!references)return aiStatus('لم ترجع الخدمة مراجع صالحة؛ لم تُطبّق نصوص البحث على المستند.',true);
   const storedReference=[...$('officialFields').querySelectorAll('[data-field]')].find(el=>el.dataset.field===referencesLabel);
   if(!storedReference){
    const label=document.createElement('label');label.className='wide';label.textContent=referencesLabel;
@@ -1627,10 +1628,10 @@ $('aiGenerate').onclick=async()=>{
  const context=fields.filter(f=>f.value&&f.el.tagName!=='SELECT').map(f=>f.label+': '+f.value.slice(0,450)).join('\n');
  const brief=[ $('aiBrief').value.trim(),context ].filter(Boolean).join('\n').slice(0,4000);
  if(mode!=='ideas'&&brief.length<3)return aiStatus('أدخل معلومة واقعية في النموذج أو في الملاحظة الإضافية.',true);
- aiBusy=true;$('aiGenerate').disabled=true;aiResetSuggestions();aiStatus('جارٍ إعداد المقترحات بواسطة DeepSeek…');
+ const session=docsEditorSession,owner=activeUser;
+ const stillEditing=()=>docsEditorSession===session&&activeUser===owner;
+ aiBusy=true;$('aiResearch').disabled=true;$('aiGenerate').disabled=true;aiResetSuggestions();aiStatus('جارٍ إعداد المقترحات بواسطة DeepSeek…');
  try{
-  const session=docsEditorSession,owner=activeUser;
-  const stillEditing=()=>docsEditorSession===session&&activeUser===owner;
   if(mode==='fill'||mode==='rewrite'||mode==='ideas'){
    const eligible=fields.filter(f=>mode==='rewrite'?!!f.value:!f.value);
    if(!eligible.length)throw Error('لا توجد حقول مناسبة لهذا الخيار.');
@@ -1662,8 +1663,8 @@ $('aiGenerate').onclick=async()=>{
    }
   }
   aiStatus(Object.keys(aiSuggested).length?(mode==='ideas'?'هذه أفكار مقترحة للمراجعة. اختر ما تريد تطبيقه ثم حرر النص واحفظه يدويًا.':'راجع الحقول المقترحة واختر ما تريد تطبيقه. يمكنك تعديلها قبل الحفظ.'):'لم تُرجع الخدمة مقترحات قابلة للتطبيق.');
- }catch(e){aiStatus('تعذر توليد المقترحات: '+(e.name==='AbortError'?'انتهت مهلة الاتصال.':e.message),true)}
- finally{aiBusy=false;$('aiGenerate').disabled=false}
+ }catch(e){if(stillEditing())aiStatus('تعذر توليد المقترحات: '+(e.name==='AbortError'?'انتهت مهلة الاتصال.':e.message),true)}
+ finally{aiBusy=false;$('aiResearch').disabled=false;$('aiGenerate').disabled=false}
 };
 $('aiApplyAll').onclick=()=>{
  if(docsSaveInFlight)return aiStatus('انتظر اكتمال الحفظ قبل تطبيق المقترحات.',true);
@@ -1748,7 +1749,7 @@ function edit(d,t){
   }
  }
  editor.toggleAttribute('data-compact-program',compact);
- activeTemplate={...baseTemplate,fields:mergedFields,officialDefinitions:mergedDefinitions};const unifiedPicker=$('docsUnifiedTemplate');if(unifiedPicker){const index=catalog.indexOf(baseTemplate);unifiedPicker.value=index>=0?String(index):'';unifiedPicker.disabled=!!d;}
+ activeTemplate={...baseTemplate,fields:mergedFields,officialDefinitions:mergedDefinitions};const unifiedPicker=$('docsUnifiedTemplate');if(unifiedPicker){const index=catalog.indexOf(baseTemplate);if(typeof unifiedPicker.docsSync==='function')unifiedPicker.docsSync(index,!!d);else{unifiedPicker.value=index>=0?String(index):'';unifiedPicker.disabled=!!d;}}
  if(!activeTemplate)throw Error('لا يوجد قالب متاح لتحرير هذا السجل.');
  current=d?.id||null;photos=structuredClone(d?.photos||[]);
  aiManualSave=false;aiClearUndo();docsEditorDirty=false;docsEditorRevision++;docsEditorSession++;
@@ -1782,7 +1783,7 @@ function edit(d,t){
  const date=d?.hijriDate||(compact?d?.fields?.['تاريخ التنفيذ الهجري']:'')||'';
  docsSetEditorField('hijriDate',date||(d&&(compact||d.sourceA4)?'':hijriToday()),true);
  renderFields(activeTemplate.fields,compact?{'ما تم تنفيذه':d?.fields?.['آلية التنفيذ']||d?.fields?.['الأعمال المنفذة']||'',...d?.fields}:d?.fields||{});
- if($('aiSuggestions')&&$('aiApplyAll'))aiResetSuggestions();
+ if($('aiSuggestions')&&$('aiApplyAll')){aiResetSuggestions();aiStatus('')}
  docsSetEditorField('aiBrief','');
  if($('paperTitle'))$('paperTitle').textContent=$('docTitle').value;
  if($('editorHeading'))$('editorHeading').textContent=d?'تحرير: '+(d.title||'المستند'):'إنشاء '+activeTemplate.title;
@@ -1851,7 +1852,7 @@ function docsCanReplaceEditor(){
 }
 function docsResetEditorSession(){
  clearTimeout(docsAutoSaveTimer);docsAutoSaveTimer=null;docsAutoSavePending=false;
- aiManualSave=false;aiClearUndo();docsEditorDirty=false;docsEditorRevision++;docsEditorSession++;
+ aiManualSave=false;aiClearUndo();aiResetSuggestions();aiStatus('');docsEditorDirty=false;docsEditorRevision++;docsEditorSession++;
  current=null;photos=[];activeTemplate=null;docsManualSigners=[];
  $('editor').classList.remove('visible');
  for(const id of ['docTitle','docKind','aiBrief'])$(id).value='';
@@ -3037,9 +3038,37 @@ document.addEventListener('athat-docs-logout',()=>{
 /* DOCS_PRIVATE_ARTICLES_START */
 let docsArticleEpoch=0,docsArticleReturn=null;
 let docsCategoryKind='',docsCategoryLabel='',docsCategoryGroup=null;
-const docsHomeGroups=[['plans','الخطط والبرامج',/خطة|الخطط|برنامج|برامج|مهام الخطة|نشاط|أنشطة/,'M3 5h18v16H3z M7 2v6 M17 2v6 M3 10h18 M7 14h4'],['behavior','السلوك والمواظبة',/سلوك|مواظبة|غياب|تأخر|انضباط|مخالف/,'M7 4h10v3h3v14H4V7h3z M8 14l3 3 5-6'],['cases','الحالات الإرشادية',/حالة|حالات|إحالة|إحالات|مقابلة|مقابلات|جلسة|جلسات|تدخل/,'M12 20 4 12Q0 5 6 4q4-1 6 4 2-5 6-4 6 1 2 8z'],['committees','اللجان والاجتماعات',/لجنة|لجان|اجتماع|مجلس|مجالس|لقاء/,'M16 21v-3a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v3 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M17 4a4 4 0 0 1 0 8 M21 21v-3a4 4 0 0 0-4-4'],['records','السجلات والتقارير',null,'M6 3h8l4 4v14H6z M14 3v5h4 M9 12h6 M9 16h6'],['portfolio','ملف الإنجاز',null,'M3 7h18v14H3z M8 7V3h8v4 M3 13h18'],['measure','القياس والتحليل',null,'M3 3v18h18 M7 17v-5 M12 17V8 M17 17V5'],['archive','الأرشيف والشواهد',null,'M3 7h7l2 2h9v12H3z M3 7V4h7l2 3']];
-function docsGroupMatches(kind){return !docsCategoryGroup||docsCategoryGroup.test(String(kind||''))}
-function docsOpenHomeGroup(id){const group=docsHomeGroups.find(g=>g[0]===id);if(!group||!activeUser)return;docsCategoryGroup=null;activateDocsTab('all');openDocsView('works');$('search').value='';$('nativeDocsType').value='';$('nativeDocsLink').value='all';if(id==='portfolio'){activateDocsTab('portfolio');return}if(id==='archive'){activateDocsTab('archive');return}if(id==='measure'){docsCommandJump('settings','docsMeasureCenter','');return}if(group[2]){docsCategoryGroup=group[2];docsCategoryKind='';docsCategoryLabel=group[1];workspaceGoto('category')}else draw()}
+const docsHomeGroups=[['plans','الخطط والبرامج',true,'M3 5h18v16H3z M7 2v6 M17 2v6 M3 10h18 M7 14h4'],['behavior','السلوك والمواظبة',true,'M7 4h10v3h3v14H4V7h3z M8 14l3 3 5-6'],['cases','الرعاية الإرشادية',true,'M12 20 4 12Q0 5 6 4q4-1 6 4 2-5 6-4 6 1 2 8z'],['committees','اللجان والشراكة',true,'M16 21v-3a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v3 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M17 4a4 4 0 0 1 0 8 M21 21v-3a4 4 0 0 0-4-4'],['measure','القياس والتقويم',true,'M3 3v18h18 M7 17v-5 M12 17V8 M17 17V5'],['portfolio','ملف الإنجاز',false,'M3 7h18v14H3z M8 7V3h8v4 M3 13h18']];
+// Presentation-only domain taxonomy; originals, identities and record types are never rewritten.
+function docsRecordDomain(kind){
+ const key=String(kind??'').normalize('NFKC').replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/\s+/g,' ').trim();
+ if(!key)return 'library';
+ // Specific kinds take precedence over generic words such as plan or interview.
+ const rules=[
+  ['behavior',/سلوك|مواظبة|غياب|تاخر|تاخير|انضباط|مخالف|عقد التعاون السلوكي/],
+  ['committees',/لجنة|لجان|(?:^|\s)(?:ال)?اجتماع(?:ات)?(?:$|[\s،:—–])|مجلس|مجالس|شراكة|ولي امر|اولياء الامور|مراسلات/],
+  ['measure',/مقياس|مقاييس|استبان|استطلاع|تحليل النتائج|تحليل نتائج|قياس الاثر|تقارير واحصاءات|التقارير والاحصاءات/],
+  ['cases',/حالة|حالات|احالة|احالات|مقابلة|مقابلات|جلسة|جلسات|تدخل|طوارئ|طارئة|طلبات التوجيه|الضعف الدراسي|التوجيه الجمعي|ملاحظة التوجيه|حصر معلومات الطالب|اجراء توجيه/],
+  ['plans',/خطة|الخطط|برنامج|برامج|نشاط|انشطة|مبادر|تقرير التنفيذ|العمل اليومي|الاعمال الاسبوعية|التقارير الارشادية|تقرير الانجاز الاسبوعي|التقرير الفصلي|فترة الاختبارات/]
+ ];
+ // Compound titles from official A4 catalogue: use the specific suffix when present.
+ const parts=key.split(/\s+[—–]\s+/);const specific=parts.length>1?parts[parts.length-1]:key;
+ for(const [id,pattern] of rules)if(pattern.test(specific))return id;
+ if(specific!==key)for(const [id,pattern] of rules)if(pattern.test(key))return id;
+ return 'library';
+}
+function docsGroupMatches(kind){return !docsCategoryGroup||docsRecordDomain(kind)===docsCategoryGroup}
+function docsOpenDomainRecords(id){
+ const group=docsHomeGroups.find(g=>g[0]===id&&g[2]);if(!group||!activeUser)return;
+ docsCategoryGroup=null;activateDocsTab('all');openDocsView('works');$('search').value='';$('nativeDocsType').value='';$('nativeDocsLink').value='all';
+ docsCategoryGroup=id;docsCategoryKind='';docsCategoryLabel=group[1];workspaceGoto('category');
+}
+function docsOpenHomeGroup(id){
+ if(!activeUser)return;
+ if(id==='measure'){workspaceGoto('measure');return}
+ if(id==='portfolio'){docsCategoryGroup=null;openDocsView('works');activateDocsTab('portfolio');return}
+ docsOpenDomainRecords(id);
+}
 
 function docsCategoryOpen(kind,label){
  if(!activeUser||!db)return;
@@ -3054,7 +3083,7 @@ function docsArticleCategories(select){
  for(const row of docsAccountOriginals()){const kind=row.accountRecordKind==='guidance'?guidanceLabel(row):row.kind||row.localRecord?.kind;if(kind)counts.set(kind,(counts.get(kind)||0)+1)}
  for(const root of [$('docsArticleCategories')?.querySelector('[data-article-categories]'),$('docsBlogCategories')?.querySelector('[data-article-categories]')].filter(Boolean)){
   root.replaceChildren();
-  for(const option of select.options){if(!option.value)continue;const b=document.createElement('button');b.type='button';const title=document.createElement('strong'),sub=document.createElement('small');title.textContent=option.textContent;sub.textContent=counts.has(option.value)?counts.get(option.value)+' سجل':'تصفح القسم';b.append(title,sub);b.onclick=()=>docsCategoryOpen(option.value,option.textContent);root.append(b)}
+  for(const option of select.options){if(!option.value||!docsGroupMatches(option.value))continue;const b=document.createElement('button');b.type='button';const title=document.createElement('strong'),sub=document.createElement('small');title.textContent=option.textContent;sub.textContent=counts.has(option.value)?counts.get(option.value)+' سجل':'تصفح القسم';b.append(title,sub);b.onclick=()=>docsCategoryOpen(option.value,option.textContent);root.append(b)}
   if(!root.children.length)root.textContent='تظهر التصنيفات عند حفظ أعمالك أو تحميل سجلات الحساب.';
  }
 }
@@ -5132,7 +5161,7 @@ docsMain.prepend(docsStudentPanel);docsMain.prepend(docsStudentsNav);
 
 workspaceNav=document.createElement('nav');workspaceNav.id='workspaceNav';workspaceNav.className='workspace-nav';workspaceNav.setAttribute('aria-label','أقسام مستندات الذات');
 workspacePages={};
-for(const id of ['home','documents','forms','students','messages','settings','admin','followup','more']){
+for(const id of ['home','documents','forms','students','messages','settings','admin','followup','more','measure']){
  const section=document.createElement('section');section.id='workspace-'+id;section.className='workspace-page workspace-'+id;section.hidden=id!=='home';workspacePages[id]=section;docsMain.append(section);
 }
 const originalHero=docsMain.querySelector('.hero'),originalTemplates=$('templatesPanel'),originalWorks=$('worksPanel'),originalArchive=$('migratedA4Library'),originalProfile=$('accountSchoolPanel'),originalEditor=$('editor'),originalPrograms=$('regionalProgramPanel'),originalLocalPlan=$('localPlanPanel'),originalSample=$('sampleMigrationPanel');
@@ -5140,7 +5169,7 @@ const operations=document.createElement('section');operations.className='panel';
 const opsText=document.createElement('p');opsText.className='muted';opsText.textContent='المستندات التي تنشئها على جهازك تبقى محلية حتى تنقلها أو تنشئ نسخة احتياطية منها. سجلات A4 المنقولة محفوظة في حساب المستندات.';
 const opsBar=document.createElement('div');opsBar.className='settings-operations';
 const backupButton=$('backupBtn'),restoreInput=$('restoreFile');opsBar.append(backupButton,restoreInput.closest('label'));operations.append(opsTitle,opsText,opsBar);
-const navLabels=[['home','الرئيسية'],['followup','المتابعة'],['forms','النماذج'],['students','الطلاب'],['more','المزيد']];
+const navLabels=[['home','الرئيسية'],['students','الطلاب'],['forms','النماذج'],['followup','المتابعة'],['more','المزيد']];
 activeWorkspace='home';
 workspaceGoto=function(target){
  if(!workspacePages[target])target='home';
@@ -5150,7 +5179,7 @@ workspaceGoto=function(target){
  docsStudentPanel.hidden=target!=='students';
  $('showDocsAgain').hidden=target!=='students';
  $('showStudent360').hidden=target==='students';
- const selectedNav=['documents','category','article'].includes(target)?'home':['messages','settings','admin'].includes(target)?'more':target;for(const b of workspaceNav.querySelectorAll('button[data-workspace]'))b.setAttribute('aria-current',b.dataset.workspace===selectedNav?'page':'false');
+ const selectedNav=['documents','category','article','measure'].includes(target)?'home':['messages','settings','admin'].includes(target)?'more':target;for(const b of workspaceNav.querySelectorAll('button[data-workspace]'))b.setAttribute('aria-current',b.dataset.workspace===selectedNav?'page':'false');
  if(target==='documents'&&activeUser){if(['editor','templates','programs'].includes(docsView))openDocsView('works');draw()}if(target==='home'&&activeUser)refreshModernHome().catch(()=>{});
  if(target==='messages'){messagesOnOpen().catch(e=>messageNotice('تعذر تحميل المركز: '+e.message))}
  if(target==='settings')document.dispatchEvent(new Event('athat-docs-settings-open'));if(target==='followup'&&activeUser){refreshModernHome().catch(()=>{});docsRenderDailyBrief().catch(()=>{})}window.scrollTo(0,0);docsMain.scrollTop=0;
@@ -5209,7 +5238,7 @@ for(const [key,label] of [['works','مستنداتي وسجلاتي'],['portfoli
  const btn=document.createElement('button');btn.type='button';btn.dataset.view=key;btn.textContent=label;btn.onclick=()=>{openDocsView(key);if(key==='portfolio')activateDocsTab('portfolio')};selector.append(btn);
 }
 openDocsView=function(key){
- if(key==='imported'||key==='portfolio')key='works';if(!sections[key])key='works';docsView=key;const unifiedPicker=$('docsUnifiedTemplate');if(unifiedPicker&&key!=='editor'){unifiedPicker.disabled=false;unifiedPicker.value=''}
+ if(key==='imported'||key==='portfolio')key='works';if(!sections[key])key='works';docsView=key;const unifiedPicker=$('docsUnifiedTemplate');if(unifiedPicker&&key!=='editor'){docsSyncTemplatePicker(-1,false)}
  const target=['templates','editor','programs'].includes(key)?'forms':'documents';if(activeUser&&activeWorkspace!==target)workspaceGoto(target);
  for(const [name,element] of Object.entries(sections))element.hidden=name!==key;
  for(const btn of selector.querySelectorAll('button'))btn.setAttribute('aria-current',btn.dataset.view===key?'page':'false');
@@ -5218,13 +5247,23 @@ openDocsView=function(key){
 workspacePages.documents.append(recordsHeader,selector,originalWorks,docsGuidancePanel,originalArchive,review);
 const categoryPage=document.createElement('section');categoryPage.id='workspace-category';categoryPage.className='workspace-page';categoryPage.hidden=true;workspacePages.category=categoryPage;docsMain.append(categoryPage);
 const categoryHeading=document.createElement('section');categoryHeading.className='panel';categoryHeading.innerHTML='<button type="button" class="btn" data-category-back>جميع الأقسام</button><h2 data-category-title></h2><p class="muted">السجلات والمستندات الخاصة بهذا القسم</p>';categoryPage.append(categoryHeading);
-categoryHeading.querySelector('[data-category-back]').onclick=()=>{workspaceGoto('documents');activateDocsTab('all');draw();window.scrollTo(0,0)};
+categoryHeading.querySelector('[data-category-back]').onclick=()=>{docsCategoryGroup=null;docsCategoryKind='';$('nativeDocsType').value='';$('search').value='';$('nativeDocsLink').value='all';workspaceGoto('home');activateDocsTab('all');window.scrollTo(0,0)};
 const categoryListAnchor=document.createComment('original works position');originalWorks.before(categoryListAnchor);
  const blogCategories=document.createElement('section');blogCategories.id='docsBlogCategories';blogCategories.innerHTML='<div class="docs-blog-intro"><span>مساحتي المهنية الخاصة</span><h2>تصفّح أعمالي</h2><p>اختر قسمًا أو افتح أحد المستندات أدناه.</p></div><div data-article-categories></div>';
  $('nativeDocsNotice').before(blogCategories);
 const formsHeader=document.createElement('section');formsHeader.className='panel docs-forms-header';
 formsHeader.innerHTML='<h2>مركز إدارة الأعمال والنماذج</h2><p>أنشئ وحرّر مستنداتك هنا، واستعرضها في موقع أعمالك الخاص.</p><div class="row"><button type="button" class="btn" data-forms="templates">مكتبة النماذج</button><button type="button" class="btn" data-forms="programs">البرامج والخطط</button><button type="button" class="btn" data-forms="works">العودة إلى أعمالي</button></div>';
-const pickerLabel=document.createElement('label');pickerLabel.className='a4-filter';pickerLabel.textContent='اختر نوع النموذج';const picker=document.createElement('select');picker.id='docsUnifiedTemplate';picker.setAttribute('aria-label','اختر نوع النموذج');picker.add(new Option('اختر نموذجًا…',''));for(const [i,t] of catalog.entries()){const o=new Option(t.group+' — '+t.title,String(i));picker.add(o)}pickerLabel.append(picker);formsHeader.append(pickerLabel);picker.onchange=()=>{const selected=picker.value;if(selected==='')return;const t=catalog[Number(selected)];if(!t||!docsCanReplaceEditor()){const previous=catalog.findIndex(x=>x.title===activeTemplate?.title&&x.group===activeTemplate?.group);picker.value=previous>=0?String(previous):'';return}edit(null,t)};
+const domainLabel=document.createElement('label');domainLabel.className='a4-filter';domainLabel.textContent='مجال العمل';
+const domainPicker=document.createElement('select');domainPicker.id='docsTemplateDomain';domainPicker.setAttribute('aria-label','مجال العمل');domainPicker.add(new Option('جميع المجالات',''));for(const [id,label,records] of docsHomeGroups)if(records)domainPicker.add(new Option(label,id));domainPicker.add(new Option('نماذج عامة وأخرى','library'));domainLabel.append(domainPicker);
+const pickerLabel=document.createElement('label');pickerLabel.className='a4-filter';pickerLabel.textContent='اختر نوع النموذج';const picker=document.createElement('select');picker.id='docsUnifiedTemplate';picker.setAttribute('aria-label','اختر نوع النموذج');pickerLabel.append(picker);
+const formSelectors=document.createElement('div');formSelectors.className='docs-form-selectors';formSelectors.append(domainLabel,pickerLabel);formsHeader.append(formSelectors);
+function docsTemplateDomain(t){return docsRecordDomain(t.title)}
+function docsFillTemplatePicker(domain,index=-1){picker.replaceChildren(new Option('اختر نموذجًا…',''));for(const [i,t] of catalog.entries())if(!domain||docsTemplateDomain(t)===domain||i===index)picker.add(new Option(t.group+' — '+t.title,String(i)));picker.value=index>=0?String(index):''}
+function docsSyncTemplatePicker(index,locked){domainPicker.value=index>=0?docsTemplateDomain(catalog[index]):'';domainPicker.disabled=locked;docsFillTemplatePicker(domainPicker.value,index);picker.disabled=locked}
+picker.docsSync=docsSyncTemplatePicker;
+docsFillTemplatePicker('');
+domainPicker.onchange=()=>{const requested=domainPicker.value;const previous=activeTemplate?catalog.findIndex(x=>x.title===activeTemplate.title&&x.group===activeTemplate.group):-1;if(!docsCanReplaceEditor()){docsSyncTemplatePicker(previous,Boolean(current));return}docsFillTemplatePicker(requested)};
+picker.onchange=()=>{const selected=picker.value;if(selected==='')return;const t=catalog[Number(selected)];if(!t||!docsCanReplaceEditor()){const previous=catalog.findIndex(x=>x.title===activeTemplate?.title&&x.group===activeTemplate?.group);docsSyncTemplatePicker(previous,Boolean(current));return}edit(null,t)};
 formsHeader.querySelector('[data-forms="templates"]').onclick=()=>{if(docsCanReplaceEditor()){openDocsView('templates');picker.focus()}};
 formsHeader.querySelector('[data-forms="programs"]').onclick=()=>openDocsView('programs');
 formsHeader.querySelector('[data-forms="works"]').onclick=()=>openDocsView('works');
@@ -5330,7 +5369,7 @@ commandCenter.innerHTML='<h2>مركز القيادة التربوية</h2><p cla
 workCenter.before(commandCenter);
 function docsCommandJump(page,id,filter){
  if(!activeUser){say('سجّل الدخول لعرض أعمالك.');return}
- workspaceGoto(['docsWorkCenter','docsFollowupCenter'].includes(id)?'followup':page);
+ workspaceGoto(['docsWorkCenter','docsFollowupCenter'].includes(id)?'followup':['docsMeasureCenter','docsSurveyAdmin'].includes(id)?'measure':page);
  if(filter){docsWorkSelected=filter;docsWorkPageLimit=50;docsWorkRenderWorkSelection();docsWorkRenderDetails()}
  if(id){const target=$(id);if(target){docsRevealMobileTarget(target);if(id==='docsFollowupCenter'){const review=target.querySelector('details');if(review)review.open=true}target.scrollIntoView({block:'start',behavior:'smooth'})}}
 }
@@ -5338,9 +5377,7 @@ for(const [title,description,page,id,filter] of [
  ['الأعمال المطلوبة','المسودات والأعمال المسجلة','home','docsWorkCenter','required'],
  ['مراجعة المتابعات','المواعيد والنواقص وقياس الأثر','home','docsFollowupCenter',''],
  ['الأعمال المعتمدة','السجلات ذات الاعتماد الموثق','home','docsWorkCenter','approved'],
- ['الطلاب','ملفات الطلاب والمتابعة الفردية','students','',''],
- ['المقاييس التربوية','التحليل المحلي والتقارير','settings','docsMeasureCenter',''],
- ['الاستبانات الإلكترونية','المشاركة والنتائج المجمعة','settings','docsSurveyAdmin',''],
+ 
 ]){
  const b=document.createElement('button');b.type='button';b.className='btn';b.classList.add('docs-command-tile');b.dataset.mobileDestination=id||page;
  const label=document.createElement('strong'),caption=document.createElement('small');label.textContent=title;caption.textContent=description;b.append(label,caption);b.onclick=()=>docsCommandJump(page,id,filter);commandCenter.querySelector('[data-command-links]').append(b);
@@ -6392,6 +6429,8 @@ document.body.append($('s360A4Preview'));
  const assistantToggle=document.createElement('button');assistantToggle.type='button';assistantToggle.className='btn docs-program-disclosure';assistantToggle.textContent='المساعد الذكي';assistantToggle.hidden=true;
  if(aiPanel)aiPanel.before(assistantToggle);
  assistantToggle.onclick=()=>{aiPanel.hidden=!aiPanel.hidden;assistantToggle.setAttribute('aria-expanded',String(!aiPanel.hidden))};
+ const aiEntry=document.createElement('button');aiEntry.type='button';aiEntry.id='docsAiEntry';aiEntry.className='btn';aiEntry.textContent='✦ البحث والكتابة بالموجّه الذكي';basic.after(aiEntry);
+ aiEntry.onclick=()=>{if(!aiPanel)return;if(editor.hasAttribute('data-compact-program')){aiPanel.hidden=false;assistantToggle.setAttribute('aria-expanded','true')}else setStep(1);aiPanel.scrollIntoView({block:'start',behavior:'auto'});$('aiResearch').focus({preventScroll:true})};
  let active=0;
  function setStep(index){
   const compact=editor.hasAttribute('data-compact-program');
@@ -6495,7 +6534,7 @@ function summarizeMeasure(rows, itemCount, reverse=[]){
  return {count:n,rejected:rows.length-n,mean:mean(adjusted.map(r=>mean(r))),items,alpha,disclaimer:MEASURE_DISCLAIMER};
 }
 
-const host=workspacePages.settings;if(!host)return;
+const host=workspacePages.measure;if(!host)return;
 const section=document.createElement('section');section.className='panel';section.id='docsMeasureCenter';
 section.innerHTML='<h2>مركز المقاييس التربوية</h2><p class="muted" data-disclaimer></p><label>الأداة الاستطلاعية <select data-measure></select></label><ol data-questions></ol><p class="muted">أدخل استجابات مجهولة، كل سطر استجابة واحدة بخمس درجات من 1 إلى 5 مفصولة بفواصل. لا تدخل أسماء أو معرفات. تُحفظ النتائج المجمعة فقط عند اختيار الحفظ، ولا تُحفظ الإجابات الفردية.</p><textarea data-answers rows="6" maxlength="100000" aria-label="استجابات الاستطلاع" style="width:100%"></textarea><div class="actions"><button type="button" class="primary" data-analyze>تحليل الاستجابات</button><button type="button" class="btn" data-clear>مسح</button></div><div data-result role="status" aria-live="polite"></div><div class="actions"><button type="button" class="btn" data-save disabled>حفظ التحليل المجمع</button><button type="button" class="btn" data-report disabled>تنزيل تقرير A4</button></div><label>التحليلات المحفوظة على هذا الجهاز <select data-archive></select></label><button type="button" class="btn" data-open>فتح التحليل</button><p data-archive-status role="status" class="muted"></p>';
 host.append(section);
@@ -6587,7 +6626,7 @@ questions();
 
 /* DOCS_SURVEY_ADMIN_START */
 (function(){
- const host=workspacePages.settings;if(!host)return;
+ const host=workspacePages.measure;if(!host)return;
  const section=document.createElement('section');section.className='panel';section.id='docsSurveyAdmin';
  section.innerHTML='<h2>الاستبانات الإلكترونية</h2><p class="muted">تحتاج المشاركة اتصالًا بالإنترنت. تُحفظ الإجابات على خادم الاستطلاعات دون أسماء أو أرقام طلاب، ولا تظهر لصاحب الاستبانة إلا النتائج المجمعة عند توفر خمس إجابات صالحة.</p><div class="survey-input-grid"><label>الأداة<select data-template></select></label><label>المدة بالأيام<input data-days type="number" min="1" max="30" value="7"></label></div><label><input type="checkbox" data-consent> أوافق على التخزين الخادمي للاستجابات، وألتزم بضوابط مشاركة الطلاب والخصوصية.</label><div class="actions"><button type="button" class="primary" data-create>إنشاء رابط</button><button type="button" class="btn" data-refresh>تحديث الاستبانات</button></div><p data-status role="status"></p><div data-list></div><div data-summary></div>';
  host.append(section);
@@ -6726,28 +6765,32 @@ const editorialCreate=$('newBtn');editorialCreate.textContent='＋ إنشاء م
 editorialHome.querySelector('[data-editorial="works"]').onclick=()=>{activateDocsTab('all');openDocsView('works')};
 const editorialUtilities=document.createElement('details');editorialUtilities.id='docsEditorialUtilities';editorialUtilities.innerHTML='<summary>إدارة الحساب والأدوات</summary>';mobileHome.append(editorialUtilities);
 const followupIntro=document.createElement('section');followupIntro.className='panel docs-centered-intro';followupIntro.innerHTML='<h2>المتابعة اليومية</h2><p class="muted">المواعيد والمهام والحالات المفتوحة والأعمال المطلوبة وقياس الأثر.</p>';
-const moreIntro=document.createElement('section');moreIntro.className='panel docs-centered-intro';moreIntro.innerHTML='<h2>الخدمات المساندة</h2><p class="muted">التواصل والملف المهني والمقاييس والأدوات والإعدادات.</p><div class="docs-centered-links"></div>';
+const moreIntro=document.createElement('section');moreIntro.className='panel docs-centered-intro';moreIntro.innerHTML='<h2>الخدمات المساندة</h2><p class="muted">المكتبة والأرشيف والتواصل وأدوات الحساب.</p><div class="docs-centered-links"></div>';
 const moreLinks=moreIntro.querySelector('.docs-centered-links');
 for(const [label,description,action] of [
  ['الرسائل والتواصل','أولياء الأمور والمنشورات',()=>workspaceGoto('messages')],
- ['ملف الإنجاز','الملخص المهني دون خصوصيات',()=>{openDocsView('works');activateDocsTab('portfolio')}],
- ['المقاييس وقياس الأثر','القياس والتحليل والتدخلات',()=>docsCommandJump('settings','docsMeasureCenter','')],
- ['الاستبانات الإلكترونية','إنشاء ومشاركة وعرض النتائج',()=>docsCommandJump('settings','docsSurveyAdmin','')],
- ['البرامج والخطط','الأدلة والبرامج والخطط',()=>openDocsView('programs')],
- ['الشواهد والمراجع','الأرشيف والمكتبة المساندة',()=>openDocsView('support')],
+ ['مكتبة المستندات','جميع السجلات الأصلية',()=>{activateDocsTab('all');openDocsView('works')}],
+ ['الأرشيف','الأعمال المؤرشفة',()=>{openDocsView('works');activateDocsTab('archive')}],
+ ['الأدلة والبرامج المساندة','الأدلة والقوالب المرجعية',()=>openDocsView('programs')],
+ ['الشواهد والمراجع','المرفقات والمكتبة المساندة',()=>openDocsView('support')],
  ['مراجعة الجرد','سلامة السجلات والمرفقات',()=>openDocsView('review')],
- ['الإعدادات والنسخ الاحتياطي','الحساب والاستيراد والتصدير والحفظ',()=>workspaceGoto('settings')]
+ ['النسخ الاحتياطية','الحفظ والاستعادة ونقل السجلات',()=>{workspaceGoto('settings');dsOpenTab('storage')}],
+ ['مزامنة الأجهزة','الاتصال بين أجهزتك',()=>{workspaceGoto('settings');dsOpenTab('sync')}],
+ ['الإعدادات','الحساب والمدرسة والخصوصية',()=>{workspaceGoto('settings');dsOpenTab('overview')}]
 ]){const b=document.createElement('button');b.type='button';b.className='btn';const title=document.createElement('strong'),note=document.createElement('small');title.textContent=label;note.textContent=description;b.append(title,note);b.onclick=action;moreLinks.append(b)}
 workspacePages.followup.append(followupIntro);workspacePages.more.append(moreIntro);
+const measureIntro=document.createElement('section');measureIntro.className='panel docs-centered-intro';measureIntro.innerHTML='<h2>القياس والتقويم</h2><p class="muted">المقاييس التربوية والاستبانات ونتائجها المجمعة.</p>';const measureRecords=document.createElement('button');measureRecords.type='button';measureRecords.className='btn';measureRecords.textContent='سجلات القياس والتقويم المحفوظة';measureRecords.onclick=()=>docsOpenDomainRecords('measure');measureIntro.append(measureRecords);workspacePages.measure.prepend(measureIntro);
 const compactHomeGrid=document.createElement('section');compactHomeGrid.id='docsCompactHomeGrid';compactHomeGrid.setAttribute('aria-label','الأقسام الرئيسية');for(const [id,label,pattern,path] of docsHomeGroups){const b=document.createElement('button');b.type='button';b.dataset.homeGroup=id;const title=document.createElement('strong');title.textContent=label;b.append(orangeIcon(path),title);b.onclick=()=>docsOpenHomeGroup(id);compactHomeGrid.append(b)}
 function applyEditorialHome(){
  applyMobileWorkspace();
  mobileHome.prepend(editorialHome);
  editorialHome.append(orangeSearch,compactHomeGrid);editorialHome.querySelector('.docs-editorial-links').prepend(editorialCreate);workspacePages.documents.append(categoryPanel,mobileRecent);
  editorialUtilities.append(originalHero,orangeHomeGrid,orangeCreate,mobileWork);editorialUtilities.hidden=true;
- workspacePages.followup.append(premiumMetrics,dailyBrief,workCenter,followupCenter);
- workspacePages.more.append(mobileTools,mobileBackup,commandCenter,latestHeading,cards);
- mobileTools.open=true;mobileBackup.open=true;
+ workspacePages.followup.append(premiumMetrics,dailyBrief,commandCenter,workCenter,followupCenter);
+ // One visible destination for each service. Keep legacy elements mounted for compatibility.
+ editorialUtilities.append(mobileTools,latestHeading,cards,mobileBackup);
+ dsPanel('Storage').append($('docsStorageSummary'));
+ mobileTools.open=false;mobileBackup.open=false;
  // Reuse the original create control in the tools area; the main action opens the template library.
  originalHero.hidden=true;orangeHomeGrid.hidden=true;orangeCreate.hidden=true;
 }
@@ -7197,7 +7240,6 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 body:has(#appMain:not([hidden])){height:100dvh!important;overflow:hidden!important;display:flex!important;flex-direction:column!important;box-sizing:border-box}
 body[data-docs-theme]:has(#appMain:not([hidden])) header.top{position:relative!important;flex:0 0 auto!important;display:grid!important;grid-template-columns:1fr auto 1fr!important;align-items:center!important;padding:0 12px!important;gap:4px!important;min-height:0!important;background:white!important;z-index:160!important}
 body[data-docs-theme]:has(#appMain:not([hidden])) header.top .brand{grid-column:2;grid-row:1;justify-content:center!important;margin:0!important}
-body[data-docs-theme]:has(#appMain:not([hidden])) header.top .brand .logo{width:104px!important;height:104px!important;min-width:104px!important;min-height:104px!important;flex:0 0 104px!important}
 body:has(#appMain:not([hidden])) #docsAccountMenu{grid-column:1;grid-row:1;justify-self:start}
 body:has(#appMain:not([hidden])) #docsShellHealth{grid-column:3;grid-row:1;justify-self:end;font-size:11px;max-width:100%;white-space:normal;padding:6px;color:#155B88;background:white;border:1px solid #D8E5EB;border-radius:10px;min-height:40px}
 #docsAccountMenu{position:relative}
@@ -7208,8 +7250,6 @@ body:has(#appMain:not([hidden])) #docsShellHealth{grid-column:3;grid-row:1;justi
 .docs-account-menu-content #sessionPanel{justify-content:center!important}
 .docs-account-menu-content .docs-theme-picker{justify-self:center}
 body:has(#appMain:not([hidden])) #docsMobileHealth{flex:none;padding:0 10px!important;text-align:center;font-size:11px}
-body:has(#appMain:not([hidden])) #docsMobileHealth>summary{min-height:25px!important;padding:3px!important}
-body[data-docs-theme]:has(#appMain:not([hidden])) #appMain{flex:1 1 auto;min-height:0!important;overflow-y:auto!important;overscroll-behavior:contain;max-height:none!important;padding-top:6px!important;padding-bottom:calc(80px + env(safe-area-inset-bottom))!important}
 body:has(#workspace-home:not([hidden])) #appMain{display:flex!important;flex-direction:column!important}
 #workspace-home:not([hidden]){flex:1;min-height:0;display:flex!important;flex-direction:column}
 #docsEditorialHome{display:flex!important;flex-direction:column;flex:1;gap:8px;min-height:0;margin:0!important;padding:0!important}
@@ -7220,7 +7260,7 @@ body:has(#workspace-home:not([hidden])) #appMain{display:flex!important;flex-dir
 #docsEditorialHome .docs-editorial-links button{min-height:36px!important;padding:4px 8px!important;font-size:12px!important}
 #docsEditorialHome #docsOrangeSearch{margin:0!important;min-height:40px!important}
 #docsEditorialHome #docsOrangeSearch input{min-height:40px!important;padding:6px 10px!important;font-size:13px!important}
-#docsCompactHomeGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(4,minmax(44px,1fr));gap:8px;flex:1;min-height:208px;max-height:560px;width:100%;max-width:820px;margin:0 auto}
+#docsCompactHomeGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;max-width:820px;margin:0 auto}
 #docsCompactHomeGrid button{display:flex!important;flex-direction:column;justify-content:center;align-items:center;gap:4px;min-width:0;min-height:44px;padding:6px!important;border:1px solid #D8E5EB!important;border-radius:12px!important;background:white!important;color:#155B88!important;box-shadow:none!important;text-align:center!important}
 #docsCompactHomeGrid svg{width:clamp(22px,4vh,34px);height:clamp(22px,4vh,34px);flex:none}
 #docsCompactHomeGrid strong{font-size:clamp(11px,3.1vw,16px);line-height:1.3;overflow-wrap:anywhere}
@@ -7229,11 +7269,7 @@ body:has(#appMain:not([hidden])) #workspaceNav button[data-workspace=forms]:not(
 body:has(#appMain:not([hidden])) #workspaceNav button[aria-current=page]{background:#155B88!important;color:white!important}
 #workspace-documents #docsMobileRecent{display:block!important}
 body:has(#appMain:not([hidden]))>footer{display:none!important}
-@media(min-width:768px){#docsCompactHomeGrid{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(70px,1fr));min-height:148px}}
-@media(max-height:650px){body[data-docs-theme]:has(#appMain:not([hidden])) header.top .brand .logo{width:72px!important;height:72px!important;min-width:72px!important;min-height:72px!important;flex:0 0 72px!important}#docsCompactHomeGrid svg{width:20px;height:20px}#docsCompactHomeGrid{gap:5px}}
-}
-</style><style id="docs-stable-workspace-v2">
-@media screen{
+
 body[data-docs-theme]:has(#appMain:not([hidden])){height:100dvh!important;max-height:100dvh!important;min-height:0!important;margin:0!important;overflow:hidden!important}
 body[data-docs-theme]:has(#appMain:not([hidden])) header.top{flex:0 0 auto!important;padding:0 12px!important;min-height:0!important}
 body[data-docs-theme]:has(#appMain:not([hidden])) header.top .brand .logo{width:clamp(76px,13dvh,104px)!important;height:clamp(76px,13dvh,104px)!important;min-width:clamp(76px,13dvh,104px)!important;min-height:clamp(76px,13dvh,104px)!important;flex:0 0 clamp(76px,13dvh,104px)!important}
@@ -7241,7 +7277,7 @@ body:has(#appMain:not([hidden])) #docsShellHealth{display:none!important}
 body:has(#appMain:not([hidden])) #docsMobileHealth{flex:0 0 auto!important;margin:0!important;border-bottom:1px solid #D8E5EB}
 body:has(#appMain:not([hidden])) #docsMobileHealth>summary{min-height:32px!important;box-sizing:border-box;padding:6px!important}
 body:has(#appMain:not([hidden])) #docsMobileHealth[open]{max-height:22dvh;overflow:auto}
-body[data-docs-theme]:has(#appMain:not([hidden])) #appMain{flex:1 1 0!important;min-height:0!important;min-width:0!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior-y:contain;padding:8px clamp(12px,3vw,30px) calc(76px + env(safe-area-inset-bottom))!important;scroll-padding-bottom:calc(84px + env(safe-area-inset-bottom));box-sizing:border-box}
+body[data-docs-theme]:has(#appMain:not([hidden])) #appMain{flex:1 1 0!important;min-height:0!important;min-width:0!important;max-height:none!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior-y:contain;padding:8px clamp(12px,3vw,30px) calc(76px + env(safe-area-inset-bottom))!important;scroll-padding-bottom:calc(84px + env(safe-area-inset-bottom));box-sizing:border-box}
 body[data-docs-theme]:has(#appMain:not([hidden])) #workspaceNav{padding:5px 7px max(6px,env(safe-area-inset-bottom))!important}
 body[data-docs-theme] #workspaceNav button[data-workspace]{min-height:52px!important}
 #appMain>.workspace-page:not([hidden]){min-width:0;max-width:100%;box-sizing:border-box}
@@ -7255,12 +7291,13 @@ body[data-docs-theme] #workspaceNav button[data-workspace]{min-height:52px!impor
 #workspace-home #docsEditorialHome .docs-editorial-links button{min-height:44px!important;max-width:50%;width:auto!important;font-size:12px!important;padding:6px 10px!important;white-space:normal}
 #workspace-home #docsEditorialHome #docsOrangeSearch{flex:0 0 auto!important;min-height:44px!important;max-height:none!important}
 #workspace-home #docsEditorialHome #docsOrangeSearch input{font-size:16px!important;min-width:0}
-#workspace-home #docsCompactHomeGrid{flex:1 1 auto!important;grid-template-rows:repeat(4,minmax(48px,1fr))!important;min-height:210px!important;max-height:360px!important;gap:6px!important}
+#workspace-home #docsCompactHomeGrid{flex:1 1 auto!important;grid-template-rows:repeat(3,minmax(48px,1fr))!important;min-height:156px!important;max-height:360px!important;gap:6px!important}
 #workspace-home #docsCompactHomeGrid button{padding:5px 8px!important;min-height:48px!important;gap:3px!important;overflow:visible!important}
 #workspace-home #docsCompactHomeGrid svg{width:25px!important;height:25px!important}
 #workspace-home #docsCompactHomeGrid strong{font-size:clamp(12px,3.2vw,15px)!important;line-height:1.4!important}
-@media(min-width:768px){#workspace-home #docsCompactHomeGrid{grid-template-rows:repeat(2,minmax(84px,1fr))!important;min-height:174px!important;max-height:300px!important}}
-@media(max-height:700px){#workspace-home #docsCompactHomeGrid{grid-template-rows:repeat(4,minmax(44px,1fr))!important;min-height:194px!important}#workspace-home #docsCompactHomeGrid button{min-height:44px!important}#workspace-home #docsCompactHomeGrid svg{width:22px!important;height:22px!important}}
+.docs-form-selectors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.docs-form-selectors label,.docs-form-selectors select{min-width:0;width:100%}@media(max-width:600px){.docs-form-selectors{grid-template-columns:minmax(0,1fr)}}
+@media(min-width:768px){#workspace-home #docsCompactHomeGrid{grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-template-rows:repeat(2,minmax(84px,1fr))!important;min-height:174px!important;max-height:300px!important}}
+@media(max-height:700px){#workspace-home #docsCompactHomeGrid{grid-template-rows:repeat(3,minmax(44px,1fr))!important;min-height:144px!important}#workspace-home #docsCompactHomeGrid button{min-height:44px!important}#workspace-home #docsCompactHomeGrid svg{width:22px!important;height:22px!important}}
 @media(min-width:768px) and (max-height:700px){#workspace-home #docsCompactHomeGrid{grid-template-rows:repeat(2,minmax(58px,1fr))!important;min-height:122px!important}}
 @media(max-height:700px){body[data-docs-theme]:has(#appMain:not([hidden])) header.top .brand .logo{width:64px!important;height:64px!important;min-width:64px!important;min-height:64px!important;flex-basis:64px!important}#workspace-home #docsEditorialHome{gap:5px!important}#workspace-home #docsEditorialHome .docs-editorial-links{margin-top:3px!important}#workspace-home #docsCompactHomeGrid button{padding:3px 5px!important;gap:2px!important}}
 }
