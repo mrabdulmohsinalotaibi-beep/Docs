@@ -54,10 +54,10 @@ test('opening an original prepopulates documented source fields without inventin
  assert.match(appScript,/if\(existing&&!options\.forceNew\)\{[\s\S]*?hydrateNativeA4Evidence\(existing,sourceId,connection,sameEditor\)[\s\S]*?if\(sameEditor\(\)\)edit\(updated\)/);
 });
 
-test('four primary navigation pages exist and Settings is separate',()=>{
- assert.match(appScript,/\['home','الرئيسية'\],\['documents','المستندات'\],\['students','الطلاب'\],\['messages','الرسائل'\]/);
- assert.match(page,/#workspaceNav\{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
- assert.match(page,/#workspaceNav\{position:fixed!important;[^}]*grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
+test('five primary navigation pages including Forms exist and Settings is separate',()=>{
+ assert.match(appScript,/\['home','الرئيسية'\],\['documents','أعمالي'\],\['forms','النماذج'\],\['students','الطلاب'\],\['messages','الرسائل'\]/);
+ assert.match(page,/#workspaceNav\{grid-template-columns:repeat\(5,minmax\(0,1fr\)\)!important/);
+ assert.match(appScript,/if\(id==='forms'\)\{if\(docsCanReplaceEditor\(\)\)openDocsView\('templates'\);return\}/);
  assert.match(appScript,/workspacePages\.messages/);
  assert.match(appScript,/settingsButton\.onclick=\(\)=>workspaceGoto\('settings'\)/);
  assert.match(appScript,/workspacePages\.documents\.append\(recordsHeader,selector,originalWorks,docsGuidancePanel,originalArchive,review\)/);
@@ -243,3 +243,5 @@ test('article workspace is a private read-only projection and editing stays in f
  assert.match(read,/printOriginalA4Docs\(\[\],\[model\]\)/);
  assert.doesNotMatch(read,/\b(?:task|docsSaveUpdated)\(/);
 });
+
+test('private article has a local guarded PDF share action and direct editing',()=>{assert.match(appScript,/docsShareArticlePDF\(model,valid\)/);assert.match(appScript,/await docsBulkRasterRecord\(model,writer,guard,warnings\)/);assert.match(appScript,/if\(!valid\(\)\|\|closed\|\|!file\)return/);assert.match(appScript,/navigator\.share\(\{files:\[file\],title:model\.title\}\)/);assert.match(appScript,/document\.addEventListener\('athat-docs-logout',logout/);assert.match(appScript,/printOriginalA4Docs\(\[\],\[model\]\)/);assert.match(appScript,/await editRecord\(\)/);});

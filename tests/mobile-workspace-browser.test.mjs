@@ -23,15 +23,15 @@ test('mobile workspace preserves routes, recent originals, account isolation and
   await page.locator('#docsOrangeHomeGrid').waitFor({state:'visible'});
   assert.equal(await page.locator('#docsOrangeHomeGrid button').count(),3);
   assert.equal(await page.locator('#docsOrangeSearch').isVisible(),true);
-  for(const route of ['home','documents','students','messages']){assert.equal(await page.locator('#workspaceNav button[data-workspace="'+route+'"] svg:visible').count(),1)}
+  for(const route of ['home','documents','forms','students','messages']){assert.equal(await page.locator('#workspaceNav button[data-workspace="'+route+'"] svg:visible').count(),1)}
   await page.locator('#workspaceNav [data-workspace="home"]').click();
   assert.equal(await page.locator('#docsOrangeHomeGrid .docs-tile-arrow').count(),3);
   assert.equal(await page.locator('#workspaceNav').evaluate(el=>getComputedStyle(el).position),'fixed');
   assert.equal(await page.locator('#docsOrangeCreate #newBtn').isVisible(),true);
-  assert.equal(await page.locator('#workspace-home .hero h1').evaluate(el=>getComputedStyle(el).color),'rgb(72, 68, 67)');
-  assert.equal(await page.locator('#docsOrangeCreate #newBtn').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(72, 68, 67)');
+  assert.equal(await page.locator('#workspace-home .hero h1').evaluate(el=>getComputedStyle(el).color),'rgb(75, 43, 112)');
+  assert.equal(await page.locator('#docsOrangeCreate #newBtn').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(75, 43, 112)');
   assert.equal(await page.locator('#docsOrangeCreate #newBtn').evaluate(el=>getComputedStyle(el).color),'rgb(255, 255, 255)');
-  assert.match(await page.locator('header.top .logo img').getAttribute('src'),/brand\.svg\?v=19/);
+  assert.match(await page.locator('header.top .logo img').getAttribute('src'),/brand\.svg\?v=20/);
   for(const width of [320,390,768,960,1280]){
    await page.setViewportSize({width,height:1000});
    const brand=await page.locator('header.top .logo').evaluate(el=>{
@@ -45,6 +45,10 @@ test('mobile workspace preserves routes, recent originals, account isolation and
    assert.equal(brand.fit,'contain');
   }
   await page.setViewportSize({width:390,height:844});
+  await page.locator('#workspaceNav [data-workspace="forms"]').click();
+  await page.locator('#workspace-forms').waitFor({state:'visible'});
+  assert.equal(await page.locator('#docsUnifiedTemplate').isVisible(),true);
+  await page.locator('#workspaceNav [data-workspace="home"]').click();
 
   await page.evaluate(async()=>{
    const db=await new Promise((r,j)=>{const q=indexedDB.open('athat-docs-unified-v2-usr_mobile_fixture_a');q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)});
@@ -53,7 +57,7 @@ test('mobile workspace preserves routes, recent originals, account isolation and
   await page.reload({waitUntil:'load'});
   const recent=page.locator('#docsMobileRecentList button');await recent.waitFor({state:'visible'});
   assert.match(await recent.innerText(),/مسودة حديثة للحساب الأول/);
-  await recent.click();await page.locator('#docsWorkArticle').waitFor({state:'visible'});assert.equal(await page.locator('#docsWorkArticleTitle').textContent(),'مسودة حديثة للحساب الأول');assert.equal(await page.locator('#editor').isVisible(),false);await page.locator('#docsWorkArticle [data-edit]').click();await page.locator('#editor.visible').waitFor();assert.equal(await page.locator('#docTitle').inputValue(),'مسودة حديثة للحساب الأول');await page.locator('#closeEditor').click();await page.locator('#docsWorkArticle [data-close]').click();
+  await recent.click();await page.locator('#docsWorkArticle').waitFor({state:'visible'});assert.equal(await page.locator('#docsWorkArticleTitle').textContent(),'مسودة حديثة للحساب الأول');assert.equal(await page.locator('#editor').isVisible(),false);assert.equal(await page.locator('#docsWorkArticle [data-share]').isEnabled(),true);assert.equal(await page.locator('#docsWorkArticle [data-print]').isEnabled(),true);await page.locator('#docsWorkArticle [data-edit]').click();await page.locator('#editor.visible').waitFor();assert.equal(await page.locator('#docTitle').inputValue(),'مسودة حديثة للحساب الأول');await page.locator('#closeEditor').click();await page.locator('#docsWorkArticle [data-close]').click();
   await page.locator('#workspaceNav [data-workspace="home"]').click();
   await page.locator('#docsMobileBackup>summary').click();assert.equal(await page.locator('#docsStorageBackup').isVisible(),true);
   await page.locator('#workspaceNav [data-workspace="documents"]').click();await page.locator('#docsMobileViews>summary').click();await page.locator('#docsViewSelector [data-view="programs"]').click();assert.equal(await page.locator('#docsProgramBundle').isVisible(),true);
