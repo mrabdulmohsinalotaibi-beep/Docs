@@ -9,9 +9,9 @@ assert.ok(match,'Embedded Service Worker source exists');
 const sw=JSON.parse(match[1]);
 const page=JSON.parse(worker.match(/^const PAGE=("(?:\\.|[^"\\])*");/)[1]);
 test('offline shell installs only when all executable assets are cached',()=>{
- assert.match(sw,/const CACHE_NAME='athat-docs-shell-v43';/);
+ assert.match(sw,/const CACHE_NAME='athat-docs-shell-v44';/);
  assert.doesNotMatch(sw,/const CACHE_NAME='athat-docs-shell-v35';/);
- for(const asset of ['/brand.svg?v=21','/app-icon.svg?v=21','/pwa-icon-192.png?v=21','/pwa-icon-512.png?v=21','/icon.png?v=21']) assert.ok(sw.includes(asset), 'Offline brand asset missing: '+asset);
+ for(const asset of ['/brand.svg?v=21','/app-icon.svg?v=22','/pwa-icon-192.png?v=22','/pwa-icon-512.png?v=22','/icon.png?v=21']) assert.ok(sw.includes(asset), 'Offline brand asset missing: '+asset);
  assert.match(sw,/OFFLINE_CORE_MISSING/);
  assert.match(sw,/Promise\.all\(\['\/', '\/peer-sync\.js', '\/auto-sync\.js'\]/);
  assert.match(sw,/url\.pathname\.startsWith\('\/api\/'\)/);
@@ -69,6 +69,8 @@ test('offline manifest is served from the local cache without attempting a netwo
  assert.equal((await response).status,200);assert.equal(network,0);assert.equal((await (await response).json()).name,'Fixture');
 });
 
-test('gradient brand is served with an intact bilingual mark and transparent document footer',async()=>{const {default:app}=await import('data:text/javascript;base64,'+Buffer.from(worker).toString('base64'));for(const path of ['/brand.svg?v=21','/app-icon.svg?v=21']){const response=await app.fetch(new Request('https://docs.athat.app'+path),{});assert.equal(response.status,200);const svg=await response.text();assert.match(svg,/viewBox="0 0 1254 1254"/);assert.match(svg,/linearGradient/);assert.match(svg,/#197AB9/);assert.match(svg,/#DE941B/);assert.match(svg,/fill-rule="evenodd"/);if(path.startsWith('/brand'))assert.doesNotMatch(svg,/<rect/);else assert.match(svg,/<rect[^>]*fill="#FFFFFF"/)}});
+test('gradient brand is served with an intact bilingual mark and transparent document footer',async()=>{const {default:app}=await import('data:text/javascript;base64,'+Buffer.from(worker).toString('base64'));for(const path of ['/brand.svg?v=21','/app-icon.svg?v=22']){const response=await app.fetch(new Request('https://docs.athat.app'+path),{});assert.equal(response.status,200);const svg=await response.text();assert.match(svg,/viewBox="0 0 1254 1254"/);assert.match(svg,/linearGradient/);assert.match(svg,/#197AB9/);assert.match(svg,/#DE941B/);assert.match(svg,/fill-rule="evenodd"/);if(path.startsWith('/brand'))assert.doesNotMatch(svg,/<rect/);else assert.match(svg,/<rect[^>]*fill="#FFFFFF"/)}});
 
 test('explicit PWA update accepts the deployed manifest theme',()=>{assert.match(page,/manifest\.theme_color!==['"]#143E58['"]/);assert.doesNotMatch(page,/manifest\.theme_color!==['"]#484443['"]/);});
+
+ test('install and update keep the same app identity and expose a user-driven installation control',()=>{assert.ok(page.includes('docsInstallApp'));assert.ok(page.includes('beforeinstallprompt'));assert.ok(page.includes('docsInstallConfirm'));assert.ok(page.includes('href="/?update=1"'));assert.ok(page.includes('docs-complete-brand'));});
