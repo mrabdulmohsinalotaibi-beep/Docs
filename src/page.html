@@ -335,7 +335,7 @@ html,body{overflow:visible!important}
 
 /* ATHAT Docs | Royal parchment A4 print system v3 */
 .doc-a4 {
- --lux-ink:#484443;--lux-muted:#625E5D;--lux-accent:#625E5D;
+ --lux-ink:#484443;--lux-muted:#625E5D;--lux-accent:#A58C58;
  --lux-rule:#D5D1C8;--lux-paper:#fff;--lux-soft:#ECE9E0;
  color:var(--lux-ink)!important;
  font-family:Tajawal,Cairo,Tahoma,Arial,sans-serif!important;
@@ -375,9 +375,9 @@ html,body{overflow:visible!important}
  border:0!important;border-radius:0!important;
  border-bottom:1px solid var(--lux-accent)!important;
  border-right:0!important;border-left:0!important;
- color:var(--lux-ink)!important;background:var(--lux-soft)!important;
+ color:#fff!important;background:var(--lux-ink)!important;
  padding:3mm 5mm!important;margin:2mm 0 4mm!important;
- font-size:18px!important;font-weight:800!important;line-height:1.5!important;
+ font-size:19px!important;font-weight:800!important;line-height:1.5!important;
  text-align:center!important;overflow-wrap:anywhere!important;
  print-color-adjust:exact!important;-webkit-print-color-adjust:exact!important;
 }
@@ -390,7 +390,7 @@ html,body{overflow:visible!important}
  width:auto!important;min-height:0!important;min-width:0!important;
  margin:0!important;padding:0!important;border:1px solid var(--lux-rule)!important;
  border-radius:1.5mm!important;background:#fff!important;
- overflow:hidden!important;break-inside:avoid!important;
+ overflow:visible!important;break-inside:avoid!important;
 }
 .doc-a4 .doc-field-wide,.doc-a4.doc-report .doc-field-wide{
  grid-column:1/-1!important;break-inside:auto!important;
@@ -463,31 +463,24 @@ html,body{overflow:visible!important}
 .doc-a4 .doc-footer{display:flex!important;justify-content:center!important;align-items:center!important;gap:0!important;width:100%;border:0!important;margin-top:auto;padding:4mm 0 0!important;text-align:center}
 .doc-a4 .doc-footer img{display:block;margin:0 auto!important;width:auto!important;max-width:23mm!important;max-height:11mm!important;object-fit:contain}
 .doc-a4.doc-report .doc-header-date{color:#fff}
-@media print{
- /* Zero page margins suppress Chromium's automatic URL/date/time header and footer. */
- @page{size:A4 portrait;margin:0}
- html,body{margin:0!important;padding:0!important;background:#fff!important}
- .doc-a4{box-sizing:border-box!important;width:210mm!important;max-width:210mm!important;min-height:297mm!important;padding:12mm!important;display:flex!important;flex-direction:column!important;overflow:visible!important;box-shadow:none!important}
- .doc-a4 .doc-fields{display:block!important;flex:0 0 auto}
- .doc-a4 .doc-footer{flex-shrink:0;break-inside:avoid!important;page-break-inside:avoid!important}
-}
-
 /* ATHAT Docs: fixed paper letterhead footer and date alignment, not content-flow footer. */
 .doc-a4 .doc-header-spacer{display:flex;align-self:start;justify-content:flex-start;align-items:flex-start;min-height:0}
 .doc-a4 .doc-header-date{margin-top:0;text-align:left;line-height:1.65;white-space:nowrap;direction:rtl}
 @media screen{
  .doc-a4{position:relative!important;min-height:297mm!important;padding-bottom:29mm!important}
- .doc-a4 .doc-footer{position:absolute!important;bottom:10mm!important;left:12mm!important;right:12mm!important;width:auto!important;height:13mm!important;min-height:13mm!important;margin:0!important;padding:2mm 0 0!important;border-top:1px solid var(--docs-border,#D5D1C8)!important;background:#fff;display:flex!important;justify-content:center!important;align-items:center!important}
+ .doc-a4 .doc-footer{position:absolute!important;bottom:10mm!important;left:12mm!important;right:12mm!important;width:auto!important;height:13mm!important;min-height:13mm!important;margin:0!important;padding:2mm 0 0!important;border-top:1px solid var(--lux-accent,#A58C58)!important;background:#fff;display:flex!important;justify-content:center!important;align-items:center!important}
 }
 @media print{
  /* Printable content remains inside A4 while the fixed footer repeats on every paper sheet. */
  @page{size:A4 portrait;margin:12mm 12mm 21mm}
  .doc-a4{position:static!important;display:block!important;box-sizing:border-box!important;width:186mm!important;max-width:186mm!important;min-height:0!important;margin:0!important;padding:0!important;overflow:visible!important;box-shadow:none!important}
  .doc-a4 .doc-header{margin-top:0}
- .doc-a4 .doc-footer{position:fixed!important;bottom:-16mm!important;left:0!important;right:0!important;width:100%!important;height:12mm!important;min-height:12mm!important;max-height:12mm!important;margin:0!important;padding:2mm 0 0!important;border-top:1px solid var(--docs-border,#D5D1C8)!important;background:#fff!important;display:flex!important;justify-content:center!important;align-items:center!important;break-inside:avoid!important}
+ .doc-a4 .doc-footer{position:fixed!important;bottom:-16mm!important;left:0!important;right:0!important;width:100%!important;height:12mm!important;min-height:12mm!important;max-height:12mm!important;margin:0!important;padding:2mm 0 0!important;border-top:1px solid var(--lux-accent,#A58C58)!important;background:#fff!important;display:flex!important;justify-content:center!important;align-items:center!important;break-inside:avoid!important}
  /* One identical stationery footer for the whole print batch; do not stack copies. */
  .doc-a4 ~ .doc-a4 .doc-footer{display:none!important}
  .doc-a4 .doc-footer img{max-width:23mm!important;max-height:9mm!important}
+ .doc-a4 .doc-field strong{break-after:avoid;page-break-after:avoid}
+ .doc-a4 .doc-field-wide{overflow:visible!important}
 }
 </style><style id="athatOriginalA4TableCSS">.ga4-custom-data-table{width:100%;border-collapse:collapse;table-layout:fixed;direction:rtl;margin:6px 0 10px}.ga4-custom-data-table td{border:1px solid #999;padding:7px;overflow-wrap:anywhere;white-space:pre-wrap;font-size:11px;vertical-align:top}.ga4-custom-data-table tr{break-inside:avoid;page-break-inside:avoid}</style><style id="docsA4TableGridCSS">
 #editor .docs-a4-table-grid{display:grid;gap:5px;margin:7px 0}
@@ -3491,6 +3484,7 @@ async function docsBulkRasterRecord(model,writer,guard,warnings){
    for(const l of lines){if(l.bottom<=top||l.top>=end)continue;ctx.font=l.font;ctx.direction=l.direction==='ltr'?'ltr':'rtl';ctx.textAlign=ctx.direction==='ltr'?'left':'right';ctx.textBaseline='alphabetic';ctx.fillStyle=l.color;const metrics=ctx.measureText(l.text);const baseline=(l.top+l.bottom)/2+((metrics.fontBoundingBoxAscent??metrics.actualBoundingBoxAscent)-(metrics.fontBoundingBoxDescent??metrics.actualBoundingBoxDescent))/2-top+dy;ctx.fillText(l.text,ctx.direction==='ltr'?l.left:l.right,baseline)}
    for(const i of images){if(i.top+i.height<=top||i.top>=end)continue;const f=Math.min(i.width/i.img.naturalWidth,i.height/i.img.naturalHeight),w=i.img.naturalWidth*f,hh=i.img.naturalHeight*f;ctx.drawImage(i.img,i.left+(i.width-w)/2,i.top-top+dy+(i.height-hh)/2,w,hh)}
    ctx.restore();
+   ctx.strokeStyle='#A58C58';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(margin,pageH-78);ctx.lineTo(width-margin,pageH-78);ctx.stroke();
    if(logo?.naturalWidth){const w=Math.min(87,logo.naturalWidth*34/logo.naturalHeight),hh=w*logo.naturalHeight/logo.naturalWidth;ctx.drawImage(logo,(width-w)/2,pageH-72+(34-hh)/2,w,hh)}
    await writer.page(page);shot.width=shot.height=1;page.width=page.height=1;top=end;
   }
