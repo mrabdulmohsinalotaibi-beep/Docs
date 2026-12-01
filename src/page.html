@@ -2470,7 +2470,7 @@ function docsRenderMobileRecent(){
  const rows=originals.filter(row=>classifyDocsWorkStatus(row.status)!=='archived').sort((a,b)=>date(b)-date(a)).slice(0,5);
  if(!rows.length){const empty=document.createElement('p');empty.className='muted';empty.textContent='تظهر هنا أحدث الأعمال المتاحة لحسابك. ابدأ بإنشاء مستند أو افتح مستنداتك.';root.append(empty);return}
  const owner=activeUser;
- for(const row of rows){const button=document.createElement('button');button.type='button';button.className='docs-mobile-recent-row';const title=document.createElement('strong'),note=document.createElement('small');title.textContent=docsWorkTitle(row);note.textContent=row.status||'حالة غير مصنفة';button.append(title,note);button.onclick=()=>{if(owner!==activeUser)return;workspaceGoto('documents');openDocsView('works');docsWorkOpen(row)};root.append(button)}
+ for(const row of rows){const button=document.createElement('button');button.type='button';button.className='docs-mobile-recent-row';const title=document.createElement('strong'),note=document.createElement('small'),read=document.createElement('span');title.textContent=docsWorkTitle(row);note.textContent=[row.kind||row.localRecord?.kind,row.hijriDate||row.date_hijri||docsDisplayHijri(row.date_text||row.created||''),row.status||'حالة غير مصنفة'].filter(Boolean).join(' · ');read.className='docs-editorial-read';read.textContent='قراءة المستند ←';button.append(note,title,read);button.onclick=()=>{if(owner!==activeUser)return;workspaceGoto('documents');openDocsView('works');docsWorkOpen(row)};root.append(button)}
 }
 function docsRevealMobileTarget(node){for(let parent=node?.parentElement;parent;parent=parent.parentElement)if(parent.tagName==='DETAILS')parent.open=true}
 function docsWorkRenderDetails(){
@@ -5318,7 +5318,7 @@ for(const [label,description,target,view] of [
  const workCenter=document.createElement('section');workCenter.id='docsWorkCenter';workCenter.className='panel';
 workCenter.innerHTML='<h2>مركز الأعمال الموحد</h2><div data-work-metrics class="docs-premium-home-stats"></div><section id="docsWorkDetails" data-work-details class="docs-work-details" hidden aria-label="الأعمال حسب الحالة"></section><p data-work-note class="muted" role="status"></p><button type="button" class="btn">فتح المستندات والسجلات</button>';
 workCenter.querySelector('button').onclick=()=>{workspaceGoto('documents');openDocsView('works')};
- const categoryPanel=document.createElement('section');categoryPanel.id='docsArticleCategories';categoryPanel.className='panel';categoryPanel.innerHTML='<h2>أقسام أعمالي</h2><p class="muted">تصفّح أعمالك حسب تصنيفها.</p><div data-article-categories></div>';
+ const categoryPanel=document.createElement('section');categoryPanel.id='docsArticleCategories';categoryPanel.className='panel';categoryPanel.innerHTML='<div class="docs-editorial-section-head"><h2>أقسام الأعمال</h2><span>اختر تصنيفًا</span></div><div data-article-categories></div>';
 workspacePages.home.append(originalHero,categoryPanel,premiumMetrics,dailyBrief,workCenter,latestHeading,cards);
 /* DOCS_COMMAND_CENTER_START */
 const commandCenter=document.createElement('section');commandCenter.id='docsCommandCenter';commandCenter.className='panel';
@@ -6650,7 +6650,7 @@ const indicators=$('docsLiveIndicators'),healthAnchor=document.createComment('mo
 const mobileWork=mobileDisclosure('docsMobileWork','حالات الأعمال وملخص الحساب');
 const mobileTools=mobileDisclosure('docsMobileTools','كل أدواتك');
 const mobileBackup=mobileDisclosure('docsMobileBackup','حفظ أعمالك ونسخها');
-const mobileRecent=document.createElement('section');mobileRecent.id='docsMobileRecent';mobileRecent.className='panel docs-mobile-only';mobileRecent.innerHTML='<div class="row"><h2>آخر الأعمال</h2><button type="button" class="btn">عرض الكل</button></div><div id="docsMobileRecentList"></div>';
+const mobileRecent=document.createElement('section');mobileRecent.id='docsMobileRecent';mobileRecent.className='panel docs-mobile-only';mobileRecent.innerHTML='<div class="row"><h2>أحدث المقالات</h2><button type="button" class="btn">عرض الكل</button></div><div id="docsMobileRecentList"></div>';
 mobileRecent.querySelector('button').onclick=()=>{workspaceGoto('documents');openDocsView('works')};
 mobileHome.append(mobileRecent,mobileWork,mobileTools,mobileBackup);
 const mobileMore=mobileDisclosure('docsMobileViews','المزيد');selector.append(mobileMore);
@@ -6711,10 +6711,25 @@ let lastMobileWorkspaceMode=null;
 function applyMobileWorkspace(){
  const mode=mobileMedia.matches;if(lastMobileWorkspaceMode===mode)return;lastMobileWorkspaceMode=mode;
  for(const {node,destination,anchor} of moves){if(mobileMedia.matches)destination.append(node);else anchor.after(node)}
- if(mobileMedia.matches){mobileHome.prepend(originalHero);originalHero.after(orangeSearch,orangeHomeGrid,orangeCreate,followupCenter,mobileRecent,mobileWork,mobileTools,mobileBackup);orangeCreate.append($('newBtn'));heroTitle.textContent='مرحبًا بك في مستندات الذات'}else {orangeCreateAnchor.after($('newBtn'));heroTitle.textContent=heroTitleText;}
+ if(mobileMedia.matches){mobileHome.prepend(originalHero);originalHero.after(orangeSearch,orangeHomeGrid,orangeCreate,followupCenter,mobileRecent,mobileWork,mobileTools,mobileBackup);orangeCreate.append($('newBtn'));heroTitle.textContent='مكتبة أعمالي'}else {orangeCreateAnchor.after($('newBtn'));heroTitle.textContent=heroTitleText;}
  docsRenderMobileRecent();
 }
-mobileMedia.addEventListener('change',applyMobileWorkspace);window.addEventListener('resize',applyMobileWorkspace);applyMobileWorkspace();
+// The editorial homepage uses the same real account views at every viewport.
+const editorialHome=document.createElement('section');editorialHome.id='docsEditorialHome';editorialHome.setAttribute('aria-label','مكتبة أعمالي');
+editorialHome.innerHTML='<div class="docs-editorial-masthead"><span>مستندات الذات / المساحة الخاصة</span><h1>مكتبة أعمالي</h1><p>أعمالك المهنية، مرتبة في أقسام ومقالات خاصة بحسابك.</p><div class="docs-editorial-links"><button type="button" data-editorial="forms">＋ إنشاء من نموذج</button><button type="button" data-editorial="works">جميع الأعمال ←</button></div></div>';
+const editorialCreate=$('newBtn');editorialCreate.textContent='＋ إنشاء من نموذج';editorialCreate.dataset.editorial='forms';editorialCreate.onclick=()=>{if(docsCanReplaceEditor())openDocsView('templates')};editorialHome.querySelector('[data-editorial="forms"]').replaceWith(editorialCreate);
+editorialHome.querySelector('[data-editorial="works"]').onclick=()=>{activateDocsTab('all');openDocsView('works')};
+const editorialUtilities=document.createElement('details');editorialUtilities.id='docsEditorialUtilities';editorialUtilities.innerHTML='<summary>إدارة الحساب والأدوات</summary>';mobileHome.append(editorialUtilities);
+function applyEditorialHome(){
+ applyMobileWorkspace();
+ mobileHome.prepend(editorialHome);
+ editorialHome.append(orangeSearch,categoryPanel,mobileRecent);editorialHome.querySelector('.docs-editorial-links').prepend(editorialCreate);
+ editorialUtilities.append(originalHero,orangeHomeGrid,orangeCreate,followupCenter,mobileWork,mobileTools,mobileBackup);
+ if(!mobileMedia.matches)editorialUtilities.append(premiumMetrics,dailyBrief,workCenter,commandCenter,latestHeading,cards);
+ // Reuse the original create control in the tools area; the main action opens the template library.
+ originalHero.hidden=true;orangeHomeGrid.hidden=true;orangeCreate.hidden=true;
+}
+mobileMedia.addEventListener('change',applyEditorialHome);window.addEventListener('resize',applyEditorialHome);applyEditorialHome();
 document.addEventListener('athat-docs-logout',()=>{mobileRecent.querySelector('#docsMobileRecentList').replaceChildren();for(const detail of [mobileHealth,mobileWork,mobileTools,mobileBackup,mobileMore])detail.open=false;healthWarning.hidden=true});
 /* DOCS_MOBILE_WORKSPACE_END */
 
@@ -6744,7 +6759,7 @@ function docsIndicatorState(state,message){
 </script><script src="/peer-sync.js" defer></script><script src="/auto-sync.js" defer></script><script>
 (()=>{const url=new URL(location.href),explicit=url.searchParams.get('update')==='1';let registration=null,busy=false,last=0;
 function notice(message){if(!explicit)return;let el=document.getElementById('docsUpdateNotice');if(!el){el=document.createElement('div');el.id='docsUpdateNotice';el.setAttribute('role','status');el.style.cssText='position:fixed;bottom:calc(16px + env(safe-area-inset-bottom, 0px));inset-inline:12px;max-width:440px;margin:auto;z-index:99999;background:#252525;color:white;padding:12px 16px;border-radius:12px;font:14px system-ui;text-align:center';document.body.append(el);const close=document.createElement('button');close.type='button';close.textContent='إغلاق';close.style.cssText='margin-inline-start:10px;padding:5px;border-radius:6px';close.onclick=()=>el.remove();el.append(document.createElement('span'),close)}el.querySelector('span').textContent=message;}
-async function check(force=false){if(!registration||busy||(!force&&Date.now()-last<60000))return;if(!navigator.onLine){notice('لا يوجد اتصال بالإنترنت. ستتم إعادة المحاولة عند الاتصال.');return;}busy=true;last=Date.now();notice('جارٍ التحقق من تحديث التطبيق…');try{await registration.update();const pending=registration.installing||registration.waiting;if(pending&&pending.state!=='activated'){await new Promise((resolve,reject)=>{let timer=setTimeout(()=>{pending.removeEventListener('statechange',changed);reject(Error('timeout'))},45000);function changed(){if(pending.state==='activated'||pending.state==='redundant'){clearTimeout(timer);pending.removeEventListener('statechange',changed);pending.state==='activated'?resolve():reject(Error('install failed'))}}pending.addEventListener('statechange',changed);changed()})}const active=await navigator.serviceWorker.ready;if(!active.active)throw Error('inactive');const manifestResponse=await fetch('/manifest.webmanifest',{cache:'no-store'});if(!manifestResponse.ok)throw Error('manifest unavailable');const manifest=await manifestResponse.json();if(manifest.theme_color!=='#484443'||!manifest.icons?.some(icon=>icon.src==='/pwa-icon-maskable-512.png?v=20'))throw Error('manifest not updated');notice(/Android/i.test(navigator.userAgent)?'تم التحقق من أحدث واجهة وأيقونات الموقع. يتولى Chrome تحديث شاشة البدء وأيقونة التطبيق وألوان النظام عند تحديث حزمة التطبيق المثبتة.':'تم التحقق من أحدث واجهة وأيقونات الموقع. أغلق التطبيق وافتحه مجددًا إذا لزم.');}catch{notice('تعذر إكمال التحديث. حاول مجددًا مع اتصال مستقر.')}finally{busy=false}}
+async function check(force=false){if(!registration||busy||(!force&&Date.now()-last<60000))return;if(!navigator.onLine){notice('لا يوجد اتصال بالإنترنت. ستتم إعادة المحاولة عند الاتصال.');return;}busy=true;last=Date.now();notice('جارٍ التحقق من تحديث التطبيق…');try{await registration.update();const pending=registration.installing||registration.waiting;if(pending&&pending.state!=='activated'){await new Promise((resolve,reject)=>{let timer=setTimeout(()=>{pending.removeEventListener('statechange',changed);reject(Error('timeout'))},45000);function changed(){if(pending.state==='activated'||pending.state==='redundant'){clearTimeout(timer);pending.removeEventListener('statechange',changed);pending.state==='activated'?resolve():reject(Error('install failed'))}}pending.addEventListener('statechange',changed);changed()})}const active=await navigator.serviceWorker.ready;if(!active.active)throw Error('inactive');const manifestResponse=await fetch('/manifest.webmanifest',{cache:'no-store'});if(!manifestResponse.ok)throw Error('manifest unavailable');const manifest=await manifestResponse.json();if(manifest.theme_color!=='#281936'||!manifest.icons?.some(icon=>icon.src==='/pwa-icon-maskable-512.png?v=20'))throw Error('manifest not updated');notice(/Android/i.test(navigator.userAgent)?'تم التحقق من أحدث واجهة وأيقونات الموقع. يتولى Chrome تحديث شاشة البدء وأيقونة التطبيق وألوان النظام عند تحديث حزمة التطبيق المثبتة.':'تم التحقق من أحدث واجهة وأيقونات الموقع. أغلق التطبيق وافتحه مجددًا إذا لزم.');}catch{notice('تعذر إكمال التحديث. حاول مجددًا مع اتصال مستقر.')}finally{busy=false}}
 addEventListener('load',async()=>{if(!('serviceWorker' in navigator)){notice('هذا المتصفح لا يدعم تحديث التطبيق المثبت. افتح الموقع مباشرة لتحديث الواجهة.');return;}try{registration=await navigator.serviceWorker.register('/sw.js',{scope:'/',updateViaCache:'none'});await check(explicit)}catch{notice('تعذر تجهيز التحديث. تحقق من الاتصال بالإنترنت.')}document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')check()});addEventListener('online',()=>check(true));});
 })();
 </script><style id="docs-guidance-styles">
@@ -7044,4 +7059,38 @@ body[data-docs-theme="terracotta"] #worksPanel #docs.docs-blog-feed>article.doc{
 @media(max-width:600px){#docsWorkArticle{padding:12px!important;border:0!important}#docsWorkArticle .doc-a4 .doc-fields{grid-template-columns:minmax(0,1fr)!important}#docsWorkArticle .doc-a4 .doc-header{grid-template-columns:minmax(0,1fr) minmax(0,48px) minmax(0,1fr)!important;gap:5px!important;padding:8px 0!important}#docsWorkArticle .doc-a4 .doc-org span,#docsWorkArticle .doc-a4 .doc-org strong,#docsWorkArticle .doc-a4 .doc-header-date{font-size:10px!important}#docsWorkArticle .doc-a4 .doc-title{font-size:16px!important}}
 }
 @media print{#docsArticleShareDialog{display:none!important}}
+</style><style id="docs-editorial-home-v2">
+@media screen{
+#workspace-home #docsEditorialHome{display:grid!important;gap:24px;width:100%;max-width:100%;margin:0 auto;padding:0;min-width:0}
+#workspace-home #docsEditorialHome .docs-editorial-masthead{background:#281936;color:white;border-radius:20px;padding:clamp(22px,4vw,44px);border-bottom:4px solid #D4798D;position:relative;overflow:hidden}
+#docsEditorialHome .docs-editorial-masthead span{font-size:12px;color:#F3EBFA}
+#docsEditorialHome .docs-editorial-masthead h1{font-size:clamp(27px,5vw,44px);line-height:1.4;color:white!important;margin:8px 0}
+#docsEditorialHome .docs-editorial-masthead p{margin:0 0 18px;color:#F3EBFA!important;font-size:14px}
+#docsEditorialHome .docs-editorial-links{display:flex;gap:8px;flex-wrap:wrap}
+#docsEditorialHome .docs-editorial-links button{min-height:46px;border-radius:9px;padding:10px 16px;background:#fff;color:#4B2B70;border:1px solid #fff;font-weight:700}
+#docsEditorialHome .docs-editorial-links #newBtn{width:auto!important;min-height:46px!important;background:#fff!important;color:#4B2B70!important;border:1px solid #fff!important;box-shadow:none!important;margin:0!important} #docsEditorialHome .docs-editorial-links button+button{background:transparent;color:#fff;border-color:#B568BA}
+#workspace-home #docsEditorialHome #docsOrangeSearch{display:flex!important;margin:0!important;border:1px solid #E3D7EE!important;min-height:50px;border-radius:10px!important}
+#workspace-home #docsEditorialHome #docsArticleCategories,#workspace-home #docsEditorialHome #docsMobileRecent{display:block!important;background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important;position:static!important;order:0!important}
+#docsEditorialHome .docs-editorial-section-head,#docsEditorialHome #docsMobileRecent>.row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+#docsEditorialHome .docs-editorial-section-head h2,#docsEditorialHome #docsMobileRecent h2{font-size:22px!important;color:#302637!important;margin:0!important}
+#docsEditorialHome .docs-editorial-section-head span{font-size:12px;color:#65566E}
+#docsEditorialHome #docsArticleCategories [data-article-categories]{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px}
+#docsEditorialHome #docsArticleCategories [data-article-categories] button{min-height:88px!important;border:1px solid #E3D7EE!important;border-radius:12px!important;padding:16px!important;background:white!important;box-shadow:none!important}
+#docsEditorialHome #docsArticleCategories button strong{font-size:16px;color:#4B2B70}
+#docsEditorialHome #docsMobileRecentList{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#docsEditorialHome #docsMobileRecentList .docs-mobile-recent-row{display:flex!important;flex-direction:column;align-items:stretch;justify-content:space-between;gap:10px;padding:20px!important;min-height:150px;background:white!important;border:1px solid #E3D7EE!important;border-top:3px solid #B568BA!important;border-radius:12px!important;text-align:start}
+#docsEditorialHome #docsMobileRecentList .docs-mobile-recent-row strong{font-size:19px;line-height:1.65;color:#302637!important;overflow-wrap:anywhere}
+#docsEditorialHome #docsMobileRecentList .docs-mobile-recent-row small{font-size:12px;color:#65566E!important}
+#docsEditorialHome .docs-editorial-read{display:block;padding-top:9px;border-top:1px solid #F3EBFA;color:#74429B;font-size:13px;font-weight:700}
+#docsEditorialUtilities{margin:24px 0;border:1px solid #E3D7EE;border-radius:12px;padding:12px;background:#fff}
+#docsEditorialUtilities>summary{min-height:44px;cursor:pointer;font-weight:700;color:#4B2B70}
+#workspace-home #docsEditorialUtilities :is(.hero,#docsOrangeHomeGrid,#docsOrangeCreate)[hidden]{display:none!important}
+#workspace-home #docsEditorialHome #docsMobileRecentList>p{grid-column:1/-1}
+body[data-docs-theme] header.top .logo{background:#17101F!important;border-radius:12px!important}
+body[data-docs-theme] header.top .logo img{background:transparent!important;padding:0!important;object-fit:contain!important}
+body[data-docs-theme="terracotta"] header.top :is(button,a){color:#fff!important}
+body[data-docs-theme="terracotta"] header.top #docsThemeMenu button{color:#302637!important}
+@media(max-width:600px){#docsEditorialHome #docsMobileRecentList{grid-template-columns:1fr}#docsEditorialHome #docsArticleCategories [data-article-categories]{grid-template-columns:repeat(2,minmax(0,1fr))}}
+}
+@media print{#docsEditorialHome,#docsEditorialUtilities{display:none!important}}
 </style></body></html>
