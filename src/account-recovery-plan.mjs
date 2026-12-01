@@ -34,15 +34,15 @@ export function planAccountRecovery({accountId,local,guidance,a4}={}){
    throw Error('Snapshot account mismatch or invalid rows');
  }
  if(!local)throw Error('Local inventory required');
- const localByOrigin=new Map(),localIds=new Set(),conflicts=new Set();
+ const localByOrigin=new Map(),localIds=new Map(),conflicts=new Set();
  let invalidLocal=0,independentLocal=0;
  for(const row of local.rows){
   const localId=id(row?.id),origins=localIdentity(row);
   if(!localId||!origins){invalidLocal++;continue;}
-  if(localIds.has(localId)){invalidLocal++;for(const origin of origins)conflicts.add(origin);}
-  localIds.add(localId);
+  if(localIds.has(localId)){invalidLocal++;for(const origin of [...localIds.get(localId),...origins])conflicts.add(origin);}
+  localIds.set(localId,[...(localIds.get(localId)||[]),...origins]);
   if((own(row,'sourceA4')&&row.sourceA4!=null&&row.sourceA4!==''&&!id(row.sourceA4))||
-     (own(row,'accountOrigin')&&row.accountOrigin!=null&&origins.length===0)){invalidLocal++;continue;}
+     (own(row,'accountOrigin')&&row.accountOrigin!=null&&!(row.accountOrigin.kind==='guidance'&&TYPES.has(row.accountOrigin.type)&&id(row.accountOrigin.id)))){invalidLocal++;for(const origin of origins)conflicts.add(origin);continue;}
   if(origins.length!==1){if(!origins.length)independentLocal++;else{invalidLocal++;for(const origin of origins)conflicts.add(origin);}continue;}
   const origin=origins[0];
   if(!localByOrigin.has(origin))localByOrigin.set(origin,[]);
