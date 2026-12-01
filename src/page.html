@@ -1776,7 +1776,13 @@ function edit(d,t){
  }
  docsSetEditorField('docTitle',d?.title||(compact?'':t?.title||''),true);
  docsSetEditorField('docKind',activeTemplate.title,true);
- docsSetEditorField('docStatus',d?.status||'مسودة',true);
+ const statusSelect=$('docStatus');
+ for(const option of [...statusSelect.options])if(option.dataset.recoveryStatus==='1')option.remove();
+ const preservedStatus=docsGuidanceOrigin(d)?String(d.status??''):(d?.status||'مسودة');
+ if(docsGuidanceOrigin(d)&&![...statusSelect.options].some(option=>option.value===preservedStatus)){
+  const option=new Option(preservedStatus||'غير مصنفة',preservedStatus);option.dataset.recoveryStatus='1';statusSelect.add(option);
+ }
+ docsSetEditorField('docStatus',preservedStatus,true);
  docsSetEditorField('schoolName',a4Profile.school||d?.school||'',true);
  if($('previewDepartment')&&$('previewCounselor'))syncProfilePreview();
  docsSetEditorField('documentNumber',d?.number||'');
@@ -1877,7 +1883,7 @@ async function docsSaveUpdated(asCopy=false){
  const revision=docsEditorRevision,owner=activeUser,connection=db,session=docsEditorSession;
  const sameEditor=()=>owner===activeUser&&connection===db&&session===docsEditorSession;
  docsEditorSaveStatus('saving','جارٍ حفظ المستند على هذا الجهاز…');
- try{const title=str($('docTitle').value)||str(activeTemplate?.title)||'مسودة بدون عنوان';const previous=docs.find(d=>d.id===current);const validation=docsReviewCompleteness();if($('docStatus').value==='مكتمل'&&!validation.canComplete){$('docStatus').value='مسودة';say('السجل غير مكتمل؛ سيُحفظ كمسودة دون فقد البيانات.');}const fields=docsResolvedFields();const row={id:asCopy||!current?crypto.randomUUID():current,title,kind:activeTemplate.title,sourceTemplateLabel:previous?.sourceTemplateLabel||activeTemplate.sourceTemplateLabel||null,a4FieldDefinitions:previous?.a4FieldDefinitions||activeTemplate.officialDefinitions||null,sourceTemplateId:previous?.sourceTemplateId||activeTemplate.sourceTemplateId||null,group:activeTemplate.group,subgroup:activeTemplate.subgroup||'',department:a4Profile.department,counselor:a4Profile.counselor,schoolStage:a4Profile.stage,programWeek:Number(a4Weeks?.value||0)||null,programScope:programScope?.value||'regional',programName:($('programCustom')?.value||'').trim()||a4Programs?.value||'',programCustom:($('programCustom')?.value||'').trim(),signature:docsSignerValues()[0]?.signatureUrl||'',studentKey:$('docStudentSelect').value||null,studentName:(studentIndex.find(x=>x.key===$('docStudentSelect').value)?.name||($('docStudentSelect').value===previous?.studentKey?previous.studentName:'')||''),sampleFromAthat:previous?.sampleFromAthat||null,sourceA4:previous?.sourceA4||null,studentLinkReviewed:Boolean(previous?.sourceA4),sourceA4Kind:previous?.sourceA4Kind||null,derivedFrom:asCopy?(previous?.id||null):previous?.derivedFrom||null,fields,body:Object.entries(fields).map(([k,v])=>k+': '+v).join('\n\n'),status:$('docStatus').value,school:str($('schoolName').value),number:previous?.number||'',hijriDate:str($('hijriDate').value),signers:docsSignerValues(),photos:[...photos],created:asCopy?new Date().toISOString():previous?.created||new Date().toISOString(),updated:new Date().toISOString()};await task('readwrite',s=>s.put(row),connection);if(!sameEditor())return false;current=row.id;await refresh();if(!sameEditor())return false;
+ try{const title=str($('docTitle').value)||str(activeTemplate?.title)||'مسودة بدون عنوان';const previous=docs.find(d=>d.id===current);const validation=docsReviewCompleteness();if($('docStatus').value==='مكتمل'&&!validation.canComplete&&!(docsGuidanceOrigin(previous)&&previous.status==='مكتمل'&&!asCopy)){$('docStatus').value='مسودة';say('السجل غير مكتمل؛ سيُحفظ كمسودة دون فقد البيانات.');}const fields=docsResolvedFields();const row={id:asCopy||!current?crypto.randomUUID():current,title,kind:activeTemplate.title,sourceTemplateLabel:previous?.sourceTemplateLabel||activeTemplate.sourceTemplateLabel||null,a4FieldDefinitions:previous?.a4FieldDefinitions||activeTemplate.officialDefinitions||null,sourceTemplateId:previous?.sourceTemplateId||activeTemplate.sourceTemplateId||null,group:activeTemplate.group,subgroup:activeTemplate.subgroup||'',department:a4Profile.department,counselor:a4Profile.counselor,schoolStage:a4Profile.stage,programWeek:Number(a4Weeks?.value||0)||null,programScope:programScope?.value||'regional',programName:($('programCustom')?.value||'').trim()||a4Programs?.value||'',programCustom:($('programCustom')?.value||'').trim(),signature:docsSignerValues()[0]?.signatureUrl||'',studentKey:$('docStudentSelect').value||null,studentName:(studentIndex.find(x=>x.key===$('docStudentSelect').value)?.name||($('docStudentSelect').value===previous?.studentKey?previous.studentName:'')||''),sampleFromAthat:previous?.sampleFromAthat||null,sourceA4:previous?.sourceA4||null,accountOrigin:docsGuidanceOrigin(previous)?previous.accountOrigin:null,...(docsGuidanceOrigin(previous)?{studentKeys:[...new Set([...(Array.isArray(previous.studentKeys)?previous.studentKeys:[]).filter(key=>key!==previous.studentKey),$('docStudentSelect').value].filter(Boolean))]}:{}),studentLinkReviewed:Boolean(previous?.sourceA4),sourceA4Kind:previous?.sourceA4Kind||null,...(Array.isArray(previous?.recoveryFiles)?{recoveryFiles:structuredClone(previous.recoveryFiles)}:{}),derivedFrom:asCopy?(previous?.id||null):previous?.derivedFrom||null,fields,body:Object.entries(fields).map(([k,v])=>k+': '+v).join('\n\n'),status:$('docStatus').value,school:str($('schoolName').value),number:previous?.number||'',hijriDate:str($('hijriDate').value),signers:docsSignerValues(),photos:[...photos],created:asCopy?new Date().toISOString():previous?.created||new Date().toISOString(),updated:new Date().toISOString()};await task('readwrite',s=>s.put(row),connection);if(!sameEditor())return false;current=row.id;await refresh();if(!sameEditor())return false;
  const verified=await new Promise((resolve,reject)=>{const req=connection.transaction('documents','readonly').objectStore('documents').get(row.id);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});
  if(!sameEditor())return false;
  if(!verified)throw Error('لم يتم العثور على السجل بعد الكتابة');
@@ -2092,11 +2098,37 @@ function docsDisplayTitle(r){
  if(!title||title==='_')return r.kind||'سجل يحتاج تسمية';
  return title;
 }
+function docsGuidanceOrigin(doc){
+ const origin=doc?.accountOrigin;
+ if(doc?.sourceA4||origin?.kind!=='guidance'||!['attendance','interviews','counseling_cases','referrals','programs','committees','plan_tasks'].includes(origin.type)||typeof origin.id!=='string'||!origin.id.trim()||origin.id.length>180)return null;
+ return {type:origin.type,id:origin.id,key:'guidance:'+origin.type+':'+origin.id};
+}
+function docsGuidanceLocalKeys(rows){
+ return new Set(rows.filter(doc=>String(doc.body||'').trim()||Object.values(doc.fields||{}).some(v=>String(v??'').trim())||(doc.photos||[]).length).map(doc=>docsGuidanceOrigin(doc)?.key).filter(Boolean));
+}
+function docsGuidanceStudentProjection(studentKey,localOriginals,remoteRows){
+ const result=new Map(),localKeys=new Set();
+ for(const row of localOriginals){
+  const origin=docsGuidanceOrigin(row.localRecord||row);
+  if(!origin)continue;
+  const doc=row.localRecord||row;
+  localKeys.add(origin.key);
+  if(doc.studentKey===studentKey||(Array.isArray(doc.studentKeys)&&doc.studentKeys.includes(studentKey)))
+   result.set(origin.key,{kind:'local',id:doc.id,row:doc});
+ }
+ for(const row of remoteRows){
+  if(!row?.source_record_id||!row.source_table)continue;
+  const key='guidance:'+row.source_table+':'+row.source_record_id;
+  if(!localKeys.has(key)&&!result.has(key))result.set(key,{kind:'guidance',id:row.source_record_id,type:row.source_table,row});
+ }
+ return [...result.values()];
+}
 function docsCanonicalKey(document){
  const byId=new Map(docs.map(d=>[String(d.id),d]));
  let current=document;const visited=new Set();
  for(let steps=0;steps<32;steps++){
   if(current.sourceA4)return String(current.sourceA4);
+  const guidance=docsGuidanceOrigin(current);if(guidance)return guidance.key;
   const id=String(current.id||'');if(visited.has(id))break;visited.add(id);
   const parent=byId.get(String(current.derivedFrom||''));
   if(!parent)break;current=parent;
@@ -2137,6 +2169,14 @@ function docsAccountOriginals(){
     merged.workStatusOrigin=filledStatus?'linked-local-status':'linked-local-content';
     originals.set(key,merged);
    }
+   continue;
+  }
+  const origin=docsGuidanceOrigin(doc);
+  if(origin){
+   const old=originals.get(origin.key);
+   // Prefer the canonical native document over derived copies; retain all copies in storage.
+   if(!old||(!String(old.localRecord?.id||'').startsWith('docs-guidance-v1:')&&String(doc.id).startsWith('docs-guidance-v1:')))
+    originals.set(origin.key,{...doc,source_record_id:origin.id,source_table:origin.type,accountRecordKind:'guidance',accountSourceTable:origin.type,localRecord:doc});
    continue;
   }
   const id=docsCanonicalKey(doc),key='local:'+id;
@@ -2399,10 +2439,12 @@ function summarizeDocsOriginals(rows, {signedIn=false,indexReady=false}={}){
  const students=new Map();let unlinked=0;
  for(const row of rows){
   const status=classifyDocsWorkStatus(row.status);counts[status]++;
-  const key=row.student_key??row.studentKey;
-  if(typeof key!=='string'||!key.trim()){unlinked++;continue;}
-  if(!students.has(key))students.set(key,{studentKey:key,required:0,active:0,done:0,approved:0,overdue:0,archived:0,unknown:0});
-  students.get(key)[status]++;
+  const keys=new Set([row.student_key??row.studentKey,...(Array.isArray(row.studentKeys)?row.studentKeys:[])].filter(key=>typeof key==='string'&&key.trim()));
+  if(!keys.size){unlinked++;continue;}
+  for(const key of keys){
+   if(!students.has(key))students.set(key,{studentKey:key,required:0,active:0,done:0,approved:0,overdue:0,archived:0,unknown:0});
+   students.get(key)[status]++;
+  }
  }
  return {counts,coverage:indexReady?'indexed':'partial',students:[...students.values()],unlinked};
 }
@@ -2415,6 +2457,7 @@ function docsWorkTitle(row){
 function docsWorkOpen(row){
  const type=String(row.accountSourceTable||'');
  const sourceId=String(row.source_record_id||'');
+ if(row.localRecord&&docs.find(item=>item.id===row.localRecord.id)){docsReadArticle('local',row.localRecord.id);return;}
  if(type==='local'){
   const doc=docs.find(item=>String(item.id)===sourceId||docsCanonicalKey(item)===sourceId);
   if(doc){docsReadArticle('local',doc.id);return}
@@ -2467,7 +2510,7 @@ function docsRenderMobileRecent(){
  if(!activeUser)return;
  const date=row=>{const value=row.updated_at||row.updated||row.created_at||row.created;const n=Number(value);return Number.isFinite(n)&&n>0?n:(Date.parse(value)||0)};
  const originals=docsAccountOriginals(),localKeys=new Set(originals.filter(row=>row.accountSourceTable==='local').map(row=>String(row.source_record_id)));
- for(const doc of docs){const key=docsCanonicalKey(doc);if(!doc.sourceA4&&!localKeys.has(key)){originals.push({...doc,source_record_id:key,accountSourceTable:'local'});localKeys.add(key)}}
+ for(const doc of docs){const key=docsCanonicalKey(doc);if(!doc.sourceA4&&!docsGuidanceOrigin(doc)&&!localKeys.has(key)){originals.push({...doc,source_record_id:key,accountSourceTable:'local'});localKeys.add(key)}}
  const rows=originals.filter(row=>classifyDocsWorkStatus(row.status)!=='archived').sort((a,b)=>date(b)-date(a)).slice(0,5);
  if(!rows.length){const empty=document.createElement('p');empty.className='muted';empty.textContent='تظهر هنا أحدث الأعمال المتاحة لحسابك. ابدأ بإنشاء مستند أو افتح مستنداتك.';root.append(empty);return}
  const owner=activeUser;
@@ -2936,7 +2979,7 @@ function docsPortfolioHighlight(entry,isCurrent){
  article.append(title,meta,details,docsPortfolioButton('فتح السجل',()=>{if(isCurrent())docsWorkOpen(entry.row)}));
  return {article,async fill(){
   const row=entry.row;
-  if(row.accountSourceTable==='local'||(entry.details.goal&&entry.details.action&&entry.details.result))return;
+  if(row.localRecord||row.accountSourceTable==='local'||(entry.details.goal&&entry.details.action&&entry.details.result))return;
   try{
    const id=encodeURIComponent(row.source_record_id);
    const path=row.accountRecordKind==='a4'?'/api/students/a4-record?id='+id:'/api/guidance/record?type='+encodeURIComponent(row.accountSourceTable)+'&id='+id;
@@ -3125,6 +3168,7 @@ async function docsReadArticle(kind,id,type=''){
   if(!valid())return;if(!model)throw Error('لا تتوفر معاينة لهذا السجل.');
   heading.textContent=record.title||model.title||'مستند';meta.textContent=[record.kind,model.reference?.hijriDate,model.reference?.status].filter(Boolean).join(' · ');
   const paper=originalA4Dom(model);root.append(paper);
+  if(kind==='local')docsRecoveryFileList(record,root,valid);
   editBtn.disabled=false;editBtn.onclick=async()=>{if(!valid()||!docsCanReplaceEditor())return;docsArticleReturn={owner,connection,kind,id,type,back:docsArticleBack};d.close();try{if(kind==='guidance')openDocsView('templates');await editRecord()}catch(e){docsArticleReturn=null;say('تعذر فتح المحرر: '+e.message)}};
   printBtn.disabled=false;printBtn.onclick=()=>{if(valid())printOriginalA4Docs([],[model])};
   shareBtn.disabled=false;shareBtn.onclick=()=>{if(valid())docsShareArticlePDF(model,valid)};
@@ -3177,7 +3221,8 @@ function draw(){
   if(q&&![record.title,record.student_name,record.date_hijri,record.kind,guidanceLabel(record)].join(' ').toLocaleLowerCase('ar').includes(q))continue;
   guidanceUnique.set(sourceKey,record);
  }}
- const guidance=[...guidanceUnique.values()].filter(r=>!countSources.has(String(r.source_record_id||''))&&!docs.some(d=>String(d.sourceA4||'')===String(r.source_record_id||''))).sort((a,b)=>String(b.date_hijri||'').localeCompare(String(a.date_hijri||'')));
+ const convertedGuidance=docsGuidanceLocalKeys(docs);
+ const guidance=[...guidanceUnique.values()].filter(r=>!convertedGuidance.has('guidance:'+r.source_table+':'+r.source_record_id)).sort((a,b)=>String(b.date_hijri||'').localeCompare(String(a.date_hijri||'')));
  const el=$('docs');el.replaceChildren();
  $('nativeDocsNotice').textContent=tab==='all'?'أعمالك ومستنداتك الخاصة مرتبة حسب التاريخ. المستندات المحلية تتاح على الأجهزة الأخرى بالمزامنة أو الاستعادة.': tab==='portfolio'?'ملف الإنجاز يعرض جميع الأعمال السابقة والحالية. لإنشاء PDF من سجل A4 قديم، افتحه واحفظ نسخة تحرير محلية أولًا؛ تصدير PDF يجمع المستندات المحلية المحددة فقط.':'الأرشيف يعرض المستندات المؤرشفة على الجهاز والأصول المنقولة الموسومة مؤرشفًا.';
  $('nativeDocsCount').textContent=tab==='all'?(local.length+remote.length+guidance.length)+' سجل ومستند'+(guidanceLoadInFlight?' · جارٍ جلب سجلات الحساب':guidanceLoadError?' · تعذر جلب بعض السجلات: '+guidanceLoadError:''): 'الأعمال المحلية: '+local.length+(tab==='portfolio'?' · الأصول المنقولة: '+remote.length+' · السجلات المرتبطة: '+guidance.length:' · أصول مؤرشفة: '+remote.length);
@@ -3381,6 +3426,33 @@ function originalA4Dom(data,dom=document){
  siteLogo.alt='شعار الذات';footer.append(siteLogo);entry.append(footer);
  return entry;
 }
+function docsRecoveryFileList(record,root,valid){
+ const files=Array.isArray(record?.recoveryFiles)?record.recoveryFiles:[];
+ if(!files.length)return;
+ const section=document.createElement('section');section.className='panel';
+ const title=document.createElement('h3');title.textContent='المرفقات الأصلية';section.append(title);
+ for(const file of files){
+  if(file?.type!=='application/pdf'||typeof file.base64!=='string')continue;
+  const button=document.createElement('button');button.type='button';button.className='btn';button.textContent='تحميل '+String(file.name||'شاهد.pdf').slice(0,180);
+  button.onclick=async()=>{
+   if(!valid()||!confirm('قد يحتوي المرفق على بيانات خاصة. احفظه في مكان آمن. متابعة؟'))return;
+   button.disabled=true;
+   try{
+    if(file.base64.length>7000000)throw Error('حجم المرفق غير مدعوم');
+    const bytes=Uint8Array.from(atob(file.base64),c=>c.charCodeAt(0));
+    const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('');
+    if(!valid())return;
+    if(bytes.length!==file.size||digest!==file.digest||String.fromCharCode(...bytes.subarray(0,5))!=='%PDF-')throw Error('تعذر التحقق من سلامة المرفق');
+    const url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));
+    const a=document.createElement('a');a.href=url;a.download=String(file.name||'شاهد.pdf').replace(/[\/\\:\u0000-\u001f\u007f]/g,'_').replace(/\.pdf$/i,'')+'.pdf';
+    document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+   }catch(e){if(valid())say('تعذر تحميل المرفق: '+e.message)}
+   finally{if(valid())button.disabled=false;}
+  };
+  section.append(button);
+ }
+ const note=document.createElement('p');note.className='muted';note.textContent='ملفات PDF مستقلة عن صفحات الطباعة؛ يمكن تنزيلها مباشرة من هذا المستند.';section.append(note);root.append(section);
+}
 function originalA4LocalModel(d){
  const ownTemplate=catalog.find(t=>d.sourceTemplateId&&t.sourceTemplateId===d.sourceTemplateId)||catalog.find(t=>t.title===d.kind)||catalog.find(t=>t.canonicalTitle===d.kind)||activeTemplate;
  const fieldDefs=d.a4FieldDefinitions||ownTemplate?.officialDefinitions||[];
@@ -3390,6 +3462,7 @@ function originalA4LocalModel(d){
  const duplicateProgramFields=new Set(['معرّف البرنامج','معرّف الخطة المرتبطة','اسم البرنامج (من الخطة)','اسم البرنامج أو العمل المنفذ','تاريخ التنفيذ الهجري','حالة المستند']);
  const fields=Object.entries(docsNativeRecordFields(orderedFields).fields).filter(([label,value])=>!compact||(String(value).trim()&&!duplicateProgramFields.has(label))).map(([label,value],i)=>({id:'field'+i,label:compact&&label==='مؤشر الإنجاز المتحقق'?'النتيجة أو المتابعة':label,value,kind:fieldDefs.find(f=>f.label===label)?.kind==='table'?'table':(fieldDefs.find(f=>f.label===label)?.kind==='textarea'||String(value||'').includes('\n')?'paragraph':'text')}));
  const attachments=Array.isArray(d.photos)?d.photos.filter(originalA4RenderableImage).map((url,i)=>({id:'evidence-'+i,name:'الشاهد '+(i+1),url,type:'image'})):[];
+ if(Array.isArray(d.recoveryFiles)&&d.recoveryFiles.length)fields.push({id:'recovery-file-inventory',label:'المرفقات المستقلة',value:d.recoveryFiles.length+' ملف PDF محفوظ مع المستند (يُحمّل من صفحة المستند)',kind:'text'});
  const signers=Array.isArray(d.signers)?d.signers.slice(0,20).map(s=>({role:s.role||'',name:s.name||'',signatureUrl:s.signatureUrl||'',signatureText:s.signatureText||''})):[];
  if(!Array.isArray(d.signers)){
   if(d.counselor||a4Profile.counselor||d.signature)signers.push({role:'الموجّه الطلابي',name:d.counselor||a4Profile.counselor,signatureUrl:d.signature||''});
@@ -4379,7 +4452,7 @@ function renderStudentA4(studentKey){
  const root=$('student360MigratedA4');root.replaceChildren();const entries=new Map();
  const editedSources=new Set(docs.filter(doc=>doc.sourceA4&&(doc.studentKey||doc.studentLinkReviewed)).map(doc=>doc.sourceA4));
  for(const r of nativeA4Rows())if(r.student_key===studentKey&&!editedSources.has(r.source_record_id))entries.set(r.source_record_id,{source:true,row:r});
- for(const d of docs)if(d.studentKey===studentKey){const key=docsCanonicalKey(d);if(!entries.has(key)||entries.get(key).source)entries.set(key,{source:false,row:d})}
+ for(const d of docs)if(!docsGuidanceOrigin(d)&&d.studentKey===studentKey){const key=docsCanonicalKey(d);if(!entries.has(key)||entries.get(key).source)entries.set(key,{source:false,row:d})}
  const excluded=new Set(studentCareIndex[studentKey]?.a4_ids||[]);
  for(const id of [...entries.keys()])if(excluded.has(id))entries.delete(id);
  $('s360StudentA4Count').textContent='('+entries.size+')';
@@ -4774,7 +4847,7 @@ async function openStudent360(key){
  if(review.coverage!=='indexed')workText.textContent+=' — عرض جزئي';
  workSummary.style.gridColumn='1/-1';workSummary.append(workTitle,workText);basics.append(workSummary);
  const a4Ids=new Set(migratedA4Records.filter(row=>row.student_key===key).map(row=>row.source_record_id));
- const linkedRows=docsAccountOriginals().filter(row=>(row.student_key??row.studentKey)===key||row.accountRecordKind==='a4'&&a4Ids.has(row.source_record_id));
+ const linkedRows=docsAccountOriginals().filter(row=>(row.student_key??row.studentKey)===key||(Array.isArray(row.studentKeys)&&row.studentKeys.includes(key))||row.accountRecordKind==='a4'&&a4Ids.has(row.source_record_id));
  if(linkedRows.length){
   const open=document.createElement('button');open.type='button';open.className='btn';
   open.textContent='فتح الأعمال المرتبطة ('+linkedRows.length+')';
@@ -5141,14 +5214,27 @@ async function loadGuidanceStudentRecords(key){
  let block=document.getElementById('docsGuidanceStudentSection');
  if(!block){block=document.createElement('section');block.id='docsGuidanceStudentSection';block.className='panel';const title=document.createElement('h3');title.textContent='وقائع المواظبة والجلسات والحالات والإحالات';const body=document.createElement('div');body.id='docsGuidanceStudentList';block.append(title,body);detail.append(block)}
  const body=document.getElementById('docsGuidanceStudentList');body.textContent='جارٍ تحميل السجلات المرتبطة…';
+ function render(remoteRows,notice=''){
+  if(!isCurrent())return;
+  const entries=docsGuidanceStudentProjection(key,docsAccountOriginals(),remoteRows);
+  body.replaceChildren();
+  const summary=document.createElement('p');summary.className='muted';
+  summary.textContent='عدد الوقائع والسجلات المتاحة: '+entries.length+(notice?' · '+notice:'');
+  body.append(summary);
+  if(!entries.length){const empty=document.createElement('p');empty.textContent='لا توجد سجلات متاحة مرتبطة بهذا الطالب.';body.append(empty);return;}
+  for(const item of entries){
+   const r=item.row,b=document.createElement('button');b.type='button';b.className='docs-guidance-row';
+   const strong=document.createElement('strong');strong.textContent=r.title;
+   const small=document.createElement('small');small.textContent=[item.kind==='local'?r.kind:guidanceLabel(r),r.hijriDate||r.date_hijri,r.status].filter(Boolean).join(' · ');
+   b.append(strong,small);b.onclick=()=>{if(isCurrent())docsReadArticle(item.kind,item.id,item.type||'')};body.append(b);
+  }
+ }
+ render([],'جارٍ التحقق من فهرس الحساب');
  try{
   const d=await docsOfflineFetch('/api/guidance/records?student='+encodeURIComponent(key));
-  if(!isCurrent())return;
-  body.replaceChildren();
-  if(!d.records?.length){body.textContent=d.offline?'لا توجد وقائع في النسخة المحلية لهذا الطالب؛ حدّث السجلات عند الاتصال.':'لا توجد وقائع مرتبطة بمعرّف هذا الطالب في السجلات المنقولة.';return}
-  const summary=document.createElement('p');summary.className='muted';summary.textContent='عدد الوقائع والسجلات: '+d.records.length+' · يعرض الغياب كواقعة، وليس مستند A4 مستقل.'+(d.offline?' · نسخة الجهاز؛ قد تحتاج تحديثًا':'');body.append(summary);
-  for(const r of d.records){const b=document.createElement('button');b.type='button';b.className='docs-guidance-row';const strong=document.createElement('strong');strong.textContent=r.title;const small=document.createElement('small');small.textContent=[guidanceLabel(r),r.date_hijri?r.date_hijri+' هـ':'',r.status].filter(Boolean).join(' · ');b.append(strong,small);b.onclick=()=>docsReadArticle('guidance',r.source_record_id,r.source_table);body.append(b)}
- }catch(e){if(isCurrent())body.textContent='تعذر تحميل السجلات: '+e.message}
+  if(!Array.isArray(d.records))throw Error('Invalid index');
+  render(d.records,d.offline?'نسخة الجهاز؛ قد تحتاج تحديثًا':'');
+ }catch(e){render([],'تعذر جلب الفهرس؛ تظهر المستندات المحلية المتاحة فقط')}
 }
 
 drawTemplates();
@@ -5306,6 +5392,7 @@ async function refreshModernHome(){
   }
   for(const document of docs){
    if(document.sourceA4)unique.add('a4:'+String(document.sourceA4));
+   else if(docsGuidanceOrigin(document))unique.add(docsGuidanceOrigin(document).key);
    else if(document.source_table&&document.source_record_id)unique.add('guidance:'+document.source_table+':'+document.source_record_id);
    else unique.add('local:'+docsCanonicalKey(document));
   }
@@ -6077,6 +6164,18 @@ dsPrivacyCard.remove();
 if(legacyNote)dsPanel('Privacy').append(legacyNote);
 settingsHub.querySelector('.ds-grid')?.remove();
 dsAdvanced.remove();
+window.docsAccountRecovery.mountAccountRecoveryPreview({
+ root:dsPanel('Storage'),catalog,api:window.docsAccountRecovery,
+ getSession:()=>({accountId:activeUser,connection:db,ready:Boolean(activeUser&&db&&!docsSessionLeaving&&!docsSaveInFlight&&!docsEditorDirty)}),
+ encrypt:docsExportSecureBackup,decrypt:docsOpenSecureBackup,onCommitted:async()=>{await refresh();},
+ readLocal:async(session,guard)=>{
+  if(!guard())throw Error('Recovery session changed');
+  const owner=session.accountId;
+  const [documents,snapshots,deletions,messages,planFiles,mirrorResponses,mirrorFiles]=await Promise.all([all(),dsStoreItems('cloudSnapshots'),dsStoreItems('deletions'),docsBackupExtra('athat-docs-message-center-v1-'+owner,'messages'),docsBackupExtra('athat-docs-planfiles-v1-'+owner,'files'),docsMirrorGetAll('responses'),docsBackupExtra('athat-docs-account-mirror-v1-'+owner,'files')]);
+  if(!guard())throw Error('Recovery session changed');
+  return {app:'ATHAT-DOCS-LOCAL-FULL',version:3,accountId:owner,createdAt:new Date().toISOString(),documents,snapshots,deletions,messages,planFiles,mirrorResponses,mirrorFiles,localSettings:docsBackupSettings()};
+ }
+});
 function dsOpenTab(key){
  const ids={overview:'Overview',account:'Account',storage:'Storage',sync:'Sync',privacy:'Privacy'};
  if(!ids[key])key='overview';
