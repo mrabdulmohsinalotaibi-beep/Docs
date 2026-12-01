@@ -55,7 +55,7 @@ test('opening an original prepopulates documented source fields without inventin
 });
 
 test('five primary navigation pages including Forms exist and Settings is separate',()=>{
- assert.match(appScript,/\['home','الرئيسية'\],\['followup','المتابعة'\],\['forms','النماذج'\],\['students','الطلاب'\],\['more','المزيد'\]/);
+ assert.match(appScript,/\['home','الرئيسية'\],\['students','الطلاب'\],\['forms','النماذج'\],\['followup','المتابعة'\],\['more','المزيد'\]/);
  assert.match(page,/#workspaceNav\{grid-template-columns:repeat\(5,minmax\(0,1fr\)\)!important/);
  assert.match(appScript,/if\(id==='forms'\)\{if\(docsCanReplaceEditor\(\)\)openDocsView\('templates'\);return\}/);
  assert.match(appScript,/workspacePages\.messages/);
