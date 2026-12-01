@@ -98,7 +98,7 @@ test("WebRTC transfers documents with photos between two independent accounts' l
       try{await page.locator("#appMain").waitFor({state:"visible",timeout:10000});}
       catch(err){throw Error("App startup failed: errors="+errors.join(" | ")+" authStatus="+await page.locator("#authMsg").textContent().catch(()=>"?")+" peerStatus="+await page.locator("#peerStatus").textContent().catch(()=>"?")+" / "+err.message);}
       // Peer sync is now intentionally located in the Settings workspace.
-      await page.locator('#workspaceSettingsLink').click();
+      if(!await page.locator('#docsAccountMenu').evaluate(el=>el.open))await page.locator('#docsAccountMenu>summary').click();await page.locator('#workspaceSettingsLink').click();
       await page.locator('[data-ds-tab="sync"]').click();
       await page.locator('#dsPairOpen').click();
       try{await page.locator("#athatPeerSync").waitFor({state:"visible",timeout:10000});}
@@ -115,8 +115,8 @@ test("WebRTC transfers documents with photos between two independent accounts' l
     await seed(b,fakeDocument("b-1","مستند الجهاز الثاني"));
     // The app can complete its async login initialization after the first navigation.
     // Open Settings once all test data is seeded, so sync controls are actually on screen.
-    await a.locator('#workspaceSettingsLink').click();
-    await b.locator('#workspaceSettingsLink').click();
+    if(!await a.locator('#docsAccountMenu').evaluate(el=>el.open))await a.locator('#docsAccountMenu>summary').click();await a.locator('#workspaceSettingsLink').click();
+    if(!await b.locator('#docsAccountMenu').evaluate(el=>el.open))await b.locator('#docsAccountMenu>summary').click();await b.locator('#workspaceSettingsLink').click();
     await a.locator('#workspace-settings').waitFor({state:'visible'});
     await b.locator('#workspace-settings').waitFor({state:'visible'});
     await a.locator('#peerOffer').click();
