@@ -24,7 +24,7 @@ test('mobile workspace preserves routes, recent originals, account isolation and
   assert.equal(await page.locator('#docsOrangeHomeGrid').isVisible(),false);
   assert.equal(await page.locator('#docsEditorialHome #docsArticleCategories').isVisible(),true);
   assert.equal(await page.locator('#docsOrangeSearch').isVisible(),true);
-  for(const route of ['home','documents','forms','students','messages']){assert.equal(await page.locator('#workspaceNav button[data-workspace="'+route+'"] svg:visible').count(),1)}
+  for(const route of ['home','followup','forms','students','more']){assert.equal(await page.locator('#workspaceNav button[data-workspace="'+route+'"] svg:visible').count(),1)}
   await page.locator('#workspaceNav [data-workspace="home"]').click();
   assert.equal(await page.locator('#docsEditorialHome [data-editorial="forms"]').isVisible(),true);
   assert.equal(await page.locator('#workspaceNav').evaluate(el=>getComputedStyle(el).position),'fixed');
@@ -39,12 +39,17 @@ test('mobile workspace preserves routes, recent originals, account isolation and
     return {width:box.width,height:box.height,imgWidth:img.width,imgHeight:img.height,inside:img.left>=box.left-1&&img.right<=box.right+1&&img.top>=box.top-1&&img.bottom<=box.bottom+1,fit:css.objectFit,loaded:image.complete&&image.naturalWidth>0,square:image.naturalWidth===image.naturalHeight,overflow:document.documentElement.scrollWidth>innerWidth+1};
    });
    assert.ok(brand.width>=100,'logo is legible at '+width);
+   assert.ok(await page.locator('header.top .logo').evaluate(el=>Math.abs((el.getBoundingClientRect().left+el.getBoundingClientRect().right)/2-innerWidth/2)<=2),'logo centered at '+width);
+   assert.ok(await page.locator('#appMain').evaluate(el=>Math.abs((el.getBoundingClientRect().left+el.getBoundingClientRect().right)/2-innerWidth/2)<=2),'workspace centered at '+width);
    assert.ok(Math.abs(brand.width-brand.height)<=1,'logo container remains square at '+width);
    assert.ok(Math.abs(brand.imgWidth-brand.imgHeight)<=1,'image remains square at '+width);
    assert.ok(brand.inside&&brand.loaded&&brand.square&&!brand.overflow,'full logo must fit viewport at '+width);
    assert.equal(brand.fit,'contain');assert.equal(await page.locator('body').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 255, 255)');assert.equal(await page.locator('#workspace-home').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 255, 255)');assert.equal(await page.locator('#docsEditorialHome').isVisible(),true);assert.equal(await page.locator('#docsOrangeHomeGrid').isVisible(),false);
   }
   await page.setViewportSize({width:390,height:844});
+  await page.locator('#workspaceNav [data-workspace="followup"]').click();assert.equal(await page.locator('#workspace-followup #docsFollowupCenter').isVisible(),true);
+  await page.locator('#workspaceNav [data-workspace="more"]').click();assert.equal(await page.locator('#workspace-more .docs-centered-links').isVisible(),true);
+  await page.locator('#workspace-more .docs-centered-links button').first().click();assert.equal(await page.locator('#workspace-messages').isVisible(),true);
   await page.locator('#workspaceNav [data-workspace="forms"]').click();
   await page.locator('#workspace-forms').waitFor({state:'visible'});
   assert.equal(await page.locator('#docsUnifiedTemplate').isVisible(),true);
@@ -59,8 +64,8 @@ test('mobile workspace preserves routes, recent originals, account isolation and
   assert.match(await recent.innerText(),/مسودة حديثة للحساب الأول/);
   await recent.click();await page.locator('#docsWorkArticle').waitFor({state:'visible'});assert.equal(await page.locator('#docsWorkArticleTitle').textContent(),'مسودة حديثة للحساب الأول');assert.equal(await page.locator('#editor').isVisible(),false);assert.equal(await page.locator('#docsWorkArticle [data-share]').isEnabled(),true);assert.equal(await page.locator('#docsWorkArticle [data-print]').isEnabled(),true);await page.locator('#docsWorkArticle [data-edit]').click();await page.locator('#editor.visible').waitFor();assert.equal(await page.locator('#docTitle').inputValue(),'مسودة حديثة للحساب الأول');await page.locator('#closeEditor').click();await page.locator('#docsWorkArticle [data-close]').click();
   await page.locator('#workspaceNav [data-workspace="home"]').click();
-  await page.locator('#docsEditorialUtilities>summary').click();await page.locator('#docsMobileBackup>summary').click();assert.equal(await page.locator('#docsStorageBackup').isVisible(),true);
-  await page.locator('#workspaceNav [data-workspace="documents"]').click();await page.locator('#docsMobileViews>summary').click();await page.locator('#docsViewSelector [data-view="programs"]').click();assert.equal(await page.locator('#docsProgramBundle').isVisible(),true);
+  await page.locator('#workspaceNav [data-workspace="more"]').click();if(!await page.locator('#docsMobileBackup').evaluate(el=>el.open))await page.locator('#docsMobileBackup>summary').click();assert.equal(await page.locator('#docsStorageBackup').isVisible(),true);
+  await page.locator('#workspaceNav [data-workspace="home"]').click();await page.locator('[data-editorial="works"]').click();await page.locator('#docsMobileViews>summary').click();await page.locator('#docsViewSelector [data-view="programs"]').click();assert.equal(await page.locator('#docsProgramBundle').isVisible(),true);
   assert.equal(await page.locator('#workspace-forms').isVisible(),true);await page.locator('[data-forms="works"]').click();await page.locator('#docsMobileArchiveFilter').selectOption('archive');assert.equal(await page.locator('[data-tab="archive"]').getAttribute('class'),'active');
   await page.setViewportSize({width:1280,height:900});await page.locator('#docsViewSelector > [data-view="programs"]').waitFor({state:'visible',timeout:5000});await page.locator('[data-tab="archive"]').waitFor({state:'visible',timeout:5000});assert.equal(await page.locator('#docsViewSelector [data-view="programs"]').isVisible(),true);assert.equal(await page.locator('[data-tab="archive"]').isVisible(),true);
   await page.locator('#workspaceSettingsLink').click();await page.locator('#workspace-settings').waitFor({state:'visible'});

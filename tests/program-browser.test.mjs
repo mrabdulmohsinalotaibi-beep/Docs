@@ -53,8 +53,8 @@ test("regional plans and local import work in browser without network upload", {
   await page.selectOption("#profileDepartment","نجران");
   await page.locator("#saveSchoolProfile").click();
   await page.locator('#workspaceNav button[data-workspace="home"]').click();
-  await page.locator('#workspaceNav button[data-workspace="documents"]').click();
-  await page.locator('#docsViewSelector button[data-view="programs"]').click();
+  await page.locator('#workspaceNav button[data-workspace="forms"]').click();
+  await page.locator('[data-forms="programs"]').click();
   assert.equal(await page.locator("#programScope").inputValue(),"national");
   assert.match(await page.locator("#programSource").innerText(),/لا تتوفر خطة أسبوعية موثقة/);
   await page.selectOption("#programScope","local");
@@ -69,8 +69,7 @@ test("regional plans and local import work in browser without network upload", {
   assert.ok(paths.every(x=>!x.includes("upload")&&!x.includes("/plans/")));
   assert.equal(await page.locator('#workspace-reports, #workspace-grades, [data-workspace="reports"]').count(),0);
   // Original source fields are integrated into the one native Docs A4 template.
-  await page.locator('#workspaceNav button[data-workspace="documents"]').click();
-  await page.locator('#docsViewSelector button[data-view="templates"]').click();
+  await page.locator('#workspaceNav button[data-workspace="forms"]').click();
   await page.locator('#groups button').filter({hasText:'سجل لجنة التوجيه الطلابي'}).click();
   await page.locator('#templates button').filter({hasText:'لجنة التوجيه الطلابي'}).first().click();
   await page.locator('#editor').waitFor({state:'visible'});
