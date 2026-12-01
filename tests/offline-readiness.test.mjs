@@ -9,7 +9,7 @@ assert.ok(match,'Embedded Service Worker source exists');
 const sw=JSON.parse(match[1]);
 const page=JSON.parse(worker.match(/^const PAGE=("(?:\\.|[^"\\])*");/)[1]);
 test('offline shell installs only when all executable assets are cached',()=>{
- assert.match(sw,/const CACHE_NAME='athat-docs-shell-v39';/);
+ assert.match(sw,/const CACHE_NAME='athat-docs-shell-v40';/);
  assert.doesNotMatch(sw,/const CACHE_NAME='athat-docs-shell-v35';/);
  for(const asset of ['/brand.svg?v=20','/app-icon.svg?v=20','/pwa-icon-192.png?v=20','/pwa-icon-512.png?v=20','/icon.png?v=20']) assert.ok(sw.includes(asset), 'Offline brand asset missing: '+asset);
  assert.match(sw,/OFFLINE_CORE_MISSING/);
@@ -70,3 +70,5 @@ test('offline manifest is served from the local cache without attempting a netwo
 });
 
 test('gradient brand is served with an intact bilingual mark and transparent document footer',async()=>{const {default:app}=await import('data:text/javascript;base64,'+Buffer.from(worker).toString('base64'));for(const path of ['/brand.svg?v=20','/app-icon.svg?v=20']){const response=await app.fetch(new Request('https://docs.athat.app'+path),{});assert.equal(response.status,200);const svg=await response.text();assert.match(svg,/viewBox="0 0 1254 1254"/);assert.match(svg,/linearGradient/);assert.match(svg,/#9556EF/);assert.match(svg,/#F08865/);assert.match(svg,/fill-rule="evenodd"/);if(path.startsWith('/brand'))assert.doesNotMatch(svg,/<rect/);else assert.match(svg,/<rect[^>]*fill="#17101F"/)}});
+
+test('explicit PWA update accepts the deployed manifest theme',()=>{assert.match(page,/manifest\.theme_color!==['"]#281936['"]/);assert.doesNotMatch(page,/manifest\.theme_color!==['"]#484443['"]/);});

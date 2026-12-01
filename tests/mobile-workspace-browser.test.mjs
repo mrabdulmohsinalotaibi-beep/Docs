@@ -20,17 +20,17 @@ test('mobile workspace preserves routes, recent originals, account isolation and
   const page=await browser.newPage({viewport:{width:390,height:844}});const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
   await page.goto('http://127.0.0.1:'+server.address().port,{waitUntil:'load'});await page.locator('#appMain').waitFor({state:'visible'});
   await page.setViewportSize({width:960,height:1200});
-  await page.locator('#docsOrangeHomeGrid').waitFor({state:'visible'});
-  assert.equal(await page.locator('#docsOrangeHomeGrid button').count(),3);
+  await page.locator('#docsEditorialHome').waitFor({state:'visible'});
+  assert.equal(await page.locator('#docsOrangeHomeGrid').isVisible(),false);
+  assert.equal(await page.locator('#docsEditorialHome #docsArticleCategories').isVisible(),true);
   assert.equal(await page.locator('#docsOrangeSearch').isVisible(),true);
   for(const route of ['home','documents','forms','students','messages']){assert.equal(await page.locator('#workspaceNav button[data-workspace="'+route+'"] svg:visible').count(),1)}
   await page.locator('#workspaceNav [data-workspace="home"]').click();
-  assert.equal(await page.locator('#docsOrangeHomeGrid .docs-tile-arrow').count(),3);
+  assert.equal(await page.locator('#docsEditorialHome [data-editorial="forms"]').isVisible(),true);
   assert.equal(await page.locator('#workspaceNav').evaluate(el=>getComputedStyle(el).position),'fixed');
-  assert.equal(await page.locator('#docsOrangeCreate #newBtn').isVisible(),true);
-  assert.equal(await page.locator('#workspace-home .hero h1').evaluate(el=>getComputedStyle(el).color),'rgb(75, 43, 112)');
-  assert.equal(await page.locator('#docsOrangeCreate #newBtn').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(75, 43, 112)');
-  assert.equal(await page.locator('#docsOrangeCreate #newBtn').evaluate(el=>getComputedStyle(el).color),'rgb(255, 255, 255)');
+  assert.equal(await page.locator('#workspace-home .hero').isVisible(),false);
+  assert.equal(await page.locator('#docsEditorialHome h1').textContent(),'مكتبة أعمالي');
+  assert.equal(await page.locator('#docsEditorialHome h1').evaluate(el=>getComputedStyle(el).color),'rgb(255, 255, 255)');
   assert.match(await page.locator('header.top .logo img').getAttribute('src'),/brand\.svg\?v=20/);
   for(const width of [320,390,768,960,1280]){
    await page.setViewportSize({width,height:1000});
@@ -42,7 +42,7 @@ test('mobile workspace preserves routes, recent originals, account isolation and
    assert.ok(Math.abs(brand.width-brand.height)<=1,'logo container remains square at '+width);
    assert.ok(Math.abs(brand.imgWidth-brand.imgHeight)<=1,'image remains square at '+width);
    assert.ok(brand.inside&&brand.loaded&&brand.square&&!brand.overflow,'full logo must fit viewport at '+width);
-   assert.equal(brand.fit,'contain');
+   assert.equal(brand.fit,'contain');assert.equal(await page.locator('#docsEditorialHome').isVisible(),true);assert.equal(await page.locator('#docsOrangeHomeGrid').isVisible(),false);
   }
   await page.setViewportSize({width:390,height:844});
   await page.locator('#workspaceNav [data-workspace="forms"]').click();
@@ -59,7 +59,7 @@ test('mobile workspace preserves routes, recent originals, account isolation and
   assert.match(await recent.innerText(),/مسودة حديثة للحساب الأول/);
   await recent.click();await page.locator('#docsWorkArticle').waitFor({state:'visible'});assert.equal(await page.locator('#docsWorkArticleTitle').textContent(),'مسودة حديثة للحساب الأول');assert.equal(await page.locator('#editor').isVisible(),false);assert.equal(await page.locator('#docsWorkArticle [data-share]').isEnabled(),true);assert.equal(await page.locator('#docsWorkArticle [data-print]').isEnabled(),true);await page.locator('#docsWorkArticle [data-edit]').click();await page.locator('#editor.visible').waitFor();assert.equal(await page.locator('#docTitle').inputValue(),'مسودة حديثة للحساب الأول');await page.locator('#closeEditor').click();await page.locator('#docsWorkArticle [data-close]').click();
   await page.locator('#workspaceNav [data-workspace="home"]').click();
-  await page.locator('#docsMobileBackup>summary').click();assert.equal(await page.locator('#docsStorageBackup').isVisible(),true);
+  await page.locator('#docsEditorialUtilities>summary').click();await page.locator('#docsMobileBackup>summary').click();assert.equal(await page.locator('#docsStorageBackup').isVisible(),true);
   await page.locator('#workspaceNav [data-workspace="documents"]').click();await page.locator('#docsMobileViews>summary').click();await page.locator('#docsViewSelector [data-view="programs"]').click();assert.equal(await page.locator('#docsProgramBundle').isVisible(),true);
   assert.equal(await page.locator('#workspace-forms').isVisible(),true);await page.locator('[data-forms="works"]').click();await page.locator('#docsMobileArchiveFilter').selectOption('archive');assert.equal(await page.locator('[data-tab="archive"]').getAttribute('class'),'active');
   await page.setViewportSize({width:1280,height:900});await page.locator('#docsViewSelector > [data-view="programs"]').waitFor({state:'visible',timeout:5000});await page.locator('[data-tab="archive"]').waitFor({state:'visible',timeout:5000});assert.equal(await page.locator('#docsViewSelector [data-view="programs"]').isVisible(),true);assert.equal(await page.locator('[data-tab="archive"]').isVisible(),true);
