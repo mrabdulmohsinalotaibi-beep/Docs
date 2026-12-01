@@ -17,7 +17,7 @@ export async function commitRecoveryFromVerifiedFile({accountId,database,file,pa
  const {localBackup,remote}=packageData;
  validateLocal(localBackup.documents);validateLocal(localBackup.deletions);
  // Compute the candidates anew from authenticated backup; do not trust caller-supplied rows.
- const plan=await stageGuidanceRecovery({accountId,entries:remote.snapshots.docs_guidance_entries,links:remote.snapshots.docs_guidance_links,students:remote.snapshots.docs_students,evidence:remote.snapshots.docs_evidence_files,local:localBackup.documents,catalog});ensure(guard);
+ const plan=await stageGuidanceRecovery({accountId,entries:remote.snapshots.docs_guidance_entries,links:remote.snapshots.docs_guidance_links,students:remote.snapshots.docs_students,evidence:remote.snapshots.docs_evidence_files,verifiedEvidence:remote.evidence,a4:remote.snapshots.docs_a4_records,local:localBackup.documents,catalog});ensure(guard);
  if(plan.review.length)throw Error('Unresolved records: '+plan.review.length);
  // Never present this guidance-only path as complete account conversion if A4 data exists.
  if(remote.snapshots.docs_a4_records.rows.length)throw Error('A4 records require the A4 recovery adapter');

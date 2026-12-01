@@ -26,7 +26,7 @@ export function mountAccountRecoveryPreview({root,getSession,readLocal,catalog,e
   const planned=plan?['مرشحة للتحويل: '+plan.candidates.length,'موجودة محليًا: '+plan.existing.length,'تحتاج مراجعة: '+plan.review.length]:['تعذر تصنيف بعض السجلات؛ الحزمة محفوظة للمراجعة دون تحويل.'];
   return ['السجلات الإرشادية: '+snapshots.docs_guidance_entries.rows.length,'سجلات A4: '+snapshots.docs_a4_records.rows.length,'روابط الطلاب: '+snapshots.docs_guidance_links.rows.length,'المرفقات المحفوظة في الحزمة: '+payload.evidence.length,...planned,verified?'نجح التحقق من تشفير الحزمة ومحتواها.':'','هذا جرد مرحلي؛ لا يوجد تحويل أو حذف.'].filter(Boolean).join('\n');
  }
- const planFor=(accountId,remote,local)=>api.stageGuidanceRecovery({accountId,entries:remote.snapshots.docs_guidance_entries,links:remote.snapshots.docs_guidance_links,students:remote.snapshots.docs_students,evidence:remote.snapshots.docs_evidence_files,local,catalog});
+ const planFor=(accountId,remote,local)=>api.stageGuidanceRecovery({accountId,entries:remote.snapshots.docs_guidance_entries,links:remote.snapshots.docs_guidance_links,students:remote.snapshots.docs_students,evidence:remote.snapshots.docs_evidence_files,verifiedEvidence:remote.evidence,a4:remote.snapshots.docs_a4_records,local,catalog});
  create.onclick=async()=>{
   const job=start();if(!job)return;
   const {session,secret,guard,finish,token}=job;

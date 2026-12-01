@@ -21,10 +21,10 @@ test('cross-account and incomplete exports rejected',async()=>{
  const b=base();b.links.complete=false;await assert.rejects(stageGuidanceRecovery(b),/Complete/);
  const c=base();c.entries.rows[0].user_id='usr_other';await assert.rejects(stageGuidanceRecovery(c),/foreign/);
 });
-test('all explicit links retained in review; unknown students not guessed',async()=>{
+test('all explicit links retained without guessing a primary student',async()=>{
  const b=base();b.links=snapshot([{source_table:'attendance',source_record_id:'a1',student_key:'s1'},{source_table:'attendance',source_record_id:'a1',student_key:'s2'}]);
  b.students=snapshot([{student_key:'s1'},{student_key:'s2'}]);
- let p=await stageGuidanceRecovery(b);assert.equal(p.candidates.length,0);assert.deepEqual(p.review[0].studentKeys,['s1','s2']);
+ let p=await stageGuidanceRecovery(b);assert.equal(p.candidates.length,1);assert.deepEqual(p.candidates[0].studentKeys,['s1','s2']);assert.equal(p.candidates[0].studentKey,null);
  b.students=snapshot([{student_key:'s1'}]);p=await stageGuidanceRecovery(b);assert.equal(p.review[0].reason,'unknown-student');
 });
 test('one explicit link retained with no name matching',async()=>{
@@ -43,3 +43,12 @@ test('invalid date and missing template are not fabricated',async()=>{
  const b=base();b.entries=snapshot([{...row,date_hijri:''}]);let p=await stageGuidanceRecovery(b);assert.equal(p.review[0].reason,'date-review-required');
  const c=base();c.catalog=[];p=await stageGuidanceRecovery(c);assert.equal(p.review[0].reason,'template-missing');
 });
+
+ test('verified typed evidence is kept as a native photo; ambiguous A4 parent remains in review',async()=>{
+ const b=base(),id='fixture-evidence',data=Uint8Array.from([137,80,78,71,13,10,26,10,0]);
+ const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),x=>x.toString(16).padStart(2,'0')).join('');
+ b.a4=snapshot();b.evidence=snapshot([{evidence_source_id:id,parent_record_id:'a1',parent_source_table:'attendance',status:'linked',content_type:'image/png'}]);
+ b.verifiedEvidence=[{id,metadata:b.evidence.rows[0],blob:new Blob([data]),size:data.length,digest}];
+ let p=await stageGuidanceRecovery(b);assert.equal(p.candidates[0].photos[0],'data:image/png;base64,'+btoa(String.fromCharCode(...data)));
+ b.a4=snapshot([{source_record_id:'a1'}]);p=await stageGuidanceRecovery(b);assert.equal(p.review[0].reason,'evidence-needs-lossless-adapter');
+ });

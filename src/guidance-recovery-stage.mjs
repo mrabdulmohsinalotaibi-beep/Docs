@@ -42,12 +42,17 @@ function parseFields(raw){
 /** Accept raw rows from the existing owner-filtered device-export endpoint.
  * complete is a caller attestation only: paging consistency must be independently established.
  * The caller must use a stable export, verify attachments and backup before any eventual write.
- * Multi-student records retain every explicit key, but are blocked until the editor supports them.
+ * Multi-student records retain every explicit key; a primary student is never inferred from an ambiguous group.
  */
-export async function stageGuidanceRecovery({accountId,entries,links,students,evidence,local,catalog}={}){
+export async function stageGuidanceRecovery({accountId,entries,links,students,evidence,local,catalog,verifiedEvidence=[],a4}={}){
  if(!validId(accountId)||!Array.isArray(catalog)||!Array.isArray(local))throw Error('Invalid staging context');
  const records=requireScoped(entries,accountId),relations=requireScoped(links,accountId);
  const knownStudents=requireScoped(students,accountId),files=requireScoped(evidence,accountId);
+ const a4Rows=a4?requireScoped(a4,accountId):null;
+ const a4Ids=new Set((a4Rows||[]).map(row=>row.source_record_id));
+ const evidenceBytes=new Map();
+ for(const item of verifiedEvidence){if(!item?.id||evidenceBytes.has(item.id))throw Error('Ambiguous verified evidence');evidenceBytes.set(item.id,item);}
+ const recordCounts=new Map();
  const studentKeys=new Set(knownStudents.map(x=>x.student_key).filter(validId));
  const key=(type,id)=>JSON.stringify([type,id]);
  const byOrigin=new Map(),byLink=new Map(),byEvidence=new Map(),existingIds=new Set(),existingOrigins=new Set();
@@ -61,6 +66,7 @@ export async function stageGuidanceRecovery({accountId,entries,links,students,ev
   if(!own(TEMPLATE,row.source_table)||!validId(row.source_record_id))throw Error('Invalid guidance identity');
   const k=key(row.source_table,row.source_record_id);
   byOrigin.set(k,(byOrigin.get(k)||0)+1);
+  recordCounts.set(row.source_record_id,(recordCounts.get(row.source_record_id)||0)+1);
  }
  for(const link of relations){
   const k=key(link.source_table,link.source_record_id);
@@ -70,7 +76,8 @@ export async function stageGuidanceRecovery({accountId,entries,links,students,ev
  }
  for(const file of files){
   if(!validId(file.parent_record_id))continue;
-  byEvidence.set(file.parent_record_id,(byEvidence.get(file.parent_record_id)||0)+1);
+  if(!byEvidence.has(file.parent_record_id))byEvidence.set(file.parent_record_id,[]);
+  byEvidence.get(file.parent_record_id).push(file);
  }
  const candidates=[],review=[],existing=[];
  for(const row of records){
@@ -82,9 +89,31 @@ export async function stageGuidanceRecovery({accountId,entries,links,students,ev
   const linked=new Set(byLink.get(k)||[]);
   if(row.student_key){if(!validId(row.student_key)){review.push({...identity,reason:'invalid-student-key'});continue;}linked.add(row.student_key);}
   if([...linked].some(x=>!studentKeys.has(x))){review.push({...identity,reason:'unknown-student'});continue;}
-  if(linked.size>1){review.push({...identity,reason:'multiple-student-links',studentKeys:[...linked]});continue;}
+
   // Evidence parent identifiers are not typed. Never assume ownership or silently omit files.
-  if(byEvidence.has(recordId)){review.push({...identity,reason:'evidence-needs-lossless-adapter'});continue;}
+  const photos=[];
+  const related=byEvidence.get(recordId)||[];
+  if(related.length){
+   // The evidence table is used for A4 too. Require explicit typed association; a matching untyped ID is not enough.
+   if(!a4Rows||a4Ids.has(recordId)||recordCounts.get(recordId)!==1||related.length>10){review.push({...identity,reason:'evidence-needs-lossless-adapter'});continue;}
+   let invalid=false;
+   for(const file of related){
+    const item=evidenceBytes.get(file.evidence_source_id);
+    if(file.parent_source_table!==type||file.status!=='linked'||!item||item.metadata?.user_id!==accountId||item.metadata?.parent_record_id!==recordId||item.metadata?.parent_source_table!==type||item.metadata?.evidence_source_id!==file.evidence_source_id||!['image/png','image/jpeg','image/webp'].includes(file.content_type)){invalid=true;break;}
+    let bytes;
+    try{bytes=item.blob instanceof Blob?new Uint8Array(await item.blob.arrayBuffer()):Uint8Array.from(atob(item.bytes),c=>c.charCodeAt(0));}catch{invalid=true;break;}
+    if(!bytes.length||bytes.length>5*1024*1024||bytes.length!==item.size){invalid=true;break;}
+    const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('');
+    if(digest!==item.digest){invalid=true;break;}
+    const png=bytes[0]===137&&bytes[1]===80&&bytes[2]===78&&bytes[3]===71&&bytes[4]===13&&bytes[5]===10&&bytes[6]===26&&bytes[7]===10;
+    const jpeg=bytes[0]===255&&bytes[1]===216&&bytes[2]===255;
+    const webp=String.fromCharCode(...bytes.subarray(0,4))==='RIFF'&&String.fromCharCode(...bytes.subarray(8,12))==='WEBP';
+    if(!({'image/png':png,'image/jpeg':jpeg,'image/webp':webp}[file.content_type])){invalid=true;break;}
+    let binary='';for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
+    photos.push('data:'+file.content_type+';base64,'+btoa(binary));
+   }
+   if(invalid){review.push({...identity,reason:'evidence-needs-lossless-adapter'});continue;}
+  }
   const template=catalog.find(t=>t.title===TEMPLATE[type]);
   if(!template){review.push({...identity,reason:'template-missing'});continue;}
   let fields;
@@ -100,9 +129,9 @@ export async function stageGuidanceRecovery({accountId,entries,links,students,ev
   candidates.push({
    id:docId,title:row.title,kind:template.title,group:template.group,subgroup:template.subgroup||'',
    fields,body:Object.entries(fields).map(([k,v])=>k+': '+v).join('\n\n'),
-   hijriDate:row.date_hijri,status:row.status,studentKey:[...linked][0]||null,
+   hijriDate:row.date_hijri,status:row.status,studentKey:row.student_key||(linked.size===1?[...linked][0]:null),
    studentName:typeof row.student_name==='string'?row.student_name:'',
-   studentKeys:[...linked],photos:[],accountOrigin:{kind:'guidance',type,id:recordId},
+   studentKeys:[...linked],photos,accountOrigin:{kind:'guidance',type,id:recordId},
    // Raw field data remains separate from editable fields. Never send this to external services.
    recoveryOriginal:{fieldsJson:row.fields_json,updatedAt:row.updated_at??null,
     originalStatus:row.status,originalDate:row.date_hijri}
