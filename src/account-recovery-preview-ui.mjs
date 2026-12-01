@@ -23,7 +23,8 @@ export function mountAccountRecoveryPreview({root,getSession,readLocal,catalog,e
  }
  function report(payload,plan,verified){
   const snapshots=payload.snapshots;
-  return ['السجلات الإرشادية: '+snapshots.docs_guidance_entries.rows.length,'سجلات A4: '+snapshots.docs_a4_records.rows.length,'روابط الطلاب: '+snapshots.docs_guidance_links.rows.length,'المرفقات المحفوظة في الحزمة: '+payload.evidence.length,'مرشحة للتحويل: '+plan.candidates.length,'موجودة محليًا: '+plan.existing.length,'تحتاج مراجعة: '+plan.review.length,verified?'نجح التحقق من تشفير الحزمة ومحتواها.':'','هذا جرد مرحلي؛ لا يوجد تحويل أو حذف.'].filter(Boolean).join('\n');
+  const planned=plan?['مرشحة للتحويل: '+plan.candidates.length,'موجودة محليًا: '+plan.existing.length,'تحتاج مراجعة: '+plan.review.length]:['تعذر تصنيف بعض السجلات؛ الحزمة محفوظة للمراجعة دون تحويل.'];
+  return ['السجلات الإرشادية: '+snapshots.docs_guidance_entries.rows.length,'سجلات A4: '+snapshots.docs_a4_records.rows.length,'روابط الطلاب: '+snapshots.docs_guidance_links.rows.length,'المرفقات المحفوظة في الحزمة: '+payload.evidence.length,...planned,verified?'نجح التحقق من تشفير الحزمة ومحتواها.':'','هذا جرد مرحلي؛ لا يوجد تحويل أو حذف.'].filter(Boolean).join('\n');
  }
  const planFor=(accountId,remote,local)=>api.stageGuidanceRecovery({accountId,entries:remote.snapshots.docs_guidance_entries,links:remote.snapshots.docs_guidance_links,students:remote.snapshots.docs_students,evidence:remote.snapshots.docs_evidence_files,local,catalog});
  create.onclick=async()=>{
@@ -35,7 +36,7 @@ export function mountAccountRecoveryPreview({root,getSession,readLocal,catalog,e
    const remote=await api.collectRecoveryExport({accountId:session.accountId,guard,...api.browserRecoveryReaders()});
    if(!guard())throw Error('session');
    const localBackup=await readLocal(session,guard);if(!guard())throw Error('session');
-   const plan=await planFor(session.accountId,remote,localBackup.documents);
+   const plan=await planFor(session.accountId,remote,localBackup.documents).catch(()=>null);
    notice.textContent='جارٍ تشفير الحزمة والتحقق من فك تشفيرها…';
    const sealed=await api.sealRecoveryStaging({accountId:session.accountId,localBackup,remote,password:secret,guard,encrypt,decrypt});
    if(!guard())throw Error('session');
@@ -61,7 +62,7 @@ export function mountAccountRecoveryPreview({root,getSession,readLocal,catalog,e
    notice.textContent='جارٍ فحص الملف المحفوظ…';
    const envelope=JSON.parse(await selected.text());
    const payload=await api.openRecoveryStaging({accountId:session.accountId,envelope,password:secret,guard,decrypt});
-   const plan=await planFor(session.accountId,payload.remote,payload.localBackup.documents);
+   const plan=await planFor(session.accountId,payload.remote,payload.localBackup.documents).catch(()=>null);
    if(!guard())throw Error('session');
    notice.textContent=report(payload.remote,plan,true)+'\nتم فتح الملف المختار بنجاح؛ لم تُختبر استعادة قاعدة البيانات بعد.';
   }catch{if(epoch===token)notice.textContent='تعذر فحص الحزمة: كلمة المرور أو الحساب أو سلامة الملف غير مطابقة.';}
