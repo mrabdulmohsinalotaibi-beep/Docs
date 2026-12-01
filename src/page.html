@@ -3045,10 +3045,14 @@ function docsCategoryOpen(kind,label){
  workspaceGoto('category');draw();window.scrollTo(0,0);
 }
 function docsArticleCategories(select){
- const root=$('docsArticleCategories')?.querySelector('[data-article-categories]');if(!root||!activeUser)return;
- root.replaceChildren();
- for(const option of select.options){if(!option.value)continue;const b=document.createElement('button');b.type='button';b.textContent=option.textContent;b.onclick=()=>docsCategoryOpen(option.value,option.textContent);root.append(b)}
- if(!root.children.length)root.textContent='تظهر التصنيفات عند حفظ أعمالك أو تحميل سجلات الحساب.';
+ if(!activeUser)return;
+ const counts=new Map();
+ for(const row of docsAccountOriginals()){const kind=row.accountRecordKind==='guidance'?guidanceLabel(row):row.kind||row.localRecord?.kind;if(kind)counts.set(kind,(counts.get(kind)||0)+1)}
+ for(const root of [$('docsArticleCategories')?.querySelector('[data-article-categories]'),$('docsBlogCategories')?.querySelector('[data-article-categories]')].filter(Boolean)){
+  root.replaceChildren();
+  for(const option of select.options){if(!option.value)continue;const b=document.createElement('button');b.type='button';const title=document.createElement('strong'),sub=document.createElement('small');title.textContent=option.textContent;sub.textContent=counts.has(option.value)?counts.get(option.value)+' سجل':'تصفح القسم';b.append(title,sub);b.onclick=()=>docsCategoryOpen(option.value,option.textContent);root.append(b)}
+  if(!root.children.length)root.textContent='تظهر التصنيفات عند حفظ أعمالك أو تحميل سجلات الحساب.';
+ }
 }
 let docsArticleBack='documents';
 function docsArticleDialog(){
@@ -3096,7 +3100,7 @@ function docsReturnArticle(){
  const next=docsArticleReturn;docsArticleReturn=null;openDocsView('works');if(next?.back==='category'&&docsCategoryKind)workspaceGoto('category');
  if(next&&next.owner===activeUser&&next.connection===db){const local=next.kind==='a4'?docs.find(row=>row.sourceA4===next.id):null;docsReadArticle(local?'local':next.kind,local?local.id:next.id,next.type)}
 }
-document.addEventListener('athat-docs-logout',()=>{docsArticleEpoch++;docsArticleReturn=null;docsCategoryKind='';docsCategoryLabel='';const d=$('docsWorkArticle');if(d?.open)d.close();d?.remove();workspacePages.article?.remove();delete workspacePages.article;$('docsGuidanceModal')?.remove();$('docsArticleCategories')?.querySelector('[data-article-categories]')?.replaceChildren()});
+document.addEventListener('athat-docs-logout',()=>{docsArticleEpoch++;docsArticleReturn=null;docsCategoryKind='';docsCategoryLabel='';const d=$('docsWorkArticle');if(d?.open)d.close();d?.remove();workspacePages.article?.remove();delete workspacePages.article;$('docsGuidanceModal')?.remove();$('docsArticleCategories')?.querySelector('[data-article-categories]')?.replaceChildren();$('docsBlogCategories')?.querySelector('[data-article-categories]')?.replaceChildren()});
 /* DOCS_PRIVATE_ARTICLES_END */
 
 function draw(){
@@ -3132,8 +3136,8 @@ function draw(){
  }}
  const guidance=[...guidanceUnique.values()].filter(r=>!countSources.has(String(r.source_record_id||''))&&!docs.some(d=>String(d.sourceA4||'')===String(r.source_record_id||''))).sort((a,b)=>String(b.date_hijri||'').localeCompare(String(a.date_hijri||'')));
  const el=$('docs');el.replaceChildren();
- $('nativeDocsNotice').textContent=tab==='all'?'جميع أعمال هذا الحساب في عرض واحد: مستندات الجهاز، أصول A4، والسجلات المهيكلة المرتبطة بالحساب. وقائع الغياب تظهر كسجلات متابعة لا كمستندات A4 جديدة. المستندات المحلية لا تنتقل إلى جهاز آخر إلا بالمزامنة أو الاستعادة.': tab==='portfolio'?'ملف الإنجاز يعرض جميع الأعمال السابقة والحالية. لإنشاء PDF من سجل A4 قديم، افتحه واحفظ نسخة تحرير محلية أولًا؛ تصدير PDF يجمع المستندات المحلية المحددة فقط.':'الأرشيف يعرض المستندات المؤرشفة على الجهاز والأصول المنقولة الموسومة مؤرشفًا.';
- $('nativeDocsCount').textContent=tab==='all'?'مستندات الجهاز: '+local.length+' · أصول A4: '+remote.length+' · السجلات المهيكلة: '+guidance.length+' · الإجمالي المعروض: '+(local.length+remote.length+guidance.length)+(guidanceLoadInFlight?' · جارٍ جلب سجلات الحساب':guidanceLoadError?' · تعذر جلب بعض السجلات: '+guidanceLoadError:''): 'الأعمال المحلية: '+local.length+(tab==='portfolio'?' · الأصول المنقولة: '+remote.length+' · السجلات المرتبطة: '+guidance.length:' · أصول مؤرشفة: '+remote.length);
+ $('nativeDocsNotice').textContent=tab==='all'?'أعمالك ومستنداتك الخاصة مرتبة حسب التاريخ. المستندات المحلية تتاح على الأجهزة الأخرى بالمزامنة أو الاستعادة.': tab==='portfolio'?'ملف الإنجاز يعرض جميع الأعمال السابقة والحالية. لإنشاء PDF من سجل A4 قديم، افتحه واحفظ نسخة تحرير محلية أولًا؛ تصدير PDF يجمع المستندات المحلية المحددة فقط.':'الأرشيف يعرض المستندات المؤرشفة على الجهاز والأصول المنقولة الموسومة مؤرشفًا.';
+ $('nativeDocsCount').textContent=tab==='all'?(local.length+remote.length+guidance.length)+' سجل ومستند'+(guidanceLoadInFlight?' · جارٍ جلب سجلات الحساب':guidanceLoadError?' · تعذر جلب بعض السجلات: '+guidanceLoadError:''): 'الأعمال المحلية: '+local.length+(tab==='portfolio'?' · الأصول المنقولة: '+remote.length+' · السجلات المرتبطة: '+guidance.length:' · أصول مؤرشفة: '+remote.length);
  if(!local.length&&!remote.length&&!guidance.length){
  const empty=document.createElement('p');empty.className='muted';
  empty.textContent=(tab==='portfolio'&&(guidanceLoadInFlight||guidanceLoadedUser!==activeUser&&!guidanceLoadError))?'جارٍ استرجاع أعمال حسابك لملف الإنجاز…':guidanceLoadError?'تعذّر جلب الأعمال: '+guidanceLoadError:'لا توجد سجلات مطابقة.';
@@ -3185,13 +3189,23 @@ function draw(){
  if(guidance.length>guidanceDocsShown){const more=document.createElement('button');more.className='btn';more.textContent='عرض '+Math.min(35,guidance.length-guidanceDocsShown)+' سجل حساب إضافي';more.onclick=()=>{guidanceDocsShown+=35;draw()};el.append(more)}
  // Keep old and new account records on one historical timeline without changing their stored timestamps.
  const chronological=[...el.querySelectorAll('article.doc')].sort((a,b)=>b.dataset.workDate.localeCompare(a.dataset.workDate));
+ const blog=$('docsBlogCategories');if(blog)blog.hidden=tab!=='all'||activeWorkspace==='category';
+ el.classList.toggle('docs-blog-feed',tab==='all');
+ if(tab==='all')for(const card of chronological){
+  const info=card.querySelector('.info'),label=info?.querySelector('b'),open=[...card.children].find(x=>x.tagName==='BUTTON'&&x.textContent==='قراءة المستند');
+  if(!label||!open)continue;
+  const title=document.createElement('button');title.type='button';title.className='docs-blog-title';title.textContent=label.textContent;title.onclick=()=>open.click();label.replaceWith(title);
+  const actions=document.createElement('div');actions.className='docs-blog-actions';open.textContent='اقرأ المستند ←';actions.append(open);
+  for(const action of [...card.children].filter(x=>x.tagName==='BUTTON'||x.tagName==='DETAILS'))actions.append(action);
+  card.append(actions);
+ }
  let previousMonth=null;
  for(const card of chronological){
   const key=card.dataset.workDate||'',month=key?key.slice(0,7):'undated';
   if(month!==previousMonth){
    const heading=document.createElement('h3');
    heading.textContent=month==='undated'?'أعمال بلا تاريخ محدد':month.length===4?'أعمال عام '+month+' هـ':'أعمال شهر '+month.replace('-', '/')+' هـ';
-   heading.style.cssText='margin:14px 0 5px;padding:7px 10px;border-inline-start:3px solid #95815A;background:#F7F4ED;border-radius:6px;color:#514735;font-size:14px';
+   heading.className='docs-blog-month';heading.style.cssText='margin:14px 0 5px;padding:7px 10px;border-inline-start:3px solid #95815A;background:#F7F4ED;border-radius:6px;color:#514735;font-size:14px';
    el.append(heading);previousMonth=month;
   }
   el.append(card);
@@ -5190,8 +5204,10 @@ openDocsView=function(key){
 workspacePages.documents.append(recordsHeader,selector,originalWorks,docsGuidancePanel,originalArchive,review);
 const categoryPage=document.createElement('section');categoryPage.id='workspace-category';categoryPage.className='workspace-page';categoryPage.hidden=true;workspacePages.category=categoryPage;docsMain.append(categoryPage);
 const categoryHeading=document.createElement('section');categoryHeading.className='panel';categoryHeading.innerHTML='<button type="button" class="btn" data-category-back>جميع الأقسام</button><h2 data-category-title></h2><p class="muted">السجلات والمستندات الخاصة بهذا القسم</p>';categoryPage.append(categoryHeading);
-categoryHeading.querySelector('[data-category-back]').onclick=()=>workspaceGoto('home');
+categoryHeading.querySelector('[data-category-back]').onclick=()=>{workspaceGoto('documents');activateDocsTab('all');draw();window.scrollTo(0,0)};
 const categoryListAnchor=document.createComment('original works position');originalWorks.before(categoryListAnchor);
+ const blogCategories=document.createElement('section');blogCategories.id='docsBlogCategories';blogCategories.innerHTML='<div class="docs-blog-intro"><span>مساحتي المهنية الخاصة</span><h2>تصفّح أعمالي</h2><p>اختر قسمًا أو افتح أحد المستندات أدناه.</p></div><div data-article-categories></div>';
+ $('nativeDocsNotice').before(blogCategories);
 const formsHeader=document.createElement('section');formsHeader.className='panel docs-forms-header';
 formsHeader.innerHTML='<h2>مركز إدارة الأعمال والنماذج</h2><p>أنشئ وحرّر مستنداتك هنا، واستعرضها في موقع أعمالك الخاص.</p><div class="row"><button type="button" class="btn" data-forms="templates">مكتبة النماذج</button><button type="button" class="btn" data-forms="programs">البرامج والخطط</button><button type="button" class="btn" data-forms="works">العودة إلى أعمالي</button></div>';
 const pickerLabel=document.createElement('label');pickerLabel.className='a4-filter';pickerLabel.textContent='اختر نوع النموذج';const picker=document.createElement('select');picker.id='docsUnifiedTemplate';picker.setAttribute('aria-label','اختر نوع النموذج');picker.add(new Option('اختر نموذجًا…',''));for(const [i,t] of catalog.entries()){const o=new Option(t.group+' — '+t.title,String(i));picker.add(o)}pickerLabel.append(picker);formsHeader.append(pickerLabel);picker.onchange=()=>{const selected=picker.value;if(selected==='')return;const t=catalog[Number(selected)];if(!t||!docsCanReplaceEditor()){const previous=catalog.findIndex(x=>x.title===activeTemplate?.title&&x.group===activeTemplate?.group);picker.value=previous>=0?String(previous):'';return}edit(null,t)};
@@ -6973,4 +6989,28 @@ body[data-docs-theme] header.top .brand{display:flex!important;align-items:cente
 @media(max-width:400px){body[data-docs-theme] header.top{--docs-brand-size:100px}}
 @media(max-width:1119px){body[data-docs-theme]:has(#appMain:not([hidden])) header.top{display:flex!important;flex-wrap:wrap!important;align-items:center!important;justify-content:space-between!important;gap:8px!important}body[data-docs-theme] header.top .brand{flex:0 0 auto!important}body[data-docs-theme] header.top .docs-admin-header-tools{flex-wrap:wrap!important}}
 }
+</style><style id="docs-blog-editorial-v1">
+/* Private editorial work index — no public URLs or record-data changes. */
+#docsBlogCategories[hidden]{display:none!important}
+#docsBlogCategories{margin:14px 0 20px;padding:0!important;border:0!important;background:transparent!important}
+#docsBlogCategories .docs-blog-intro{padding:22px 20px;background:#484443;color:#fff;border-radius:16px;border-bottom:3px solid #A58C58;margin-bottom:14px}
+#docsBlogCategories .docs-blog-intro span{font-size:12px;color:#ECE9E0}
+#docsBlogCategories .docs-blog-intro h2{font-size:clamp(23px,4vw,32px);margin:6px 0;color:#fff!important}
+#docsBlogCategories .docs-blog-intro p{font-size:13px;margin:0;color:#ECE9E0!important}
+#docsBlogCategories [data-article-categories]{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+#docsBlogCategories [data-article-categories] button,#docsArticleCategories [data-article-categories] button{display:flex!important;flex-direction:column;align-items:flex-start!important;justify-content:center!important;gap:5px;min-height:76px;background:#fff!important;color:#484443!important;border:1px solid #D5D1C8!important;border-inline-start:3px solid #A58C58!important;border-radius:10px!important;text-align:start!important;padding:12px!important;white-space:normal}
+#docsBlogCategories button small,#docsArticleCategories button small{color:#625E5D;font-size:12px;font-weight:400}
+#worksPanel #docs.docs-blog-feed{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px!important;align-items:stretch}
+#worksPanel #docs.docs-blog-feed>h3,#worksPanel #docs.docs-blog-feed>button,#worksPanel #docs.docs-blog-feed>p{grid-column:1/-1}
+#worksPanel #docs.docs-blog-feed>article.doc{display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:space-between!important;gap:14px!important;padding:20px!important;background:#fff!important;border:1px solid #D5D1C8!important;border-top:2px solid #A58C58!important;border-radius:12px!important;min-width:0;box-shadow:0 4px 14px #48444308}
+#worksPanel #docs.docs-blog-feed>article.doc>.info{width:100%;min-width:0;flex:1 1 auto}
+#worksPanel #docs .docs-blog-title{background:transparent!important;color:#484443!important;border:0!important;padding:0!important;display:block!important;width:100%;text-align:start!important;font-weight:800;font-size:clamp(17px,2.6vw,22px);line-height:1.65;min-height:44px;white-space:normal;overflow-wrap:anywhere;box-shadow:none!important}
+#worksPanel #docs .docs-blog-title:hover{text-decoration:underline;text-underline-offset:4px}
+#worksPanel #docs.docs-blog-feed .info small{display:block;margin-top:8px;line-height:1.8;color:#625E5D!important;font-size:12px;white-space:normal;overflow-wrap:anywhere}
+#worksPanel #docs .docs-blog-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding-top:10px;border-top:1px solid #ECE9E0}
+#worksPanel #docs .docs-blog-actions>button{min-height:44px;background:#fff!important;color:#484443!important;border:1px solid #D5D1C8!important;border-radius:8px!important;font-size:12px;padding:8px 12px!important}
+#worksPanel #docs .docs-blog-actions>button:first-child{background:#484443!important;color:#fff!important;border-color:#484443!important}
+#worksPanel #docs .docs-blog-month{background:transparent!important;border-radius:0!important;border-bottom:1px solid #D5D1C8!important;padding:10px 8px!important}
+@media(max-width:600px){#worksPanel #docs.docs-blog-feed{grid-template-columns:minmax(0,1fr)}#docsBlogCategories [data-article-categories]{grid-template-columns:repeat(2,minmax(0,1fr))}#worksPanel #docs.docs-blog-feed>article.doc{padding:16px!important}}
+@media print{#docsBlogCategories{display:none!important}}
 </style></body></html>
