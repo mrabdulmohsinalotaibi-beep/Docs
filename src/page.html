@@ -3037,9 +3037,37 @@ document.addEventListener('athat-docs-logout',()=>{
 /* DOCS_PRIVATE_ARTICLES_START */
 let docsArticleEpoch=0,docsArticleReturn=null;
 let docsCategoryKind='',docsCategoryLabel='',docsCategoryGroup=null;
-const docsHomeGroups=[['plans','الخطط والبرامج',/خطة|الخطط|برنامج|برامج|مهام الخطة|نشاط|أنشطة/,'M3 5h18v16H3z M7 2v6 M17 2v6 M3 10h18 M7 14h4'],['behavior','السلوك والمواظبة',/سلوك|مواظبة|غياب|تأخر|انضباط|مخالف/,'M7 4h10v3h3v14H4V7h3z M8 14l3 3 5-6'],['cases','الرعاية الإرشادية',/حالة|حالات|إحالة|إحالات|مقابلة|مقابلات|جلسة|جلسات|تدخل/,'M12 20 4 12Q0 5 6 4q4-1 6 4 2-5 6-4 6 1 2 8z'],['committees','اللجان والشراكة',/لجنة|لجان|اجتماع|مجلس|مجالس|لقاء|شراكة|ولي أمر|أولياء الأمور/,'M16 21v-3a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v3 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M17 4a4 4 0 0 1 0 8 M21 21v-3a4 4 0 0 0-4-4'],['portfolio','ملف الإنجاز',null,'M3 7h18v14H3z M8 7V3h8v4 M3 13h18'],['measure','القياس والتقويم',null,'M3 3v18h18 M7 17v-5 M12 17V8 M17 17V5']];
-function docsGroupMatches(kind){return !docsCategoryGroup||docsCategoryGroup.test(String(kind||''))}
-function docsOpenHomeGroup(id){const group=docsHomeGroups.find(g=>g[0]===id);if(!group||!activeUser)return;docsCategoryGroup=null;activateDocsTab('all');openDocsView('works');$('search').value='';$('nativeDocsType').value='';$('nativeDocsLink').value='all';if(id==='portfolio'){activateDocsTab('portfolio');return}if(id==='archive'){activateDocsTab('archive');return}if(id==='measure'){docsCommandJump('settings','docsMeasureCenter','');return}if(group[2]){docsCategoryGroup=group[2];docsCategoryKind='';docsCategoryLabel=group[1];workspaceGoto('category')}else draw()}
+const docsHomeGroups=[['plans','الخطط والبرامج',true,'M3 5h18v16H3z M7 2v6 M17 2v6 M3 10h18 M7 14h4'],['behavior','السلوك والمواظبة',true,'M7 4h10v3h3v14H4V7h3z M8 14l3 3 5-6'],['cases','الرعاية الإرشادية',true,'M12 20 4 12Q0 5 6 4q4-1 6 4 2-5 6-4 6 1 2 8z'],['committees','اللجان والشراكة',true,'M16 21v-3a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v3 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M17 4a4 4 0 0 1 0 8 M21 21v-3a4 4 0 0 0-4-4'],['measure','القياس والتقويم',true,'M3 3v18h18 M7 17v-5 M12 17V8 M17 17V5'],['portfolio','ملف الإنجاز',false,'M3 7h18v14H3z M8 7V3h8v4 M3 13h18']];
+// Presentation-only domain taxonomy; originals, identities and record types are never rewritten.
+function docsRecordDomain(kind){
+ const key=String(kind??'').normalize('NFKC').replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/\s+/g,' ').trim();
+ if(!key)return 'library';
+ // Specific kinds take precedence over generic words such as plan or interview.
+ const rules=[
+  ['behavior',/سلوك|مواظبة|غياب|تاخر|تاخير|انضباط|مخالف|عقد التعاون السلوكي/],
+  ['committees',/لجنة|لجان|اجتماع|مجلس|مجالس|شراكة|ولي امر|اولياء الامور|مراسلات/],
+  ['measure',/مقياس|مقاييس|استبان|استطلاع|تحليل النتائج|تحليل نتائج|قياس الاثر|تقارير واحصاءات|التقارير والاحصاءات/],
+  ['cases',/حالة|حالات|احالة|احالات|مقابلة|مقابلات|جلسة|جلسات|تدخل|طوارئ|طارئة|طلبات التوجيه|الضعف الدراسي|التوجيه الجمعي|ملاحظة التوجيه|حصر معلومات الطالب|اجراء توجيه/],
+  ['plans',/خطة|الخطط|برنامج|برامج|نشاط|انشطة|مبادر|تقرير التنفيذ|العمل اليومي|الاعمال الاسبوعية|التقارير الارشادية|تقرير الانجاز الاسبوعي|التقرير الفصلي|فترة الاختبارات/]
+ ];
+ // Compound titles from official A4 catalogue: use the specific suffix when present.
+ const parts=key.split(/\s+[—–]\s+/);const specific=parts.length>1?parts[parts.length-1]:key;
+ for(const [id,pattern] of rules)if(pattern.test(specific))return id;
+ if(specific!==key)for(const [id,pattern] of rules)if(pattern.test(key))return id;
+ return 'library';
+}
+function docsGroupMatches(kind){return !docsCategoryGroup||docsRecordDomain(kind)===docsCategoryGroup}
+function docsOpenDomainRecords(id){
+ const group=docsHomeGroups.find(g=>g[0]===id&&g[2]);if(!group||!activeUser)return;
+ docsCategoryGroup=null;activateDocsTab('all');openDocsView('works');$('search').value='';$('nativeDocsType').value='';$('nativeDocsLink').value='all';
+ docsCategoryGroup=id;docsCategoryKind='';docsCategoryLabel=group[1];workspaceGoto('category');
+}
+function docsOpenHomeGroup(id){
+ if(!activeUser)return;
+ if(id==='measure'){workspaceGoto('measure');return}
+ if(id==='portfolio'){docsCategoryGroup=null;openDocsView('works');activateDocsTab('portfolio');return}
+ docsOpenDomainRecords(id);
+}
 
 function docsCategoryOpen(kind,label){
  if(!activeUser||!db)return;
@@ -3054,7 +3082,7 @@ function docsArticleCategories(select){
  for(const row of docsAccountOriginals()){const kind=row.accountRecordKind==='guidance'?guidanceLabel(row):row.kind||row.localRecord?.kind;if(kind)counts.set(kind,(counts.get(kind)||0)+1)}
  for(const root of [$('docsArticleCategories')?.querySelector('[data-article-categories]'),$('docsBlogCategories')?.querySelector('[data-article-categories]')].filter(Boolean)){
   root.replaceChildren();
-  for(const option of select.options){if(!option.value)continue;const b=document.createElement('button');b.type='button';const title=document.createElement('strong'),sub=document.createElement('small');title.textContent=option.textContent;sub.textContent=counts.has(option.value)?counts.get(option.value)+' سجل':'تصفح القسم';b.append(title,sub);b.onclick=()=>docsCategoryOpen(option.value,option.textContent);root.append(b)}
+  for(const option of select.options){if(!option.value||!docsGroupMatches(option.value))continue;const b=document.createElement('button');b.type='button';const title=document.createElement('strong'),sub=document.createElement('small');title.textContent=option.textContent;sub.textContent=counts.has(option.value)?counts.get(option.value)+' سجل':'تصفح القسم';b.append(title,sub);b.onclick=()=>docsCategoryOpen(option.value,option.textContent);root.append(b)}
   if(!root.children.length)root.textContent='تظهر التصنيفات عند حفظ أعمالك أو تحميل سجلات الحساب.';
  }
 }
@@ -5218,7 +5246,7 @@ openDocsView=function(key){
 workspacePages.documents.append(recordsHeader,selector,originalWorks,docsGuidancePanel,originalArchive,review);
 const categoryPage=document.createElement('section');categoryPage.id='workspace-category';categoryPage.className='workspace-page';categoryPage.hidden=true;workspacePages.category=categoryPage;docsMain.append(categoryPage);
 const categoryHeading=document.createElement('section');categoryHeading.className='panel';categoryHeading.innerHTML='<button type="button" class="btn" data-category-back>جميع الأقسام</button><h2 data-category-title></h2><p class="muted">السجلات والمستندات الخاصة بهذا القسم</p>';categoryPage.append(categoryHeading);
-categoryHeading.querySelector('[data-category-back]').onclick=()=>{workspaceGoto('documents');activateDocsTab('all');draw();window.scrollTo(0,0)};
+categoryHeading.querySelector('[data-category-back]').onclick=()=>{docsCategoryGroup=null;docsCategoryKind='';$('nativeDocsType').value='';$('search').value='';$('nativeDocsLink').value='all';workspaceGoto('home');activateDocsTab('all');window.scrollTo(0,0)};
 const categoryListAnchor=document.createComment('original works position');originalWorks.before(categoryListAnchor);
  const blogCategories=document.createElement('section');blogCategories.id='docsBlogCategories';blogCategories.innerHTML='<div class="docs-blog-intro"><span>مساحتي المهنية الخاصة</span><h2>تصفّح أعمالي</h2><p>اختر قسمًا أو افتح أحد المستندات أدناه.</p></div><div data-article-categories></div>';
  $('nativeDocsNotice').before(blogCategories);
@@ -6738,7 +6766,7 @@ for(const [label,description,action] of [
  ['الإعدادات والنسخ الاحتياطي','الحساب والاستيراد والتصدير والحفظ',()=>workspaceGoto('settings')]
 ]){const b=document.createElement('button');b.type='button';b.className='btn';const title=document.createElement('strong'),note=document.createElement('small');title.textContent=label;note.textContent=description;b.append(title,note);b.onclick=action;moreLinks.append(b)}
 workspacePages.followup.append(followupIntro);workspacePages.more.append(moreIntro);
-const measureIntro=document.createElement('section');measureIntro.className='panel docs-centered-intro';measureIntro.innerHTML='<h2>القياس والتقويم</h2><p class="muted">المقاييس التربوية والاستبانات ونتائجها المجمعة.</p>';workspacePages.measure.prepend(measureIntro);
+const measureIntro=document.createElement('section');measureIntro.className='panel docs-centered-intro';measureIntro.innerHTML='<h2>القياس والتقويم</h2><p class="muted">المقاييس التربوية والاستبانات ونتائجها المجمعة.</p>';const measureRecords=document.createElement('button');measureRecords.type='button';measureRecords.className='btn';measureRecords.textContent='سجلات القياس والتقويم المحفوظة';measureRecords.onclick=()=>docsOpenDomainRecords('measure');measureIntro.append(measureRecords);workspacePages.measure.prepend(measureIntro);
 const compactHomeGrid=document.createElement('section');compactHomeGrid.id='docsCompactHomeGrid';compactHomeGrid.setAttribute('aria-label','الأقسام الرئيسية');for(const [id,label,pattern,path] of docsHomeGroups){const b=document.createElement('button');b.type='button';b.dataset.homeGroup=id;const title=document.createElement('strong');title.textContent=label;b.append(orangeIcon(path),title);b.onclick=()=>docsOpenHomeGroup(id);compactHomeGrid.append(b)}
 function applyEditorialHome(){
  applyMobileWorkspace();
