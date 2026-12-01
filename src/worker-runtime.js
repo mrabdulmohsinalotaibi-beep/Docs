@@ -424,10 +424,10 @@ async function pwaIconPng(size,maskable=false){
    while(f<ivory.length&&ivory[f]<=sx)f++;
    const inside=d%2===1,fill=f%2===1,o=row+1+x*4;
    const t=Math.max(0,Math.min(1,(sy-235)/499)),stops=[[0,25,122,185],[.4,100,129,127],[.62,152,138,86],[1,222,148,27]];
-   const right=stops.findIndex((v,i)=>i>0&&v[0]>=t),a=stops[Math.max(0,right-1)],b=stops[right],f=(t-a[0])/(b[0]-a[0]);
-   pixels[o]=inside?Math.round(a[1]+(b[1]-a[1])*f):255;
-   pixels[o+1]=inside?Math.round(a[2]+(b[2]-a[2])*f):255;
-   pixels[o+2]=inside?Math.round(a[3]+(b[3]-a[3])*f):255;
+   const right=stops.findIndex((v,i)=>i>0&&v[0]>=t),a=stops[Math.max(0,right-1)],b=stops[right],mix=(t-a[0])/(b[0]-a[0]);
+   pixels[o]=inside?Math.round(a[1]+(b[1]-a[1])*mix):255;
+   pixels[o+1]=inside?Math.round(a[2]+(b[2]-a[2])*mix):255;
+   pixels[o+2]=inside?Math.round(a[3]+(b[3]-a[3])*mix):255;
    pixels[o+3]=255;
   }
  }
