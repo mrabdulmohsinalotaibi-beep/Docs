@@ -1,0 +1,45 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {stageGuidanceRecovery} from '../src/guidance-recovery-stage.mjs';
+const accountId='usr_fixture';
+const snapshot=(rows=[])=>({accountId,complete:true,rows:rows.map(x=>({user_id:accountId,...x}))});
+const row={source_table:'attendance',source_record_id:'a1',title:'سجل تجريبي',date_hijri:'1448/03/02',status:'قيد التنفيذ',fields_json:JSON.stringify({'الملاحظات':'نص تجريبي','ملف المصدر':'synthetic.pdf','عدد الأيام':2})};
+const base=()=>({accountId,entries:snapshot([row]),links:snapshot(),students:snapshot(),evidence:snapshot(),local:[],catalog:[{title:'الغياب والتأخر',group:'المواظبة'}]});
+test('preserve original data and status while keeping provenance out of visible fields',async()=>{
+ const p=await stageGuidanceRecovery(base()),d=p.candidates[0];
+ assert.equal(d.title,row.title);assert.equal(d.hijriDate,row.date_hijri);assert.equal(d.status,row.status);
+ assert.equal(d.fields['عدد الأيام'],'2');assert.equal(d.fields['ملف المصدر'],undefined);
+ assert.equal(d.recoveryOriginal.fieldsJson,row.fields_json);assert.equal(p.canWrite,false);assert.equal(p.canDelete,false);
+});
+test('stable identity and existing native record not replaced',async()=>{
+ const p=await stageGuidanceRecovery(base()),q=await stageGuidanceRecovery(base());
+ assert.equal(p.candidates[0].id,q.candidates[0].id);
+ const b=base();b.local=[{...p.candidates[0],title:'edited'}];
+ const res=await stageGuidanceRecovery(b);assert.equal(res.candidates.length,0);assert.equal(res.existing.length,1);
+});
+test('cross-account and incomplete exports rejected',async()=>{
+ const b=base();b.links.complete=false;await assert.rejects(stageGuidanceRecovery(b),/Complete/);
+ const c=base();c.entries.rows[0].user_id='usr_other';await assert.rejects(stageGuidanceRecovery(c),/foreign/);
+});
+test('all explicit links retained in review; unknown students not guessed',async()=>{
+ const b=base();b.links=snapshot([{source_table:'attendance',source_record_id:'a1',student_key:'s1'},{source_table:'attendance',source_record_id:'a1',student_key:'s2'}]);
+ b.students=snapshot([{student_key:'s1'},{student_key:'s2'}]);
+ let p=await stageGuidanceRecovery(b);assert.equal(p.candidates.length,0);assert.deepEqual(p.review[0].studentKeys,['s1','s2']);
+ b.students=snapshot([{student_key:'s1'}]);p=await stageGuidanceRecovery(b);assert.equal(p.review[0].reason,'unknown-student');
+});
+test('one explicit link retained with no name matching',async()=>{
+ const b=base();b.links=snapshot([{source_table:'attendance',source_record_id:'a1',student_key:'s1'}]);b.students=snapshot([{student_key:'s1'}]);
+ const p=await stageGuidanceRecovery(b);assert.equal(p.candidates[0].studentKey,'s1');
+});
+test('evidence and unsupported fields require review rather than loss',async()=>{
+ const b=base();b.evidence=snapshot([{parent_record_id:'a1'}]);let p=await stageGuidanceRecovery(b);assert.equal(p.review[0].reason,'evidence-needs-lossless-adapter');
+ const c=base();c.entries=snapshot([{...row,fields_json:'{"x":{"nested":1}}'}]);p=await stageGuidanceRecovery(c);assert.equal(p.review[0].reason,'field-review-required');
+});
+test('duplicate origin is blocked and no completion inferred',async()=>{
+ const b=base();b.entries=snapshot([row,row]);let p=await stageGuidanceRecovery(b);assert.equal(p.candidates.length,0);assert.equal(p.review.length,1);
+ const c=base();c.entries=snapshot([{...row,status:''}]);p=await stageGuidanceRecovery(c);assert.equal(p.candidates[0].status,'');
+});
+test('invalid date and missing template are not fabricated',async()=>{
+ const b=base();b.entries=snapshot([{...row,date_hijri:''}]);let p=await stageGuidanceRecovery(b);assert.equal(p.review[0].reason,'date-review-required');
+ const c=base();c.catalog=[];p=await stageGuidanceRecovery(c);assert.equal(p.review[0].reason,'template-missing');
+});
