@@ -6077,6 +6077,18 @@ dsPrivacyCard.remove();
 if(legacyNote)dsPanel('Privacy').append(legacyNote);
 settingsHub.querySelector('.ds-grid')?.remove();
 dsAdvanced.remove();
+window.docsAccountRecovery.mountAccountRecoveryPreview({
+ root:dsPanel('Storage'),catalog,api:window.docsAccountRecovery,
+ getSession:()=>({accountId:activeUser,connection:db,ready:Boolean(activeUser&&db&&!docsSessionLeaving&&!docsSaveInFlight&&!docsEditorDirty)}),
+ encrypt:docsExportSecureBackup,decrypt:docsOpenSecureBackup,
+ readLocal:async(session,guard)=>{
+  if(!guard())throw Error('Recovery session changed');
+  const owner=session.accountId;
+  const [documents,snapshots,deletions,messages,planFiles,mirrorResponses,mirrorFiles]=await Promise.all([all(),dsStoreItems('cloudSnapshots'),dsStoreItems('deletions'),docsBackupExtra('athat-docs-message-center-v1-'+owner,'messages'),docsBackupExtra('athat-docs-planfiles-v1-'+owner,'files'),docsMirrorGetAll('responses'),docsBackupExtra('athat-docs-account-mirror-v1-'+owner,'files')]);
+  if(!guard())throw Error('Recovery session changed');
+  return {app:'ATHAT-DOCS-LOCAL-FULL',version:3,accountId:owner,createdAt:new Date().toISOString(),documents,snapshots,deletions,messages,planFiles,mirrorResponses,mirrorFiles,localSettings:docsBackupSettings()};
+ }
+});
 function dsOpenTab(key){
  const ids={overview:'Overview',account:'Account',storage:'Storage',sync:'Sync',privacy:'Privacy'};
  if(!ids[key])key='overview';
