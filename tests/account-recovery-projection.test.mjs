@@ -24,3 +24,13 @@ test('canonical native version preferred without deleting derived copies',()=>{
 test('empty local record does not hide original source',()=>{
  const result=mk([{...local,fields:{}}],[remote]);assert.equal(result.rows[0].title,'old');assert.equal(result.keys.length,0);
 });
+
+ test('student projection prefers local typed identity, retains unrelated remote rows and works offline',()=>{
+ const ctx={docs:[],guidanceRecords:[],nativeA4Rows:()=>[],guidanceLoadedUser:'fixture',activeUser:'fixture',local:[{...local,studentKey:'s1',studentKeys:['s1','s2']}],remote:[remote,{...remote,source_table:'programs'}]};
+ const result=runInNewContext(source+'\n({online:docsGuidanceStudentProjection("s1",local,remote),offline:docsGuidanceStudentProjection("s2",local,[]),unlinked:docsGuidanceStudentProjection("s3",local,remote)})',ctx);
+ assert.equal(result.online.length,2);
+ assert.equal(result.online[0].kind,'local');
+ assert.equal(result.online[1].type,'programs');
+ assert.equal(result.offline.length,1);
+ assert.equal(result.unlinked.length,1);
+ });
