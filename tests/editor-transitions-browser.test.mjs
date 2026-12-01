@@ -69,7 +69,7 @@ test('opening another template cannot replace an unsaved draft or a save still i
  await page.waitForFunction(()=>typeof window.finishSave==='function');
  await page.locator('[data-forms="templates"]').click();await page.locator('#docsUnifiedTemplate').selectOption({index:2});
  assert.equal(await page.locator('#docTitle').inputValue(),'مسودة يجب أن تبقى');
- await page.locator('#logoutDocs').click();
+ if(!await page.locator('#docsAccountMenu').evaluate(el=>el.open))await page.locator('#docsAccountMenu>summary').click();await page.locator('#logoutDocs').click();
  assert.equal(logouts(),0,'logout must wait for the save acknowledgement');
  await page.evaluate(()=>window.finishSave());
  await page.waitForFunction(()=>document.getElementById('docsEditorSaveStatus').dataset.state==='saved');
@@ -87,12 +87,12 @@ test('failed logout save preserves the account; retry saves before another accou
   window.originalPut=IDBObjectStore.prototype.put;
   IDBObjectStore.prototype.put=function(...args){if(this.name==='documents')throw new DOMException('Synthetic quota failure','QuotaExceededError');return window.originalPut.apply(this,args)};
  },first);
- await page.locator('#logoutDocs').click();
+ if(!await page.locator('#docsAccountMenu').evaluate(el=>el.open))await page.locator('#docsAccountMenu>summary').click();await page.locator('#logoutDocs').click();
  await page.waitForFunction(()=>document.getElementById('docsEditorSaveStatus').dataset.state==='error');
  assert.equal(logouts(),0);assert.equal(await page.locator('#appMain').isVisible(),true);
  assert.equal(await page.locator('#docTitle').inputValue(),'مسودة الحساب الأول');
  await page.evaluate(()=>{IDBObjectStore.prototype.put=window.originalPut});
- await page.locator('#logoutDocs').click();await page.locator('#authGate').waitFor({state:'visible'});
+ if(!await page.locator('#docsAccountMenu').evaluate(el=>el.open))await page.locator('#docsAccountMenu>summary').click();await page.locator('#logoutDocs').click();await page.locator('#authGate').waitFor({state:'visible'});
  assert.equal(logouts(),1);
  assert.equal((await documents(page,first)).filter(row=>row.title==='مسودة الحساب الأول').length,1);
  assert.equal(await page.locator('#docTitle').inputValue(),'','logout clears editor inputs');
@@ -129,6 +129,6 @@ test('private article opens for reading, edits the same record, and clears on ac
  assert.equal(await page.locator('#docsWorkArticleTitle').textContent(),'مستند بعد التعديل');
  const rows=await documents(page,first);assert.equal(rows.length,1);assert.equal(rows[0].id,firstRows[0].id);
  await page.locator('#docsWorkArticle [data-close]').click();
- await page.locator('#logoutDocs').click();await page.locator('#authGate').waitFor({state:'visible'});
+ if(!await page.locator('#docsAccountMenu').evaluate(el=>el.open))await page.locator('#docsAccountMenu>summary').click();await page.locator('#logoutDocs').click();await page.locator('#authGate').waitFor({state:'visible'});
  assert.equal(logouts(),1);assert.equal(await page.locator('#docsWorkArticle').count(),0);
 }));
