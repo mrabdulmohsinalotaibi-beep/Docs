@@ -6167,7 +6167,7 @@ dsAdvanced.remove();
 window.docsAccountRecovery.mountAccountRecoveryPreview({
  root:dsPanel('Storage'),catalog,api:window.docsAccountRecovery,
  getSession:()=>({accountId:activeUser,connection:db,ready:Boolean(activeUser&&db&&!docsSessionLeaving&&!docsSaveInFlight&&!docsEditorDirty)}),
- encrypt:docsExportSecureBackup,decrypt:docsOpenSecureBackup,
+ encrypt:docsExportSecureBackup,decrypt:docsOpenSecureBackup,onCommitted:async()=>{await refresh();},
  readLocal:async(session,guard)=>{
   if(!guard())throw Error('Recovery session changed');
   const owner=session.accountId;

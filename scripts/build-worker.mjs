@@ -14,12 +14,12 @@ new Script(bundle,{filename:'fieldwork-bundle.js'});
 if (bundle.includes('</script')) throw Error('Unsafe inline bundle');
 const marker = '<!-- DOCS_FIELDWORK_BUNDLE -->';
 if (pageSource.split(marker).length !== 2) throw Error('Missing fieldwork bundle marker');
-const recoveryModules = [["account-recovery-export.mjs","collectRecoveryExport,browserRecoveryReaders"],["account-recovery-envelope.mjs","sealRecoveryStaging,openRecoveryStaging"],["guidance-recovery-stage.mjs","stageGuidanceRecovery"],["account-recovery-preview-ui.mjs","mountAccountRecoveryPreview"]];
+const recoveryModules = [["account-recovery-export.mjs","collectRecoveryExport,browserRecoveryReaders"],["account-recovery-envelope.mjs","sealRecoveryStaging,openRecoveryStaging"],["guidance-recovery-stage.mjs","stageGuidanceRecovery"],["account-recovery-commit.mjs","commitRecoveryFromVerifiedFile"],["account-recovery-preview-ui.mjs","mountAccountRecoveryPreview"]];
 const recoveryParts = await Promise.all(recoveryModules.map(async ([name,exposed])=>{
   const source=await readFile(new URL('src/'+name,root),'utf8');
-  return '(()=>{\n'+source.replace(/^import .*;$/gm,'').replace(/^export /gm,'')+'\nreturn {'+exposed+'};})()';
+  return '(()=>{\n'+(name==='account-recovery-commit.mjs'?'const {openRecoveryStaging,stageGuidanceRecovery}=api;\n':'')+source.replace(/^import .*;$/gm,'').replace(/^export /gm,'')+'\nreturn {'+exposed+'};})()';
 }));
-const recoveryBundle='window.docsAccountRecovery=Object.freeze(Object.assign({},'+recoveryParts.join(',')+'));';
+const recoveryBundle='window.docsAccountRecovery=(()=>{const api={};'+recoveryParts.map(part=>'Object.assign(api,'+part+');').join('')+'return Object.freeze(api);})();';
 new Script(recoveryBundle,{filename:'account-recovery-bundle.js'});
 if(recoveryBundle.includes('</script'))throw Error('Unsafe recovery bundle');
 const page = pageSource.replace(marker,()=>'<script>'+bundle+'</script><script>'+recoveryBundle+'</script>');

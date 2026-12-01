@@ -8,7 +8,7 @@ function ensure(guard){if(typeof guard!=='function'||guard()!==true)throw Error(
 function validateLocal(rows){
  if(!Array.isArray(rows)||rows.some(r=>!r||typeof r.id!=='string'||!r.id)||new Set(rows.map(r=>r.id)).size!==rows.length)throw Error('Invalid local inventory');
 }
-export async function commitRecoveryFromVerifiedFile({accountId,database,file,password,guard,decrypt,catalog,approve}={}){
+export async function commitRecoveryFromVerifiedFile({accountId,database,file,password,guard,decrypt,catalog,approve,allowPartial=false,readFresh}={}){
  ensure(guard);
  if(approve!==true||!database||database.name!=='athat-docs-unified-v2-'+accountId||!(file instanceof Blob))throw Error('Recovery approval, account database or saved backup file missing');
  if(file.size>256*1024*1024)throw Error('Backup exceeds safe import size');
@@ -18,10 +18,17 @@ export async function commitRecoveryFromVerifiedFile({accountId,database,file,pa
  validateLocal(localBackup.documents);validateLocal(localBackup.deletions);
  // Compute the candidates anew from authenticated backup; do not trust caller-supplied rows.
  const plan=await stageGuidanceRecovery({accountId,entries:remote.snapshots.docs_guidance_entries,links:remote.snapshots.docs_guidance_links,students:remote.snapshots.docs_students,evidence:remote.snapshots.docs_evidence_files,verifiedEvidence:remote.evidence,a4:remote.snapshots.docs_a4_records,local:localBackup.documents,catalog});ensure(guard);
- if(plan.review.length)throw Error('Unresolved records: '+plan.review.length);
+ if(plan.review.length&&!allowPartial)throw Error('Unresolved records: '+plan.review.length);
  // Never present this guidance-only path as complete account conversion if A4 data exists.
- if(remote.snapshots.docs_a4_records.rows.length)throw Error('A4 records require the A4 recovery adapter');
- if(!plan.candidates.length)return {added:0,existing:plan.existing.length};
+ const a4Pending=remote.snapshots.docs_a4_records.rows.length;
+ if(a4Pending&&!allowPartial)throw Error('A4 records require the A4 recovery adapter');
+ const counts={existing:plan.existing.length,review:plan.review.length,a4Pending};
+ if(!plan.candidates.length)return {added:0,...counts};
+ if(allowPartial){
+  if(typeof readFresh!=='function')throw Error('Fresh account export required');
+  const fresh=await readFresh();ensure(guard);
+  if(fresh?.accountId!==accountId||fresh.coverage!=='repeat-read-verified-not-atomic'||Object.keys(remote.snapshots).some(table=>fresh.snapshots?.[table]?.digest!==remote.snapshots[table].digest)||!same(fresh.evidence.map(x=>[x.id,x.digest]),remote.evidence.map(x=>[x.id,x.digest])))throw Error('Account data changed; create a fresh recovery file');
+ }
  const now=new Date().toISOString();
  const candidates=plan.candidates.map(d=>{
   // Full original raw fields remain in the encrypted recovery file, not in the AI/editor model.
@@ -51,7 +58,7 @@ export async function commitRecoveryFromVerifiedFile({accountId,database,file,pa
    }catch(e){fail(e)}
   };
   for(const req of requests)req.onsuccess=onread;
-  tx.oncomplete=()=>resolve({added,existing:plan.existing.length});
+  tx.oncomplete=()=>resolve({added,...counts});
   tx.onabort=()=>reject(failure||tx.error||Error('Recovery transaction aborted'));
   tx.onerror=()=>{if(!failure)failure=tx.error};
  });
