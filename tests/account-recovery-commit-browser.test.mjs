@@ -6,8 +6,8 @@ const parts=await Promise.all(['account-recovery-export','account-recovery-envel
  const source=await readFile(new URL('../src/'+name+'.mjs',import.meta.url),'utf8');
  return source.replace(/^import .*;$/gm,'').replace(/^export /gm,'');
 }));
-const names=['collectRecoveryExport','sealRecoveryStaging,openRecoveryStaging','stageGuidanceRecovery','commitRecoveryFromVerifiedFile'];
-const script=parts.map((part,i)=>'const recovery'+i+'=(()=>{'+(i===3?'const {openRecoveryStaging}=recovery1,{stageGuidanceRecovery}=recovery2;':'')+part+'\nreturn {'+names[i]+'};})();').join('\n')+'\nwindow.fixtureRecovery={...recovery0,...recovery1,...recovery2,...recovery3};';
+const names=['collectRecoveryExport','sealRecoveryStaging,openRecoveryStaging','stageGuidanceRecovery,stageAccountRecovery','commitRecoveryFromVerifiedFile'];
+const script=parts.map((part,i)=>'const recovery'+i+'=(()=>{'+(i===3?'const {openRecoveryStaging}=recovery1,{stageAccountRecovery}=recovery2;':'')+part+'\nreturn {'+names[i]+'};})();').join('\n')+'\nwindow.fixtureRecovery={...recovery0,...recovery1,...recovery2,...recovery3};';
 test('real IndexedDB: encrypted file gate, add only, changed local data and deleted record protection',async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined,headless:true,args:['--no-sandbox']});
  try{
