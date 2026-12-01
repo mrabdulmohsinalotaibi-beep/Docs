@@ -1748,7 +1748,7 @@ function edit(d,t){
   }
  }
  editor.toggleAttribute('data-compact-program',compact);
- activeTemplate={...baseTemplate,fields:mergedFields,officialDefinitions:mergedDefinitions};const unifiedPicker=$('docsUnifiedTemplate');if(unifiedPicker){const index=catalog.indexOf(baseTemplate);docsSyncTemplatePicker(index,!!d);}
+ activeTemplate={...baseTemplate,fields:mergedFields,officialDefinitions:mergedDefinitions};const unifiedPicker=$('docsUnifiedTemplate');if(unifiedPicker){const index=catalog.indexOf(baseTemplate);if(typeof unifiedPicker.docsSync==='function')unifiedPicker.docsSync(index,!!d);else{unifiedPicker.value=index>=0?String(index):'';unifiedPicker.disabled=!!d;}}
  if(!activeTemplate)throw Error('لا يوجد قالب متاح لتحرير هذا السجل.');
  current=d?.id||null;photos=structuredClone(d?.photos||[]);
  aiManualSave=false;aiClearUndo();docsEditorDirty=false;docsEditorRevision++;docsEditorSession++;
@@ -5259,6 +5259,7 @@ const formSelectors=document.createElement('div');formSelectors.className='docs-
 function docsTemplateDomain(t){return docsRecordDomain(t.title)}
 function docsFillTemplatePicker(domain,index=-1){picker.replaceChildren(new Option('اختر نموذجًا…',''));for(const [i,t] of catalog.entries())if(!domain||docsTemplateDomain(t)===domain||i===index)picker.add(new Option(t.group+' — '+t.title,String(i)));picker.value=index>=0?String(index):''}
 function docsSyncTemplatePicker(index,locked){domainPicker.value=index>=0?docsTemplateDomain(catalog[index]):'';domainPicker.disabled=locked;docsFillTemplatePicker(domainPicker.value,index);picker.disabled=locked}
+picker.docsSync=docsSyncTemplatePicker;
 docsFillTemplatePicker('');
 domainPicker.onchange=()=>{const requested=domainPicker.value;const previous=activeTemplate?catalog.findIndex(x=>x.title===activeTemplate.title&&x.group===activeTemplate.group):-1;if(!docsCanReplaceEditor()){docsSyncTemplatePicker(previous,Boolean(current));return}docsFillTemplatePicker(requested)};
 picker.onchange=()=>{const selected=picker.value;if(selected==='')return;const t=catalog[Number(selected)];if(!t||!docsCanReplaceEditor()){const previous=catalog.findIndex(x=>x.title===activeTemplate?.title&&x.group===activeTemplate?.group);docsSyncTemplatePicker(previous,Boolean(current));return}edit(null,t)};
