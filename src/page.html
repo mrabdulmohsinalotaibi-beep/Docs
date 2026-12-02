@@ -4752,8 +4752,28 @@ async function docsAssistRender(key){
 /* EDUCATIONAL_ASSISTANT_UI_END */
 
 // Keep decrypted case data and the non-extractable key in memory only.
-let docsFieldworkSession=null,docsFieldworkEpoch=0;
-function docsFieldworkLock(){docsFieldworkEpoch++;docsFieldworkSession=null;$('docsStudentFieldworkCases')?.replaceChildren();$('docsFieldworkDialog')?.close();if(activeUser&&db)docsRenderDailyBrief().catch(()=>{})}
+let docsFieldworkSession=null,docsFieldworkEpoch=0,docsFieldworkMetricsToken=0;
+async function docsFieldworkMetricsRefresh(){
+ const root=$('docsFieldworkMetrics');if(!root)return;
+ const token=++docsFieldworkMetricsToken,session=docsFieldworkSession,owner=activeUser,database=db;
+ root.replaceChildren();const h=document.createElement('h3');h.textContent='مؤشرات الحالات والإحالات';root.append(h);
+ const note=document.createElement('p');note.className='muted';note.textContent='افتح تشفير الحالات من ملف الطالب لعرض المؤشرات المحلية.';root.append(note);
+ if(!owner||!database||!session||session.accountId!==owner||session.database!==database)return;
+ const current=()=>token===docsFieldworkMetricsToken&&session===docsFieldworkSession&&owner===activeUser&&database===db&&root.isConnected;
+ note.textContent='جارٍ قراءة المؤشرات…';
+ try{
+  const rows=await docsFieldworkRepo().list();if(!current())return;
+  const cases=[...new Map(rows.map(row=>[row.id,row])).values()],today=hijriToday();
+  const referrals=cases.filter(c=>c.status==='referred'&&c.referral&&!c.referral.resolved);
+  const stats=[['إجمالي الحالات',cases.length],['الحالات المفتوحة',cases.filter(c=>c.status!=='closed').length],['الحالات المغلقة',cases.filter(c=>c.status==='closed').length],['الإحالات القائمة',referrals.length],['الإحالات المتأخرة',referrals.filter(c=>docsFollowupDate(c.referral.due)&&docsFollowupDate(c.referral.due)<today).length]];
+  note.textContent='جميع الفترات المحلية المتاحة؛ مؤشرات مستقلة عن السجلات الرسمية، دون أسماء أو تفاصيل فردية.';
+  const list=document.createElement('dl');list.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;text-align:center';
+  for(const [label,value] of stats){const card=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd');card.style.cssText='background:#fff;border:1px solid #D5D1C8;border-radius:12px;padding:12px';dt.textContent=label;dd.textContent=String(value);dd.style.cssText='margin:6px 0 0;font-size:1.4rem;font-weight:700;color:#484443';card.append(dt,dd);list.append(card)}
+  if(current())root.append(list);
+ }catch{if(current())note.textContent='تعذر قراءة الحالات المشفرة؛ الأعداد غير متاحة.'}
+}
+
+function docsFieldworkLock(){docsFieldworkEpoch++;docsFieldworkSession=null;docsFieldworkMetricsRefresh().catch(()=>{});$('docsStudentFieldworkCases')?.replaceChildren();$('docsFieldworkDialog')?.close();if(activeUser&&db)docsRenderDailyBrief().catch(()=>{})}
 document.addEventListener('athat-docs-logout',docsFieldworkLock);
 function docsFieldworkRepo(){
  const session=docsFieldworkSession;
@@ -4781,7 +4801,7 @@ async function docsFieldworkUnlock(password){
  let canApprove=false;
  if(navigator.onLine){try{const auth=await docsAuth('me',null,'GET');canApprove=auth?.user?.id===owner&&auth.user.role==='owner'&&auth.user.status==='active'}catch{}}
  if(!current())throw Error('تغير الحساب');
- docsFieldworkSession={accountId:owner,database,caseCipher:cipher,canApprove};
+ docsFieldworkSession={accountId:owner,database,caseCipher:cipher,canApprove};docsFieldworkMetricsRefresh().catch(()=>{});
 }
 async function docsFieldworkRenderStudent(panel,key,isCurrent){
  const valid=()=>isCurrent()&&panel.isConnected;
@@ -4833,7 +4853,7 @@ async function docsFieldworkRenderStudent(panel,key,isCurrent){
  }catch{if(!attendanceCurrent())return;const notice=document.createElement('p');notice.textContent='تعذر قراءة المواظبة المشفرة؛ الأعداد غير معروفة.';attendanceBox.append(notice)}
  const view=window.docsFieldwork.projectFieldworkCases(records,{studentId:key,today:hijriToday()});
  const canEdit=()=>valid()&&docsFieldworkSession===session&&studentIndex.some(s=>s.key===key);
- const refreshCases=async()=>{if(canEdit())await docsFieldworkRenderStudent(panel,key,isCurrent);docsRenderDailyBrief().catch(()=>{})};
+ const refreshCases=async()=>{if(canEdit())await docsFieldworkRenderStudent(panel,key,isCurrent);docsFieldworkMetricsRefresh().catch(()=>{});docsRenderDailyBrief().catch(()=>{})};
  function formFor(record){
   const dialog=document.createElement('dialog');dialog.id='docsFieldworkDialog';dialog.style.cssText='width:min(94vw,580px);max-height:85dvh;overflow:auto;direction:rtl';
   if(!canEdit()||document.getElementById(dialog.id))return;
@@ -5296,7 +5316,7 @@ workspaceGoto=function(target){
  const selectedNav=['documents','category','article','measure'].includes(target)?'home':['messages','settings','admin'].includes(target)?'more':target;for(const b of workspaceNav.querySelectorAll('button[data-workspace]'))b.setAttribute('aria-current',b.dataset.workspace===selectedNav?'page':'false');
  if(target==='documents'&&activeUser){if(['editor','templates','programs'].includes(docsView))openDocsView('works');draw()}if(target==='home'&&activeUser)refreshModernHome().catch(()=>{});
  if(target==='messages'){messagesOnOpen().catch(e=>messageNotice('تعذر تحميل المركز: '+e.message))}
- if(target==='settings')document.dispatchEvent(new Event('athat-docs-settings-open'));if(target==='followup'&&activeUser){refreshModernHome().catch(()=>{});docsRenderDailyBrief().catch(()=>{})}window.scrollTo(0,0);docsMain.scrollTop=0;
+ if(target==='settings')document.dispatchEvent(new Event('athat-docs-settings-open'));if(target==='followup'&&activeUser){refreshModernHome().catch(()=>{});docsRenderDailyBrief().catch(()=>{});docsFieldworkMetricsRefresh().catch(()=>{})}window.scrollTo(0,0);docsMain.scrollTop=0;
 };
 for(const [id,label] of navLabels){const btn=document.createElement('button');btn.type='button';btn.dataset.workspace=id;btn.dataset.navIcon=({home:'⌂',followup:'☷',forms:'＋',students:'♙',more:'▦'})[id];btn.textContent=label;btn.onclick=()=>{if(id==='forms'){if(docsCanReplaceEditor())openDocsView('templates');return}workspaceGoto(id);if(id==='students')refreshStudentDirectory().then(()=>refreshStudentInsights()).then(()=>refreshStudentCareIndex()).then(()=>loadMigratedA4()).catch(e=>say(e.message))};workspaceNav.append(btn)}
 const settingsButton=document.createElement('button');settingsButton.type='button';settingsButton.id='workspaceSettingsLink';settingsButton.textContent='⚙ الإعدادات';settingsButton.onclick=()=>workspaceGoto('settings');
@@ -6906,6 +6926,7 @@ for(const [label,description,action] of [
  ['الإعدادات','الحساب والمدرسة والخصوصية',()=>{workspaceGoto('settings');dsOpenTab('overview')}]
 ]){const b=document.createElement('button');b.type='button';b.className='btn';const title=document.createElement('strong'),note=document.createElement('small');title.textContent=label;note.textContent=description;b.append(title,note);b.onclick=action;moreLinks.append(b)}
 workspacePages.followup.append(followupIntro);workspacePages.more.append(moreIntro);
+const fieldworkMetrics=document.createElement('section');fieldworkMetrics.id='docsFieldworkMetrics';fieldworkMetrics.className='panel';fieldworkMetrics.setAttribute('aria-live','polite');workspacePages.followup.append(fieldworkMetrics);docsFieldworkMetricsRefresh().catch(()=>{});
 const measureIntro=document.createElement('section');measureIntro.className='panel docs-centered-intro';measureIntro.innerHTML='<h2>القياس والتقويم</h2><p class="muted">المقاييس التربوية والاستبانات ونتائجها المجمعة.</p>';const measureRecords=document.createElement('button');measureRecords.type='button';measureRecords.className='btn';measureRecords.textContent='سجلات القياس والتقويم المحفوظة';measureRecords.onclick=()=>docsOpenDomainRecords('measure');measureIntro.append(measureRecords);workspacePages.measure.prepend(measureIntro);
 const compactHomeGrid=document.createElement('section');compactHomeGrid.id='docsCompactHomeGrid';compactHomeGrid.setAttribute('aria-label','الأقسام الرئيسية');for(const [id,label,pattern,path] of docsHomeGroups){const b=document.createElement('button');b.type='button';b.dataset.homeGroup=id;const title=document.createElement('strong');title.textContent=label;b.append(orangeIcon(path),title);b.onclick=()=>docsOpenHomeGroup(id);compactHomeGrid.append(b)}
 function applyEditorialHome(){
