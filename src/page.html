@@ -2026,7 +2026,7 @@ function docsContentDisplay(){
  const result=docsContentScanResult;if(!result||result.owner!==activeUser)return;
  const rows=result.rows;
  const groups=[
- ['تم فحص المحتوى',rows.filter(x=>x.classification==='content-found').length],
+ ['محتوى موجود (لا يعني اكتماله أو اعتماده)',rows.filter(x=>x.classification==='content-found').length],
  ['محتوى فارغ يحتاج مراجعة',rows.filter(x=>x.classification==='empty').length],
  ['حقول محلية تحتاج مراجعة',rows.filter(x=>x.classification==='fields-to-review').length],
  ['تعذر الوصول إلى التفاصيل',rows.filter(x=>x.classification==='unavailable').length],
@@ -2052,7 +2052,8 @@ $('auditScanContent').onclick=async()=>{
    const item=records[next++],type=item.accountSourceTable||item.source_table||'local',id=String(item.source_record_id||item.id||''),title=String(item.title||item.kind||'سجل');
    try{
     let content,kind;
-    if(type==='local'){content=item;kind='local'}
+    if(item.localRecord){content=item.localRecord;kind='local'}
+    else if(type==='local'){content=item;kind='local'}
     else if(originalA4Ids.has(id)||type==='a4'||item.review_group==='أصل عملي'){
      const response=await docsOfflineFetch('/api/students/a4-record?id='+encodeURIComponent(id));content=response.record;kind='a4';
     }else{
@@ -2061,6 +2062,7 @@ $('auditScanContent').onclick=async()=>{
     if(!content)throw Error('لا تتوفر تفاصيل السجل');
     rows.push({type,id,title,...docsContentClassify(content,kind),reason:'التصنيف مبدئي؛ لا يثبت الاعتماد أو اكتمال الشواهد المطلوبة'});
    }catch(error){rows.push({type,id,title,classification:'unavailable',reason:'تعذر تحميل المحتوى؛ لا يُعتبر ناقصًا تلقائيًا'})}
+   if(owner!==activeUser||token!==docsContentScanToken)return;
    finished++;
    if(finished%5===0||finished===total)$('auditContentProgress').textContent='جارٍ فحص محتوى الأعمال الأصلية: '+finished+' / '+total+' — لم تُغيّر أي سجلات.';
   }
@@ -2071,14 +2073,14 @@ $('auditScanContent').onclick=async()=>{
   docsContentScanResult={owner,rows,checkedAt:hijriToday()};
   docsContentDisplay();
   $('auditContentProgress').textContent='انتهى فحص '+rows.length+' سجلًا. النتائج مبدئية؛ وجود نص لا يعني اعتماد العمل، ولا غياب شاهد ظاهر يعني إثبات فقدانه. البيانات لم تُرسل لخدمة ذكاء اصطناعي.';
- }finally{button.disabled=false}
+ }finally{if(owner===activeUser&&token===docsContentScanToken)button.disabled=false}
 };
 $('auditContentExport').onclick=()=>{
  if(!docsContentScanResult||docsContentScanResult.owner!==activeUser)return;
  const url=URL.createObjectURL(new Blob([docsContentCsv(docsContentScanResult.rows)],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');
  a.href=url;a.download='فحص-محتوى-الأعمال.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
 };
-document.addEventListener('athat-docs-logout',()=>{docsContentScanToken++;docsContentScanResult=null;const root=$('auditContentResults');if(root)root.replaceChildren();$('auditContentExport').disabled=true;$('auditContentProgress').textContent='سجّل الدخول لبدء فحص المحتوى.'});
+document.addEventListener('athat-docs-logout',()=>{docsContentScanToken++;docsContentScanResult=null;$('auditScanContent').disabled=false;const root=$('auditContentResults');if(root)root.replaceChildren();$('auditContentExport').disabled=true;$('auditContentProgress').textContent='سجّل الدخول لبدء فحص المحتوى.'});
 
 let auditShown=50;
 function auditText(value){return String(value==null?'':value).normalize('NFKC').replace(/[\u064B-\u065F\u0670]/g,'').replace(/\s+/g,' ').trim().toLowerCase()}
