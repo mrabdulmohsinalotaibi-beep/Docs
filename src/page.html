@@ -4798,6 +4798,18 @@ async function docsFieldworkRenderStudent(panel,key,isCurrent){
  }
  const lock=document.createElement('button');lock.type='button';lock.textContent='قفل الحالات';lock.onclick=()=>{docsFieldworkLock();if(valid())docsFieldworkRenderStudent(panel,key,isCurrent).catch(()=>{})};panel.append(lock);
  const records=await docsFieldworkRepo().list();if(!valid()||docsFieldworkSession!==session)return;
+ const attendanceCurrent=()=>valid()&&docsFieldworkSession===session&&activeUser===session.accountId&&db===session.database;
+ const attendanceBox=document.createElement('section'),attendanceTitle=document.createElement('b');attendanceTitle.textContent='وقائع المواظبة المحلية المشفرة';attendanceBox.append(attendanceTitle);panel.append(attendanceBox);
+ try{
+  const batches=await new Promise((ok,no)=>{const q=session.database.transaction('cloudSnapshots','readonly').objectStore('cloudSnapshots').getAll();q.onsuccess=()=>ok(q.result||[]);q.onerror=()=>no(q.error)});
+  if(!attendanceCurrent())return;
+  const unique=new Map();
+  for(const batch of batches){if(batch.kind!=='local-fieldwork-encrypted'||batch.owner!==session.accountId||!batch.caseId?.startsWith('attendance-'))continue;const clear=await session.caseCipher.open(session.accountId,batch);if(!attendanceCurrent())return;if(!Array.isArray(clear.events))throw Error('سجل مواظبة غير صالح');for(const event of clear.events){if(event?.studentId!==key)continue;if(!/^14\d{2}\/\d{2}\/\d{2}$/.test(event.date)||!['absence','late'].includes(event.kind))throw Error('واقعة غير صالحة');unique.set(JSON.stringify([event.date,event.kind]),event)}}
+  if(!attendanceCurrent())return;
+  const events=[...unique.values()].sort((a,b)=>b.date.localeCompare(a.date)||a.kind.localeCompare(b.kind));
+  const count=document.createElement('p');count.textContent='غياب: '+events.filter(e=>e.kind==='absence').length+' · تأخر: '+events.filter(e=>e.kind==='late').length+' — الوقائع المحلية المشفرة فقط، وليست إجمالي السجل الرسمي.';attendanceBox.append(count);
+  const details=document.createElement('details'),heading=document.createElement('summary');heading.textContent='عرض الوقائع ('+events.length+')';details.append(heading);for(const event of events){const p=document.createElement('p');p.textContent=event.date+' هـ · '+(event.kind==='absence'?'غياب':'تأخر');details.append(p)}attendanceBox.append(details);
+ }catch{if(!attendanceCurrent())return;const notice=document.createElement('p');notice.textContent='تعذر قراءة المواظبة المشفرة؛ الأعداد غير معروفة.';attendanceBox.append(notice)}
  const view=window.docsFieldwork.projectFieldworkCases(records,{studentId:key,today:hijriToday()});
  const canEdit=()=>valid()&&docsFieldworkSession===session&&studentIndex.some(s=>s.key===key);
  const refreshCases=async()=>{if(canEdit())await docsFieldworkRenderStudent(panel,key,isCurrent);docsRenderDailyBrief().catch(()=>{})};
