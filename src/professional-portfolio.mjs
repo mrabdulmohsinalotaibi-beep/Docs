@@ -78,7 +78,7 @@ export function buildTermPortfolio(rows,{period,normalizeDate,classify,followups
  const entries=[],undated=[];
  for(const row of rows){
   if(!row||row.kind==='ملف الإنجاز')continue;
-  const date=normalizeDate(row.date_text||row.date_hijri||row.hijriDate||(row.accountSourceTable==='local'&&!row.sourceA4?row.created:''));
+  const date=normalizeDate(row.date_text||row.date_hijri||row.hijriDate||(row.accountSourceTable==='local'&&!row.sourceA4&&!row.accountOrigin&&!row.recoveredAt?row.created:''));
   const hasDay=date.length===10;
   if(!hasDay)undated.push(row);
   if(period.start&&(!hasDay||date<period.start||date>period.end))continue;
