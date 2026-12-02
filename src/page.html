@@ -2145,6 +2145,8 @@ function docsAccountOriginals(){
  for(const row of nativeA4Rows()){const id=String(row.source_record_id||'');if(id)originals.set('a4:'+id,{...row,accountRecordKind:'a4',accountSourceTable:row.source_table||'a4'})}
  for(const doc of docs){
   if(!valid(doc))continue;
+  // Empty independent drafts count, but an empty linked copy must not mask its source.
+  if((doc.sourceA4||docsGuidanceOrigin(doc))&&!String(doc.body??'').trim()&&!Object.values(doc.fields||{}).some(v=>String(v??'').trim())&&!(doc.photos||[]).length)continue;
   if(doc.sourceA4){
    const id=String(doc.sourceA4),key='a4:'+id,original=originals.get(key);
    // A local edit may contain the explicit status missing from the migrated index.
