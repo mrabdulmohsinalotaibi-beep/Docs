@@ -2141,7 +2141,7 @@ function docsCanonicalKey(document){
 // Unified, read-only account originals.
 function docsAccountOriginals(){
  const originals=new Map();
- const valid=doc=>String(doc.body||'').trim()||Object.values(doc.fields||{}).some(v=>String(v||'').trim())||(doc.photos||[]).length;
+ const valid=doc=>Boolean(String(doc.id??'').trim());
  for(const row of nativeA4Rows()){const id=String(row.source_record_id||'');if(id)originals.set('a4:'+id,{...row,accountRecordKind:'a4',accountSourceTable:row.source_table||'a4'})}
  for(const doc of docs){
   if(!valid(doc))continue;
@@ -2183,7 +2183,8 @@ function docsAccountOriginals(){
    continue;
   }
   const id=docsCanonicalKey(doc),key='local:'+id;
-  if(!originals.has(key))originals.set(key,{...doc,source_record_id:id,accountSourceTable:'local'});
+  const previous=originals.get(key);
+  if(!previous||String(doc.id)===id)originals.set(key,{...doc,source_record_id:id,accountSourceTable:'local'});
  }
  if(guidanceLoadedUser===activeUser)for(const record of guidanceRecords){
   const id=String(record.source_record_id||''),type=String(record.source_table||'guidance');
@@ -2512,8 +2513,7 @@ function docsRenderMobileRecent(){
  const root=$('docsMobileRecentList');if(!root)return;root.replaceChildren();
  if(!activeUser)return;
  const date=row=>{const value=row.updated_at||row.updated||row.created_at||row.created;const n=Number(value);return Number.isFinite(n)&&n>0?n:(Date.parse(value)||0)};
- const originals=docsAccountOriginals(),localKeys=new Set(originals.filter(row=>row.accountSourceTable==='local').map(row=>String(row.source_record_id)));
- for(const doc of docs){const key=docsCanonicalKey(doc);if(!doc.sourceA4&&!docsGuidanceOrigin(doc)&&!localKeys.has(key)){originals.push({...doc,source_record_id:key,accountSourceTable:'local'});localKeys.add(key)}}
+ const originals=docsAccountOriginals();
  const rows=originals.filter(row=>classifyDocsWorkStatus(row.status)!=='archived').sort((a,b)=>date(b)-date(a)).slice(0,5);
  if(!rows.length){const empty=document.createElement('p');empty.className='muted';empty.textContent='تظهر هنا أحدث الأعمال المتاحة لحسابك. ابدأ بإنشاء مستند أو افتح مستنداتك.';root.append(empty);return}
  const owner=activeUser;
