@@ -3049,7 +3049,7 @@ function docsRenderProfessionalPortfolio(rows){
   const planValue=model.plan.length?Math.round(100*planDone/model.plan.length)+'٪':'—';
   const planLabel='تنفيذ مهام الخطة'+(model.plan.length?' ('+planDone+' من '+model.plan.length+')':'');
   for(const [label,value,entries] of [
-   ['مكتملة أو معتمدة',model.completed.length,model.completed],[planLabel,planValue,model.plan],
+   ['موسومة مكتملة أو معتمدة',model.completed.length,model.completed],[planLabel,planValue,model.plan],
    ['أعمال لها شاهد متاح',model.evidence.length,model.evidence],['أعمال لها قياس أثر معتمد',model.measurementReady?model.measured.length:'—',model.measured]
   ]){
    const button=docsPortfolioButton('',()=>forRows(label,entries));button.disabled=!entries.length;
