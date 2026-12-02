@@ -28,7 +28,7 @@ jobs:
         with:
           node-version: '22'
       - run: node scripts/build-worker.mjs --check
-      - run: npm install --no-save --package-lock=false @playwright/test@1.51.1
+      - run: npm install --no-save --package-lock=false @playwright/test@1.58.2
       - if: runner.os == 'Linux'
         run: npx playwright install --with-deps chromium firefox
       - if: runner.os == 'macOS'
@@ -422,6 +422,7 @@ jobs:
               }finally{await browser.close()}
             }
           }finally{server.close();probeServer.close()}
+          await import('node:fs/promises').then(fs=>fs.writeFile('browser-results/summary.json',JSON.stringify({engines:process.env.TEST_ENGINES,failures},null,2)));
           if(failures)process.exitCode=1;
           EOF
           node browser-smoke.mjs
@@ -430,4 +431,4 @@ jobs:
         with:
           name: browser-results-${{ runner.os }}
           path: browser-results/
-          if-no-files-found: ignore
+          if-no-files-found: error
