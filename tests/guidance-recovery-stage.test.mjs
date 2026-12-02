@@ -40,7 +40,8 @@ test('duplicate origin is blocked and no completion inferred',async()=>{
  const c=base();c.entries=snapshot([{...row,status:''}]);p=await stageGuidanceRecovery(c);assert.equal(p.candidates[0].status,'');
 });
 test('invalid date and missing template are not fabricated',async()=>{
- const b=base();b.entries=snapshot([{...row,date_hijri:''}]);let p=await stageGuidanceRecovery(b);assert.equal(p.review[0].reason,'date-review-required');
+ const b=base();b.entries=snapshot([{...row,date_hijri:'1448/13/02'}]);let p=await stageGuidanceRecovery(b);assert.equal(p.review[0].reason,'date-review-required');
+ const missing=base();missing.entries=snapshot([{...row,date_hijri:'',status:null}]);p=await stageGuidanceRecovery(missing);assert.equal(p.candidates.length,1);assert.equal(p.candidates[0].hijriDate,'');assert.equal(p.candidates[0].status,'');assert.equal(p.review.length,0);
  const c=base();c.catalog=[];p=await stageGuidanceRecovery(c);assert.equal(p.review[0].reason,'template-missing');
 });
 

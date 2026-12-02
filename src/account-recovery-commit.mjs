@@ -33,7 +33,8 @@ export async function commitRecoveryFromVerifiedFile({accountId,database,file,pa
  const candidates=plan.candidates.map(d=>{
   // Full original raw fields remain in the encrypted recovery file, not in the AI/editor model.
   const {recoveryOriginal,...native}=d;
-  return {...native,created:now,updated:now};
+  const validTimestamp=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(value)&&Number.isFinite(Date.parse(value))&&Date.parse(value)<=Date.parse(now);
+  return {...native,created:validTimestamp(recoveryOriginal?.createdAt)?new Date(recoveryOriginal.createdAt).toISOString():null,updated:now,recoveredAt:now};
  });
  return new Promise((resolve,reject)=>{
   let failure,added=0;
