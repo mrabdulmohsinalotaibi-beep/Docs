@@ -9,9 +9,9 @@ assert.ok(match,'Embedded Service Worker source exists');
 const sw=JSON.parse(match[1]);
 const page=JSON.parse(worker.match(/^const PAGE=("(?:\\.|[^"\\])*");/)[1]);
 test('offline shell installs only when all executable assets are cached',()=>{
- assert.match(sw,/const CACHE_NAME='athat-docs-shell-v47';/);
- assert.doesNotMatch(sw,/const CACHE_NAME='athat-docs-shell-v46';/);
- for(const asset of ['/brand.svg?v=21','/app-icon.svg?v=23','/pwa-icon-192.png?v=23','/pwa-icon-512.png?v=23','/icon.png?v=21']) assert.ok(sw.includes(asset), 'Offline brand asset missing: '+asset);
+ assert.match(sw,/const CACHE_NAME='athat-docs-shell-v48';/);
+ assert.doesNotMatch(sw,/const CACHE_NAME='athat-docs-shell-v47';/);
+ for(const asset of ['/brand.svg?v=24','/app-icon.svg?v=24','/pwa-icon-192.png?v=24','/pwa-icon-512.png?v=24','/icon.png?v=24','/share-logo.png?v=24']) assert.ok(sw.includes(asset), 'Offline brand asset missing: '+asset);
  assert.match(sw,/OFFLINE_CORE_MISSING/);
  assert.match(sw,/Promise\.all\(\['\/', '\/peer-sync\.js', '\/auto-sync\.js'\]/);
  assert.match(sw,/url\.pathname\.startsWith\('\/api\/'\)/);
@@ -74,3 +74,6 @@ test('gradient brand is served with an intact bilingual mark and transparent doc
 test('explicit PWA update accepts the deployed manifest theme',()=>{assert.match(page,/manifest\.theme_color!==['"]#143E58['"]/);assert.doesNotMatch(page,/manifest\.theme_color!==['"]#484443['"]/);});
 
  test('install and update keep the same app identity and expose a user-driven installation control',()=>{assert.ok(page.includes('docsInstallApp'));assert.ok(page.includes('beforeinstallprompt'));assert.ok(page.includes('docsInstallConfirm'));assert.ok(page.includes('href="/?update=1"'));assert.ok(page.includes('docs-complete-brand'));});
+
+ test('public link preview uses the same square brand artwork, without any account-specific data',async()=>{const {default:app}=await import('data:text/javascript;base64,'+Buffer.from(worker).toString('base64'));const base='https://docs.athat.app';const html=await (await app.fetch(new Request(base+'/'),{})).text();assert.ok(html.includes('property="og:image" content="'+base+'/share-logo.png?v=24"'));assert.ok(html.includes('name="twitter:image" content="'+base+'/share-logo.png?v=24"'));const png=Buffer.from(await (await app.fetch(new Request(base+'/share-logo.png?v=24'),{})).arrayBuffer());const icon=Buffer.from(await (await app.fetch(new Request(base+'/pwa-icon-512.png?v=24'),{})).arrayBuffer());assert.equal(png.readUInt32BE(16),512);assert.equal(png.readUInt32BE(20),512);assert.deepEqual(png,icon);});
+test('article-first home uses real canonical records and retains all services',()=>{assert.ok(page.includes("editorialHome.append(orangeSearch,editorialSummary,mobileRecent,compactHomeGrid)"));assert.ok(page.includes("docsWorkCenterCounts(originals)"));assert.ok(page.includes("docsOpenOriginalList(b.querySelector('span').textContent"));assert.ok(page.includes("['documents','سجلاتي']"));assert.ok(page.includes("['المتابعة اليومية','المواعيد والمهام والحالات'"));assert.ok(page.includes('docs-approved-editorial-brand-v24'));assert.ok(page.includes("if(owner!==activeUser)return;docsWorkOpen(row)"));assert.ok(page.includes("editorialSummary.querySelectorAll('strong')"));});
