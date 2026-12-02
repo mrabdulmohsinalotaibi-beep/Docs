@@ -700,15 +700,13 @@ body.docs-pdf-modal-open{overflow:hidden}
 }
 @media print{#workspaceNav,.docs-premium-home-stats,.docs-records-split{display:none!important}}
 </style><style id="docs-wizard-css">
-#editor #compactProgramChoice[hidden],#editor [hidden].a4-steps,#editor [hidden].docs-wizard-actions,#editor [hidden].docs-program-disclosure,#editor #athatAi[hidden],#editor .docs-program-extras [hidden]{display:none!important}
+#editor #compactProgramChoice[hidden],#editor [hidden].a4-steps,#editor [hidden].docs-wizard-actions,#editor [hidden].docs-program-disclosure,#editor #athatAi[hidden],#editor #officialFields > label[hidden]{display:none!important}
 #editor[data-compact-program] :is(#docKind,.student-choose-wrap,.official-head .org,.official-head .ministry,.paper>.official-title,.official-foot,#docsCompleteness,#printDoc,#saveDocCopy){display:none}
 #editor[data-compact-program] .official-head,#editor[data-compact-program] .fields{display:block}
 #editor[data-compact-program] .fields select{width:auto;margin-block:8px}
 #editor[data-compact-program] .paper{width:100%;min-height:0;padding:12px;margin:12px 0;border:0;box-shadow:none}
 #editor[data-compact-program] .official-head .ref{text-align:start}
 #editor[data-compact-program] .official-fields textarea{min-height:62px}
-.docs-program-extras{grid-column:1/-1;padding:8px 0}
-.docs-program-extras summary{cursor:pointer}
 .docs-hijri-picker,.docs-program-disclosure{margin-block:6px}
 .docs-hijri-dialog{width:min(95vw,440px);border:1px solid #D8E5EB;border-radius:14px;padding:12px;direction:rtl}
 .docs-hijri-dialog::backdrop{background:#18181880}
@@ -1461,10 +1459,6 @@ function renderFields(fields,values){
   ['الفئة المستهدفة','الفئة المستهدفة'],['الهدف','الهدف'],
   ['ما تم تنفيذه','ما تم تنفيذه'],['مؤشر الإنجاز المتحقق','النتيجة أو المتابعة']
  ]);
- const extras=document.createElement('details');
- const summary=document.createElement('summary');summary.textContent='تفاصيل إضافية';
- const extraFields=document.createElement('div');extraFields.className='official-fields';
- extras.className='docs-program-extras';extras.append(summary,extraFields);
  const ordered=compact?[...fields.filter(f=>programFields.has(f.split('|')[0])),...fields.filter(f=>!programFields.has(f.split('|')[0]))]:fields;
  ordered.forEach(field=>{
   const [label,hint]=field.split('|'),def=activeTemplate?.officialDefinitions?.find(x=>x.label===label),kind=def?.kind||hint;
@@ -1522,13 +1516,9 @@ function renderFields(fields,values){
    actions.append(addRow,addCol);wrap.append(input,grid,actions);renderGrid();
   }else wrap.append(input);
   if(compact&&label==='تاريخ نهاية التنفيذ الهجري')wrap.append(docsHijriPickerButton(input));
-  if(!compact||programFields.has(label))el.append(wrap);
-  else{
-   extraFields.append(wrap);
-   if(['معرّف البرنامج','معرّف الخطة المرتبطة','اسم البرنامج (من الخطة)','اسم البرنامج أو العمل المنفذ','تاريخ التنفيذ الهجري','حالة المستند'].includes(label))wrap.hidden=true;
-  }
+  if(compact&&['معرّف البرنامج','معرّف الخطة المرتبطة','اسم البرنامج (من الخطة)','اسم البرنامج أو العمل المنفذ','تاريخ التنفيذ الهجري','حالة المستند'].includes(label))wrap.hidden=true;
+  el.append(wrap);
  });
- if(compact)el.append(extras);
 }
 
 let aiAuthToken='',aiSuggested={},aiSuggestedSource={},aiBusy=false,aiManualSave=false,aiUndo=[];
