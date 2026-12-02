@@ -2016,9 +2016,9 @@ function docsContentClassify(record,kind){
  const evidence=docsContentEvidenceCount(record,kind==='a4');
  const signed=kind==='a4'?(payload.signers||fields.signers||[]):record.signature;
  const signatures=Array.isArray(signed)?signed.filter(x=>x&&typeof x.signature==='string'&&x.signature.trim()).length:(typeof signed==='string'&&signed.trim()?1:0);
- const missing=kind==='local'&&Array.isArray(record.template?.fields)?record.template.fields.filter(f=>!String(fields[f]||'').trim()).length:null;
+ const missing=kind==='local'&&Array.isArray(record.template?.fields)?record.template.fields.map(f=>String(f).split('|')[0].trim()).filter(Boolean).filter(f=>!String(fields[f]??'').trim()).length:null;
  // Content and evidence existence are separate from approval; do not certify completion from a record index.
- const classification=!contentLength&&!evidence?'empty':missing>0?'fields-to-review':'content-found';
+ const classification=!contentLength&&!evidence&&!signatures?'empty':missing>0?'fields-to-review':!contentLength?'evidence-only':'content-found';
  return {classification,contentLength,fieldCount:meaningful.length,evidence,signatures,missingFields:missing};
 }
 function docsContentDisplay(){
@@ -2028,6 +2028,7 @@ function docsContentDisplay(){
  const groups=[
  ['محتوى موجود (لا يعني اكتماله أو اعتماده)',rows.filter(x=>x.classification==='content-found').length],
  ['محتوى فارغ يحتاج مراجعة',rows.filter(x=>x.classification==='empty').length],
+ ['شواهد أو توقيع دون محتوى نصي',rows.filter(x=>x.classification==='evidence-only').length],
  ['حقول محلية تحتاج مراجعة',rows.filter(x=>x.classification==='fields-to-review').length],
  ['تعذر الوصول إلى التفاصيل',rows.filter(x=>x.classification==='unavailable').length],
  ['سجلات بها شواهد ظاهرة',rows.filter(x=>x.evidence>0).length],
@@ -2037,8 +2038,8 @@ function docsContentDisplay(){
  $('auditContentExport').disabled=false;
 }
 function docsContentCsv(rows){
- const header=['المصدر','المعرف','العنوان','نتيجة فحص المحتوى','عدد الحقول المعبأة','عدد الشواهد الظاهرة','عدد التواقيع المحفوظة','الملاحظة'];
- return '\uFEFF'+[header,...rows.map(x=>[x.type,x.id,x.title,x.classification,x.fieldCount??'',x.evidence??'',x.signatures??'',x.reason||''])].map(row=>row.map(auditCsvCell).join(',')).join('\r\n');
+ const header=['المصدر','المعرف','العنوان','نتيجة فحص المحتوى','عدد الحقول المعبأة','عدد حقول النموذج الفارغة (إن عُرفت)','عدد الشواهد الظاهرة','عدد التواقيع المحفوظة','الملاحظة'];
+ return '\uFEFF'+[header,...rows.map(x=>[x.type,x.id,x.title,x.classification,x.fieldCount??'',x.missingFields??'',x.evidence??'',x.signatures??'',x.reason||''])].map(row=>row.map(auditCsvCell).join(',')).join('\r\n');
 }
 $('auditScanContent').onclick=async()=>{
  if(!activeUser||!db){$('auditContentProgress').textContent='افتح حسابك أولًا لفحص السجلات الخاصة به.';return}
