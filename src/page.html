@@ -4808,6 +4808,27 @@ async function docsFieldworkRenderStudent(panel,key,isCurrent){
   if(!attendanceCurrent())return;
   const events=[...unique.values()].sort((a,b)=>b.date.localeCompare(a.date)||a.kind.localeCompare(b.kind));
   const count=document.createElement('p');count.textContent='غياب: '+events.filter(e=>e.kind==='absence').length+' · تأخر: '+events.filter(e=>e.kind==='late').length+' — الوقائع المحلية المشفرة فقط، وليست إجمالي السجل الرسمي.';attendanceBox.append(count);
+  const comparison=document.createElement('p');comparison.textContent='جارٍ مقارنة الوقائع المحلية بالفهرس الرسمي المتاح…';attendanceBox.append(comparison);
+  void (async()=>{
+   try{
+    const source=await docsOfflineFetch('/api/guidance/records?student='+encodeURIComponent(key));
+    if(!attendanceCurrent())return;
+    if(!Array.isArray(source.records)||source.records.length>=1000)throw Error('فهرس غير مكتمل');
+    const official=new Set();
+    for(const item of source.records.filter(r=>r.source_table==='attendance')){
+     if(!attendanceCurrent())return;
+     const detail=await docsOfflineFetch('/api/guidance/record?type=attendance&id='+encodeURIComponent(item.source_record_id));
+     if(!attendanceCurrent())return;
+     const record=detail.record,raw=record?.fields?.['نوع الواقعة'],date=docsFollowupDate(record?.date_hijri);
+     const kind=({'غياب':'absence','تأخر':'late','التأخر':'late','التأخر الصباحي':'late',absence:'absence',late:'late'})[raw];
+     if(record?.student_key!==key||!date||!['absence','late'].includes(kind))throw Error('تعذر المطابقة');
+     official.add(JSON.stringify([date,kind]));
+    }
+    if(!attendanceCurrent())return;
+    const overlap=events.filter(e=>official.has(JSON.stringify([e.date,e.kind]))).length;
+    comparison.textContent='مطابقة الفهرس المتاح: '+overlap+' واقعة مشتركة · '+(events.length-overlap)+' واقعة محلية غير مطابقة · '+official.size+' واقعة يومية مميزة في المصدر الرسمي'+(source.offline?' (نسخة الجهاز)':'')+'. هذه مقارنة وليست إجماليًا معتمدًا.';
+   }catch{if(attendanceCurrent())comparison.textContent='تعذرت مطابقة الفهرس الرسمي؛ تبقى الأعداد المحلية منفصلة.'}
+  })();
   const details=document.createElement('details'),heading=document.createElement('summary');heading.textContent='عرض الوقائع ('+events.length+')';details.append(heading);for(const event of events){const p=document.createElement('p');p.textContent=event.date+' هـ · '+(event.kind==='absence'?'غياب':'تأخر');details.append(p)}attendanceBox.append(details);
  }catch{if(!attendanceCurrent())return;const notice=document.createElement('p');notice.textContent='تعذر قراءة المواظبة المشفرة؛ الأعداد غير معروفة.';attendanceBox.append(notice)}
  const view=window.docsFieldwork.projectFieldworkCases(records,{studentId:key,today:hijriToday()});
