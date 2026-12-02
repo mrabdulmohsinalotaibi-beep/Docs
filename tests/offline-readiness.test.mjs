@@ -9,9 +9,9 @@ assert.ok(match,'Embedded Service Worker source exists');
 const sw=JSON.parse(match[1]);
 const page=JSON.parse(worker.match(/^const PAGE=("(?:\\.|[^"\\])*");/)[1]);
 test('offline shell installs only when all executable assets are cached',()=>{
- assert.match(sw,/const CACHE_NAME='athat-docs-shell-v47';/);
- assert.doesNotMatch(sw,/const CACHE_NAME='athat-docs-shell-v46';/);
- for(const asset of ['/brand.svg?v=21','/app-icon.svg?v=23','/pwa-icon-192.png?v=23','/pwa-icon-512.png?v=23','/icon.png?v=21']) assert.ok(sw.includes(asset), 'Offline brand asset missing: '+asset);
+ assert.match(sw,/const CACHE_NAME='athat-docs-shell-v48';/);
+ assert.doesNotMatch(sw,/const CACHE_NAME='athat-docs-shell-v47';/);
+ for(const asset of ['/brand.svg?v=24','/app-icon.svg?v=24','/pwa-icon-192.png?v=24','/pwa-icon-512.png?v=24','/icon.png?v=24','/share-logo.png?v=24']) assert.ok(sw.includes(asset), 'Offline brand asset missing: '+asset);
  assert.match(sw,/OFFLINE_CORE_MISSING/);
  assert.match(sw,/Promise\.all\(\['\/', '\/peer-sync\.js', '\/auto-sync\.js'\]/);
  assert.match(sw,/url\.pathname\.startsWith\('\/api\/'\)/);

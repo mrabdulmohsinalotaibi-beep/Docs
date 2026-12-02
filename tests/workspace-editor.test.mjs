@@ -55,10 +55,12 @@ test('opening an original prepopulates documented source fields without inventin
 });
 
 test('five primary navigation pages including Forms exist and Settings is separate',()=>{
- assert.match(appScript,/\['home','الرئيسية'\],\['students','الطلاب'\],\['forms','النماذج'\],\['followup','المتابعة'\],\['more','المزيد'\]/);
+ assert.match(appScript,/\['home','الرئيسية'\],\['documents','سجلاتي'\],\['forms','إنشاء جديد'\],\['students','الطلاب'\],\['more','المزيد'\]/);
  assert.match(page,/#workspaceNav\{grid-template-columns:repeat\(5,minmax\(0,1fr\)\)!important/);
  assert.match(appScript,/if\(id==='forms'\)\{if\(docsCanReplaceEditor\(\)\)openDocsView\('templates'\);return\}/);
  assert.match(appScript,/workspacePages\.messages/);
+ assert.ok(appScript.includes("['المتابعة اليومية','المواعيد والمهام والحالات',()=>workspaceGoto('followup')]"));
+ assert.ok(appScript.includes("if(id==='documents'){docsCategoryGroup=null;activateDocsTab('all');openDocsView('works');return}"));
  assert.match(appScript,/settingsButton\.onclick=\(\)=>workspaceGoto\('settings'\)/);
  assert.match(appScript,/workspacePages\.documents\.append\(recordsHeader,selector,originalWorks,docsGuidancePanel,originalArchive,review\)/);
  assert.match(appScript,/workspacePages\.home\.append\(originalHero,categoryPanel,premiumMetrics,dailyBrief,workCenter,latestHeading,cards\)/);
