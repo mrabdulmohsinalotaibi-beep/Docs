@@ -5646,11 +5646,11 @@ settingsHub.className='panel';
 settingsHub.innerHTML=`
  <style>
  #docsSettingsHub{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
- .ds-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin:14px 0}.ds-legacy{display:block}.ds-advanced{margin:14px 0;padding:12px;border:1px solid #D8E5EB;border-radius:14px;background:#fff}.ds-advanced>summary{cursor:pointer;color:#155B88;font-weight:700}.ds-advanced .ds-card{margin-top:12px}.ds-card details{margin-top:10px}.ds-card summary{cursor:pointer;font-weight:650;color:#155B88}.ds-card .ds-quick{gap:8px}
- .ds-card{padding:18px;border:1px solid #D8E5EB;border-radius:16px;background:#fff;min-width:0;box-shadow:0 3px 15px #155B880a}
- .ds-card h3{margin:0 0 8px;font-size:18px;color:#155B88}.ds-card p{font-size:13px;color:#526773;line-height:1.8}
+ .ds-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin:14px 0}.ds-legacy{display:block}.ds-advanced{margin:14px 0;padding:12px;border:1px solid #D5D1C8;border-radius:14px;background:#fff}.ds-advanced>summary{cursor:pointer;color:#484443;font-weight:700}.ds-advanced .ds-card{margin-top:12px}.ds-card details{margin-top:10px}.ds-card summary{cursor:pointer;font-weight:650;color:#484443}.ds-card .ds-quick{gap:8px}
+ .ds-card{padding:18px;border:1px solid #D5D1C8;border-radius:16px;background:#fff;min-width:0;box-shadow:0 3px 15px #4844430a}
+ .ds-card h3{margin:0 0 8px;font-size:18px;color:#484443}.ds-card p{font-size:13px;color:#625E5B;line-height:1.8}
  .ds-card button{margin:5px 5px 5px 0;border-radius:9px;min-height:43px}
- .ds-pill{display:inline-flex;align-items:center;gap:6px;background:#EDF5F9;color:#155B88;border:1px solid #D8E5EB;border-radius:99px;padding:5px 11px;font-size:12px}
+ .ds-pill{display:inline-flex;align-items:center;gap:6px;background:#ECE9E0;color:#484443;border:1px solid #D5D1C8;border-radius:99px;padding:5px 11px;font-size:12px}
  .ds-metric{font-size:27px;font-weight:800;color:#27241C;display:block;margin:9px 0}
  .ds-status{font-size:13px;line-height:1.9;overflow-wrap:anywhere;white-space:pre-wrap}
  .ds-quick{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
@@ -6126,48 +6126,48 @@ workspacePages.settings.addEventListener('focusin',()=>{if(activeUser&&!dsTransf
 /* One responsive settings center: reuse the original controls and handlers without altering stored data. */
 const dsDesignStyle=document.createElement('style');
 dsDesignStyle.textContent=`
-#docsSettingsHub .ds-modern{color:#203B49;direction:rtl}
-#docsSettingsHub .ds-welcome{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;padding:22px 24px;border:1px solid #D8E5EB;border-radius:20px;background:linear-gradient(115deg,#FFFFFF 0%,#FFFFFF 100%);margin-bottom:18px}
-#docsSettingsHub .ds-welcome h2{font-size:clamp(21px,2.6vw,29px);margin:5px 0 7px;color:#155B88}
-#docsSettingsHub .ds-welcome p{margin:0;color:#526773;font-size:13px;line-height:1.9}
-#docsSettingsHub .ds-eyebrow{color:#A77A24;font-size:11px;font-weight:800;letter-spacing:.5px}
-#docsSettingsHub .ds-health-row{display:flex;flex-wrap:wrap;gap:9px}
-#docsSettingsHub .ds-health{display:flex;align-items:center;gap:9px;padding:9px 12px;background:#FFFFFF;border:1px solid #D8E5EB;border-radius:12px;font-size:12px;max-width:265px}
-#docsSettingsHub .ds-health strong{display:block;font-size:12px;color:#203B49}
-#docsSettingsHub .ds-health small{display:block;color:#526773;overflow-wrap:anywhere;font-size:11px}
+#docsSettingsHub .ds-modern{color:#484443;direction:rtl}
+#docsSettingsHub .ds-welcome{display:flex;justify-content:center;text-align:center;align-items:center;flex-wrap:wrap;gap:14px;padding:22px 24px;border:1px solid #D5D1C8;border-radius:20px;background:linear-gradient(115deg,#FFFFFF 0%,#FFFFFF 100%);margin-bottom:18px}
+#docsSettingsHub .ds-welcome h2{font-size:clamp(21px,2.6vw,29px);margin:5px 0 7px;color:#484443}
+#docsSettingsHub .ds-welcome p{margin:0;color:#625E5B;font-size:13px;line-height:1.9}
+#docsSettingsHub .ds-eyebrow{color:#484443;font-size:11px;font-weight:800;letter-spacing:.5px}
+#docsSettingsHub .ds-health-row{display:flex;justify-content:center;flex-wrap:wrap;gap:9px}
+#docsSettingsHub .ds-health{display:flex;align-items:center;gap:9px;padding:9px 12px;background:#FFFFFF;border:1px solid #D5D1C8;border-radius:12px;font-size:12px;max-width:265px}
+#docsSettingsHub .ds-health strong{display:block;font-size:12px;color:#484443}
+#docsSettingsHub .ds-health small{display:block;color:#625E5B;overflow-wrap:anywhere;font-size:11px}
 #docsSettingsHub .ds-dot{display:block;width:10px;height:10px;flex:none;border-radius:50%;background:#d19a1d;box-shadow:0 0 0 3px #eabf5a26}
 #docsSettingsHub .ds-health[data-state=green] .ds-dot{background:#119e70;box-shadow:0 0 0 3px #119e7021}
 #docsSettingsHub .ds-health[data-state=red] .ds-dot{background:#d85b50;box-shadow:0 0 0 3px #d85b5026}
 #docsSettingsHub .ds-layout{display:grid;grid-template-columns:205px minmax(0,1fr);align-items:start;gap:17px}
-#docsSettingsHub .ds-nav{position:sticky;top:14px;display:flex;flex-direction:column;gap:5px;padding:10px;background:#fff;border:1px solid #D8E5EB;border-radius:16px;box-shadow:0 5px 20px #155B8808}
-#docsSettingsHub .ds-nav-btn{display:flex;align-items:center;gap:10px;width:100%;min-height:47px;border:0;border-radius:11px;padding:10px 12px;background:transparent;color:#155B88;font-weight:700;text-align:right;font-size:13px}
-#docsSettingsHub .ds-nav-btn[aria-selected=true]{background:#155B88;color:white;box-shadow:0 4px 9px #155B8817}
+#docsSettingsHub .ds-nav{position:sticky;top:14px;display:flex;flex-direction:column;gap:5px;padding:10px;background:#fff;border:1px solid #D5D1C8;border-radius:16px;box-shadow:0 5px 20px #48444308}
+#docsSettingsHub .ds-nav-btn{display:flex;align-items:center;gap:10px;width:100%;min-height:47px;border:0;border-radius:11px;padding:10px 12px;background:transparent;color:#484443;font-weight:700;text-align:right;font-size:13px}
+#docsSettingsHub .ds-nav-btn[aria-selected=true]{background:#484443;color:white;box-shadow:0 4px 9px #48444317}
 #docsSettingsHub .ds-nav-icon{display:grid;place-items:center;width:26px;height:26px;border:1px solid currentColor;border-radius:8px;flex:none;font-size:15px}
 #docsSettingsHub .ds-content{min-width:0}
 #docsSettingsHub .ds-pane[hidden]{display:none!important}
-#docsSettingsHub .ds-pane-title{font-size:21px;color:#155B88;margin:0 0 5px}
-#docsSettingsHub .ds-pane-desc{margin:0 0 14px;color:#526773;font-size:13px;line-height:1.8}
+#docsSettingsHub .ds-pane-title{text-align:center;font-size:21px;color:#484443;margin:0 0 5px}
+#docsSettingsHub .ds-pane-desc{text-align:center;margin:0 0 14px;color:#625E5B;font-size:13px;line-height:1.8}
 #docsSettingsHub .ds-pane>.panel,#docsSettingsHub .ds-pane>.ds-card,#docsSettingsHub .ds-pane>.ds-transfer-wrap{margin:0 0 14px}
-#docsSettingsHub .ds-card{border:1px solid #D8E5EB;border-radius:17px;padding:19px 20px;box-shadow:0 3px 13px #155B8808;background:#fff}
+#docsSettingsHub .ds-card{border:1px solid #D5D1C8;border-radius:17px;padding:19px 20px;box-shadow:0 3px 13px #48444308;background:#fff}
 #docsSettingsHub .ds-card h3{font-size:17px;margin:0 0 10px}
 #docsSettingsHub .ds-card p{font-size:13px;line-height:1.9;margin:7px 0}
 #docsSettingsHub .ds-card button{min-height:40px;font-size:13px}
-#docsSettingsHub .ds-quick{display:flex;gap:8px;flex-wrap:wrap}
+#docsSettingsHub .ds-quick{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
 #docsSettingsHub .ds-quick button{margin:0}
 #docsSettingsHub .ds-overview-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 14px}
-#docsSettingsHub .ds-shortcut{display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:right;background:#fff;border:1px solid #D8E5EB;border-radius:16px;padding:16px;min-height:88px;color:#155B88}
-#docsSettingsHub .ds-shortcut:hover{background:#EDF5F9;border-color:#197AB9}
+#docsSettingsHub .ds-shortcut{display:flex;align-items:center;justify-content:center;gap:12px;text-align:center;background:#fff;border:1px solid #D5D1C8;border-radius:16px;padding:16px;min-height:88px;color:#484443}
+#docsSettingsHub .ds-shortcut:hover{background:#ECE9E0;border-color:#484443}
 #docsSettingsHub .ds-shortcut strong{display:block;font-size:15px;margin-bottom:4px}
-#docsSettingsHub .ds-shortcut small{display:block;font-size:12px;color:#526773;line-height:1.6}
-#docsSettingsHub .ds-shortcut .ds-arrow{font-size:23px;color:#D99120}
-#docsSettingsHub .ds-notice{padding:13px 16px;border-radius:12px;background:#EDF5F9;color:#526773;font-size:12px;line-height:1.9;margin:0 0 15px}
-#docsSettingsHub .ds-pane .panel{border:1px solid #D8E5EB;border-radius:16px;box-shadow:none;max-width:100%}
+#docsSettingsHub .ds-shortcut small{display:block;font-size:12px;color:#625E5B;line-height:1.6}
+#docsSettingsHub .ds-shortcut .ds-arrow{font-size:23px;color:#484443}
+#docsSettingsHub .ds-notice{padding:13px 16px;border-radius:12px;background:#ECE9E0;color:#625E5B;font-size:12px;line-height:1.9;margin:0 0 15px}
+#docsSettingsHub .ds-pane .panel{border:1px solid #D5D1C8;border-radius:16px;box-shadow:none;max-width:100%}
 #docsSettingsHub .ds-pane .panel h2{font-size:18px}
 #docsSettingsHub .ds-pane #accountSchoolPanel input{max-width:100%}
 #docsSettingsHub .ds-grid{display:none}
 #docsSettingsHub .ds-status{font-size:12px}
-#docsSettingsHub .ds-storage-extra{margin:0 0 14px;border:1px solid #D8E5EB;border-radius:13px;background:#fff;padding:12px 16px}
-#docsSettingsHub .ds-storage-extra>summary{cursor:pointer;font-size:13px;font-weight:750;color:#155B88}
+#docsSettingsHub .ds-storage-extra{margin:0 0 14px;border:1px solid #D5D1C8;border-radius:13px;background:#fff;padding:12px 16px}
+#docsSettingsHub .ds-storage-extra>summary{cursor:pointer;font-size:13px;font-weight:750;color:#484443}
 #docsSettingsHub .ds-storage-extra .ds-card{margin:12px 0 0}
 #docsSettingsHub #settingsPeerSlot{max-width:100%;overflow-x:auto}
 @media(max-width:900px){#docsSettingsHub .ds-layout{grid-template-columns:1fr;gap:13px}#docsSettingsHub .ds-nav{position:static;display:flex;flex-direction:row;gap:7px;overflow-x:auto;scrollbar-width:thin;padding:7px}#docsSettingsHub .ds-nav-btn{width:auto;white-space:nowrap;flex:none;min-height:41px;padding:8px 12px}#docsSettingsHub .ds-welcome{padding:16px 18px}}
