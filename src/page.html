@@ -3096,11 +3096,21 @@ function docsRecordDomain(kind){
  if(specific!==key)for(const [id,pattern] of rules)if(pattern.test(key))return id;
  return 'library';
 }
-function docsGroupMatches(kind){return !docsCategoryGroup||docsRecordDomain(kind)===docsCategoryGroup}
+// Dedicated read-only views over existing record kinds; never rewrite stored records.
+const docsFixedRecordGroups=Object.freeze({achievement:'التحصيل الدراسي',reports:'التقارير والتحليلات'});
+function docsFixedRecordMatch(kind,id){
+ const key=String(kind??'').normalize('NFKC').replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/\s+/g,' ').trim();
+ const parts=key.split(/\s+[—–]\s+/), specific=parts[parts.length-1];
+ const academic=/تحليل (?:النتائج|نتائج)|نتائج (?:الطلاب|الاختبارات)|التحصيل الدراسي|الضعف الدراسي|التعثر الدراسي|التاخر الدراسي|خطة الدعم|خط[ةط] (?:علاجية|دعم)|التفوق الدراسي/.test(specific);
+ if(id==='achievement')return academic;
+ if(id==='reports')return !academic&&/تقرير|تقارير|احصاء|احصائ|تحليل|قياس الاثر/.test(specific);
+ return false;
+}
+function docsGroupMatches(kind){return !docsCategoryGroup||(Object.hasOwn(docsFixedRecordGroups,docsCategoryGroup)?docsFixedRecordMatch(kind,docsCategoryGroup):docsRecordDomain(kind)===docsCategoryGroup)}
 function docsOpenDomainRecords(id){
- const group=docsHomeGroups.find(g=>g[0]===id&&g[2]);if(!group||!activeUser)return;
+ const group=docsHomeGroups.find(g=>g[0]===id&&g[2]);const label=group?.[1]||(Object.hasOwn(docsFixedRecordGroups,id)?docsFixedRecordGroups[id]:'');if(!label||!activeUser)return;
  docsCategoryGroup=null;activateDocsTab('all');openDocsView('works');$('search').value='';$('nativeDocsType').value='';$('nativeDocsLink').value='all';
- docsCategoryGroup=id;docsCategoryKind='';docsCategoryLabel=group[1];workspaceGoto('category');
+ docsCategoryGroup=id;docsCategoryKind='';docsCategoryLabel=label;workspaceGoto('category');
 }
 function docsOpenHomeGroup(id){
  if(!activeUser)return;
@@ -6940,10 +6950,10 @@ const fixedSections=[
 ['plans','الخطط والبرامج','الخطط والمبادرات والشواهد',()=>docsOpenHomeGroup('plans')],
 ['behavior','السلوك والمواظبة','الغياب والسلوك والانضباط',()=>docsOpenHomeGroup('behavior')],
 ['cases','الحالات الفردية','الحالات والجلسات والإحالات',()=>docsOpenHomeGroup('cases')],
-['achievement','التحصيل الدراسي','نتائج الطلاب والقياس',()=>workspaceGoto('measure')],
+['achievement','التحصيل الدراسي','سجلات النتائج والتفوق والدعم الدراسي',()=>docsOpenDomainRecords('achievement')],
 ['committees','اللجان والتواصل','اللجان والشراكة والرسائل',()=>docsOpenHomeGroup('committees')],
 ['records','السجلات الرسمية','المستندات والنماذج',()=>{docsCategoryGroup=null;activateDocsTab('all');openDocsView('works')}],
-['reports','التقارير والتحليلات','القياس والتقويم',()=>docsOpenDomainRecords('measure')],
+['reports','التقارير والتحليلات','التقارير والإحصاءات المحفوظة',()=>docsOpenDomainRecords('reports')],
 ['portfolio','ملف الإنجاز','الإنجاز المهني',()=>docsOpenHomeGroup('portfolio')],
 ['tools','الأدوات الذكية','الخدمات والمقاييس والاستبانات',()=>workspaceGoto('more')],
 ['settings','الإعدادات والبيانات','الحساب والحفظ والاستعادة',()=>workspaceGoto('settings')]];
