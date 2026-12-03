@@ -2942,22 +2942,7 @@ function docsPrintProfessionalPortfolio(summary){
  if(!activeUser||!db||tab!=='portfolio')return;
  const win=window.open('','_blank');if(!win){say('اسمح بفتح نافذة الطباعة');return}
  win.opener=null;
- win.document.open();win.document.write('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>ملف الإنجاز المهني</title><style>@page{size:A4;margin:16mm}body{font:14px Tahoma,Arial,sans-serif;color:#155B88;line-height:1.8}'+docsPortfolioStyle+'@media print{.portfolio-cover{break-after:auto;padding:16mm 8mm}h3{break-after:avoid}thead{display:table-header-group}}</style><body>'+docsPortfolioMarkup(summary)+'<style id="docs-fixed-editorial-categories">@media screen{
-body[data-docs-theme] #workspaceNav{display:none!important}
-body[data-docs-theme]:has(#appMain:not([hidden])) #appMain{padding-bottom:calc(16px + env(safe-area-inset-bottom))!important;scroll-padding-bottom:16px!important}
-#docsFixedMenu,#docsFixedHome{display:none}
-body:has(#appMain:not([hidden])) #docsFixedMenu{display:block;grid-column:1;grid-row:1;justify-self:end;position:relative}
-body:has(#appMain:not([hidden])) #docsFixedHome{display:block;grid-column:3;grid-row:1;justify-self:end;min-height:44px}
-#docsFixedMenu summary,#docsFixedHome{background:white;color:#484443;border:1px solid #dedbd4;border-radius:10px;padding:10px;cursor:pointer}
-#docsFixedMenu nav{position:absolute;inset-inline-start:0;top:100%;width:min(260px,80vw);max-height:65dvh;overflow:auto;background:white;border:1px solid #dedbd4;padding:8px;z-index:210;display:grid;gap:4px}
-#docsFixedMenu nav button{min-height:44px;background:#ece9e0;color:#484443;border:0;border-radius:8px}
-#workspace-home #docsCompactHomeGrid{grid-template-columns:repeat(4,minmax(0,1fr))!important;grid-auto-rows:1fr!important;gap:12px!important}
-body[data-docs-theme] #workspace-home #docsCompactHomeGrid button{background:#ece9e0!important;min-height:112px!important;padding:12px!important}
-#docsCompactHomeGrid small{font-size:13px;color:#484443;line-height:1.5}
-#workspace-home #docsCompactHomeGrid strong{font-size:16px!important}
-@media(max-width:1000px){#workspace-home #docsCompactHomeGrid{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
-@media(max-width:580px){#workspace-home #docsCompactHomeGrid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}#docsFixedMenu summary{font-size:11px;padding:6px}#docsFixedHome{font-size:11px;padding:6px}}
-}@media print{#docsFixedMenu,#docsFixedHome{display:none!important}}</style></body></html>');win.document.close();win.focus();win.print();
+ win.document.open();win.document.write('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>ملف الإنجاز المهني</title><style>@page{size:A4;margin:16mm}body{font:14px Tahoma,Arial,sans-serif;color:#155B88;line-height:1.8}'+docsPortfolioStyle+'@media print{.portfolio-cover{break-after:auto;padding:16mm 8mm}h3{break-after:avoid}thead{display:table-header-group}}</style><body>'+docsPortfolioMarkup(summary)+'</body></html>');win.document.close();win.focus();win.print();
 }
 function docsPreviewTermPortfolio(summary){
  const existing=$('docsPortfolioShare');if(existing?.open)return;
@@ -7530,4 +7515,19 @@ body[data-docs-theme] #workspaceNav button[data-workspace]{min-height:52px!impor
  body[data-docs-theme] #workspace-home #docsEditorialHome #docsMobileRecentList{grid-template-columns:minmax(0,1fr)!important}
  #workspace-home #docsCompactHomeGrid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 }
-</style></body></html>
+</style><style id="docs-fixed-editorial-categories">@media screen{
+body[data-docs-theme] #workspaceNav{display:none!important}
+body[data-docs-theme]:has(#appMain:not([hidden])) #appMain{padding-bottom:calc(16px + env(safe-area-inset-bottom))!important;scroll-padding-bottom:16px!important}
+#docsFixedMenu,#docsFixedHome{display:none}
+body:has(#appMain:not([hidden])) #docsFixedMenu{display:block;grid-column:1;grid-row:1;justify-self:end;position:relative}
+body:has(#appMain:not([hidden])) #docsFixedHome{display:block;grid-column:3;grid-row:1;justify-self:end;min-height:44px}
+#docsFixedMenu summary,#docsFixedHome{background:white;color:#484443;border:1px solid #dedbd4;border-radius:10px;padding:10px;cursor:pointer}
+#docsFixedMenu nav{position:absolute;inset-inline-start:0;top:100%;width:min(260px,80vw);max-height:65dvh;overflow:auto;background:white;border:1px solid #dedbd4;padding:8px;z-index:210;display:grid;gap:4px}
+#docsFixedMenu nav button{min-height:44px;background:#ece9e0;color:#484443;border:0;border-radius:8px}
+#workspace-home #docsCompactHomeGrid{grid-template-columns:repeat(4,minmax(0,1fr))!important;grid-auto-rows:1fr!important;gap:12px!important}
+body[data-docs-theme] #workspace-home #docsCompactHomeGrid button{background:#ece9e0!important;min-height:112px!important;padding:12px!important}
+#docsCompactHomeGrid small{font-size:13px;color:#484443;line-height:1.5}
+#workspace-home #docsCompactHomeGrid strong{font-size:16px!important}
+@media(max-width:1000px){#workspace-home #docsCompactHomeGrid{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@media(max-width:580px){#workspace-home #docsCompactHomeGrid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}#docsFixedMenu summary{font-size:11px;padding:6px}#docsFixedHome{font-size:11px;padding:6px}}
+}@media print{#docsFixedMenu,#docsFixedHome{display:none!important}}</style></body></html>
