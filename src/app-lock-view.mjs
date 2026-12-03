@@ -9,6 +9,7 @@ export function mountScreenLock({accountId,settings,menu,storage=localStorage,do
  const secret=doc.createElement('input');secret.type='password';secret.autocomplete='off';secret.placeholder='كلمة مرور القفل (8 أحرف فأكثر)';secret.setAttribute('aria-label',secret.placeholder);
  const duration=doc.createElement('select');duration.setAttribute('aria-label','مدة الخمول');
  for(const n of [1,5,10,15,30]){const o=doc.createElement('option');o.value=String(n);o.textContent=n+' دقيقة';duration.append(o);}
+ duration.value='5';
  const toggle=doc.createElement('button');toggle.type='button';
  const lock=doc.createElement('button');lock.type='button';lock.textContent='قفل التطبيق الآن';
  const status=doc.createElement('p');status.setAttribute('role','status');
@@ -22,7 +23,7 @@ export function mountScreenLock({accountId,settings,menu,storage=localStorage,do
  let session,disposed=false,wasLocked=false;
  function render(){
   if(disposed||!session)return;
-  const s=session.state();toggle.textContent=s.enabled?'إلغاء القفل':'تفعيل القفل';duration.value=String(s.minutes);
+  const s=session.state();toggle.textContent=s.enabled?'إلغاء القفل':'تفعيل القفل';if(s.enabled)duration.value=String(s.minutes);
   toggle.disabled=s.busy||s.locked;duration.disabled=s.busy||s.locked;lock.hidden=!s.enabled;submit.disabled=s.busy||Date.now()<s.retryAt;
   if(s.locked){if(!wasLocked){wasLocked=true;doc.documentElement.dataset.docsScreenLocked='true';secret.value='';onLock();}if(!gate.open)gate.showModal();notice.textContent=Date.now()<s.retryAt?'انتظر قبل المحاولة التالية.':notice.textContent;}
   else {wasLocked=false;delete doc.documentElement.dataset.docsScreenLocked;if(gate.open)gate.close();pass.value='';notice.textContent='';}
