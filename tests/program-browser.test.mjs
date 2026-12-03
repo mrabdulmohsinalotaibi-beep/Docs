@@ -31,13 +31,13 @@ test("regional plans and local import work in browser without network upload", {
   assert.ok(choices.includes("جازان"));
   assert.ok(choices.includes("ينبع"));
   // School identity now lives in Settings; program catalog lives in Programs workspace.
-  if(!await page.locator('#docsAccountMenu').evaluate(el=>el.open))await page.locator('#docsAccountMenu>summary').click();await page.locator('#workspaceSettingsLink').click();
+  if(await page.locator('#docsFixedMenu>summary').isVisible()&&!await page.locator('#docsFixedMenu').evaluate(el=>el.open))await page.locator('#docsFixedMenu>summary').click();if(!await page.locator('#docsAccountMenu').evaluate(el=>el.open))await page.locator('#docsAccountMenu>summary').click();await page.locator('#workspaceSettingsLink').click();
   await page.locator('#workspace-settings').waitFor({state:'visible'});
   await page.locator('[data-ds-tab="account"]').click();
   await page.selectOption("#profileDepartment","مكة المكرمة");
   await page.selectOption("#profileStage","متوسط");
   await page.locator("#saveSchoolProfile").click();
-  await page.locator('#docsFixedHome').click();
+  if(await page.locator('#docsFixedHome').isVisible())await page.locator('#docsFixedHome').click();
   await page.locator("#newBtn").click();
   await page.locator('#workspace-forms').waitFor({state:'visible'});
   await page.locator('#templatesPanel').waitFor({state:'visible'});
@@ -48,12 +48,12 @@ test("regional plans and local import work in browser without network upload", {
   const weekChoices=await page.locator("#programChoice option").allTextContents();
   assert.ok(weekChoices.some(x=>x.includes("تعزيز السلوك الإيجابي")));
   assert.ok(weekChoices.some(x=>x.includes("رعاية ودعم الحالات الخاصة")));
-  if(!await page.locator('#docsAccountMenu').evaluate(el=>el.open))await page.locator('#docsAccountMenu>summary').click();await page.locator('#workspaceSettingsLink').click();
+  if(await page.locator('#docsFixedMenu>summary').isVisible()&&!await page.locator('#docsFixedMenu').evaluate(el=>el.open))await page.locator('#docsFixedMenu>summary').click();if(!await page.locator('#docsAccountMenu').evaluate(el=>el.open))await page.locator('#docsAccountMenu>summary').click();await page.locator('#workspaceSettingsLink').click();
   await page.locator('[data-ds-tab="account"]').click();
   await page.selectOption("#profileDepartment","نجران");
   await page.locator("#saveSchoolProfile").click();
-  await page.locator('#docsFixedHome').click();
-  await page.locator('#docsFixedHome').click();await page.locator('#docsEditorialHome [data-editorial="forms"]').click();
+  if(await page.locator('#docsFixedHome').isVisible())await page.locator('#docsFixedHome').click();
+  if(await page.locator('#docsFixedHome').isVisible())await page.locator('#docsFixedHome').click();await page.locator('#docsEditorialHome [data-editorial="forms"]').click();
   await page.locator('[data-forms="programs"]').click();
   assert.equal(await page.locator("#programScope").inputValue(),"national");
   assert.match(await page.locator("#programSource").innerText(),/لا تتوفر خطة أسبوعية موثقة/);
@@ -69,7 +69,7 @@ test("regional plans and local import work in browser without network upload", {
   assert.ok(paths.every(x=>!x.includes("upload")&&!x.includes("/plans/")));
   assert.equal(await page.locator('#workspace-reports, #workspace-grades, [data-workspace="reports"]').count(),0);
   // Original source fields are integrated into the one native Docs A4 template.
-  await page.locator('#docsFixedHome').click();await page.locator('#docsEditorialHome [data-editorial="forms"]').click();
+  if(await page.locator('#docsFixedHome').isVisible())await page.locator('#docsFixedHome').click();await page.locator('#docsEditorialHome [data-editorial="forms"]').click();
   await page.locator('#groups button').filter({hasText:'سجل لجنة التوجيه الطلابي'}).click();
   await page.locator('#templates button').filter({hasText:'لجنة التوجيه الطلابي'}).first().click();
   await page.locator('#editor').waitFor({state:'visible'});
