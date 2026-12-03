@@ -6960,7 +6960,89 @@ const fixedSections=[
 compactHomeGrid.replaceChildren();
 const fixedMenu=document.createElement('details');fixedMenu.id='docsFixedMenu';fixedMenu.innerHTML='<summary>الأقسام ☰</summary><nav aria-label="أقسام مستندات الذات"></nav>';
 const fixedHome=document.createElement('button');fixedHome.type='button';fixedHome.id='docsFixedHome';fixedHome.textContent='الرئيسية';fixedHome.onclick=()=>{fixedMenu.open=false;workspaceGoto('home')};
-for(const [id,label,description,action] of fixedSections){const b=document.createElement('button');b.type='button';b.dataset.homeGroup=id;const title=document.createElement('strong');title.textContent=label;const note=document.createElement('small');note.textContent=description;b.append(title,note);b.onclick=action;compactHomeGrid.append(b);const link=document.createElement('button');link.type='button';link.textContent=label;link.onclick=()=>{fixedMenu.open=false;action()};fixedMenu.querySelector('nav').append(link)}
+
+/* DOCS_EDITORIAL_SECTION_PAGES_START */
+const sectionHub=document.createElement('section');sectionHub.id='workspace-section';sectionHub.className='workspace-page';sectionHub.hidden=true;workspacePages.section=sectionHub;docsMain.append(sectionHub);
+let selectedEditorialSection='';
+const sectionReturn=document.createElement('button');sectionReturn.type='button';sectionReturn.className='docs-section-return';sectionReturn.hidden=true;
+const originalSectionGoto=workspaceGoto;
+workspaceGoto=function(target){
+ originalSectionGoto(target);
+ sectionReturn.remove();sectionReturn.hidden=true;
+ if(activeWorkspace==='home'){selectedEditorialSection='';return}
+ if(selectedEditorialSection&&activeWorkspace!=='section'&&activeWorkspace!=='article'&&activeUser&&workspacePages[activeWorkspace]){
+  sectionReturn.textContent='← العودة إلى '+(fixedSections.find(item=>item[0]===selectedEditorialSection)?.[1]||'القسم');
+  workspacePages[activeWorkspace].prepend(sectionReturn);sectionReturn.hidden=false;
+ }
+};
+sectionReturn.onclick=()=>{if(selectedEditorialSection)docsOpenEditorialSection(selectedEditorialSection)};
+const sectionDomains=new Set(['plans','behavior','cases','achievement','committees','reports']);
+const sectionGroups={
+ work:[['المتابعة وإدارة الأعمال',[['الأعمال المطلوبة','المسودات والأعمال المنتظرة',()=>docsCommandJump('followup','docsWorkCenter','required')],['قيد التنفيذ','الأعمال الجارية',()=>docsCommandJump('followup','docsWorkCenter','active')],['الأعمال المكتملة','الأعمال الموسومة مكتملة',()=>docsCommandJump('followup','docsWorkCenter','done')],['الأعمال المعتمدة','السجلات المعتمدة',()=>docsCommandJump('followup','docsWorkCenter','approved')],['المتابعة اليومية','المواعيد والنواقص وقياس الأثر',()=>docsCommandJump('followup','docsFollowupCenter','')]]]],
+ students:[['دليل الطلاب والمتابعة',[['ملفات الطلاب','البحث بالاسم والصف والفصل',()=>$('showStudent360').click()]]],['السجلات المرتبطة',[['السلوك والمواظبة','متابعة الغياب والسلوك',()=>docsOpenEditorialSection('behavior')],['الحالات الفردية','الجلسات والإحالات',()=>docsOpenEditorialSection('cases')],['التحصيل الدراسي','النتائج والدعم',()=>docsOpenEditorialSection('achievement')]]]],
+ plans:[['البرامج والمبادرات',[['الأدلة والبرامج المساندة','القوالب المرجعية',()=>openDocsView('programs')],['الشواهد والمرفقات','المكتبة المساندة',()=>openDocsView('support')]]]],
+ behavior:[['إدارة السجلات',[['ملفات الطلاب والمتابعة','الانتقال إلى دليل الطلاب',()=>$('showStudent360').click()]]]],
+ cases:[['المتابعة والإجراءات',[['متابعة الحالات','المواعيد والنواقص والإجراءات',()=>docsCommandJump('followup','docsFollowupCenter','')]]]],
+ achievement:[['القياس والدعم الدراسي',[['القياس والتقويم','المقاييس والاستبانات',()=>workspaceGoto('measure')]]]],
+ committees:[['التواصل والشراكة',[['مركز الرسائل','أولياء الأمور والمجموعات',()=>workspaceGoto('messages')]]]],
+ records:[['إدارة المستندات',[['إنشاء من نموذج','النماذج الرسمية A4',()=>openDocsView('templates')],['الأرشيف','الأعمال المؤرشفة',()=>{openDocsView('works');activateDocsTab('archive')}],['مراجعة الجرد','سلامة السجلات والمرفقات',()=>openDocsView('review')]]]],
+ reports:[['التحليلات والمتابعة',[['ملخص الأعمال','مؤشرات الأعمال الفعلية',()=>workspaceGoto('followup')],['القياس والتقويم','نتائج المقاييس والاستبانات',()=>workspaceGoto('measure')]]]],
+ portfolio:[['الإنجاز المهني',[['السجلات الرسمية','العودة إلى الأعمال الموثقة',()=>docsOpenEditorialSection('records')]]]],
+ tools:[['الخدمات التربوية',[['القياس والتقويم','المقاييس والاستبانات',()=>workspaceGoto('measure')],['المتابعة اليومية','المواعيد والحالات',()=>workspaceGoto('followup')],['الرسائل والتواصل','أولياء الأمور والمنشورات',()=>workspaceGoto('messages')],['الأدلة والبرامج المساندة','القوالب المرجعية',()=>openDocsView('programs')]]],['خدمات البيانات',[['النسخ الاحتياطية','الحفظ والاستعادة',()=>{workspaceGoto('settings');dsOpenTab('storage')}],['مزامنة الأجهزة','الاتصال بين الأجهزة',()=>{workspaceGoto('settings');dsOpenTab('sync')}]]]],
+ settings:[['إدارة الحساب',[['الحساب والمدرسة','إعدادات الحساب',()=>{workspaceGoto('settings');dsOpenTab('account')}],['الحفظ والاستعادة','النسخ الاحتياطية',()=>{workspaceGoto('settings');dsOpenTab('storage')}],['مزامنة الأجهزة','الأجهزة والاتصال',()=>{workspaceGoto('settings');dsOpenTab('sync')}],['الخصوصية','إعدادات الخصوصية',()=>{workspaceGoto('settings');dsOpenTab('privacy')}]]]]
+};
+function docsOpenEditorialSection(id){
+ const entry=fixedSections.find(item=>item[0]===id);
+ if(!entry||!activeUser||!db||!docsCanReplaceEditor())return;
+ selectedEditorialSection=id;
+ sectionHub.replaceChildren();sectionHub.dataset.section=id;
+ const make=(tag,cls,value)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(value!==undefined)el.textContent=value;return el};
+ const hero=make('header','docs-section-hero');
+ const crumb=make('div','docs-section-crumb');const home=make('button','','الرئيسية');home.type='button';home.onclick=()=>workspaceGoto('home');crumb.append(home,make('span','',' / '+entry[1]));
+ hero.append(crumb,make('h1','',entry[1]),make('p','',entry[2]));sectionHub.append(hero);
+ const input=make('input','docs-section-search');input.type='search';input.placeholder='ابحث داخل '+entry[1];input.setAttribute('aria-label',input.placeholder);sectionHub.append(input);
+ const content=make('div','docs-section-content');sectionHub.append(content);
+ const empty=make('p','docs-section-empty','لا توجد نتائج مطابقة.');empty.hidden=true;sectionHub.append(empty);
+ const addGroup=(title,items)=>{
+  if(!items.length)return;
+  const group=make('section','docs-section-group'),grid=make('div','docs-section-grid');group.append(make('h2','',title),grid);content.append(group);
+  for(const [label,description,action,key] of items){
+   const card=make('button','docs-section-card');card.type='button';if(key)card.dataset.sectionAction=key;
+   const body=make('span','docs-section-card-body');body.append(make('strong','',label),make('small','',description));
+   const arrow=make('span','docs-section-arrow','‹');arrow.setAttribute('aria-hidden','true');card.append(body,arrow);
+   card.onclick=()=>{if(activeUser&&db&&docsCanReplaceEditor())action()};grid.append(card);
+  }
+ };
+ const mainLabels={work:'فتح مركز الأعمال',students:'دليل الطلاب الكامل',plans:'جميع سجلات الخطط والبرامج',behavior:'جميع سجلات السلوك والمواظبة',cases:'جميع سجلات الحالات الفردية',achievement:'جميع سجلات التحصيل الدراسي',committees:'جميع سجلات اللجان والتواصل',records:'جميع المستندات والسجلات',reports:'جميع التقارير والتحليلات',portfolio:'فتح ملف الإنجاز الفصلي',tools:'جميع الخدمات والأدوات',settings:'فتح الإعدادات'};
+ const primary=()=>{if(id==='students')$('showStudent360').click();else entry[3]()};
+ addGroup('استعراض القسم',[[mainLabels[id],entry[2],primary,'main']]);
+ if(sectionDomains.has(id)||id==='records'){
+  const rows=docsAccountOriginals(),counts=new Map();
+  for(const row of rows){
+   const kind=row.accountRecordKind==='guidance'?guidanceLabel(row):row.kind||row.localRecord?.kind;
+   if(!kind)continue;
+   const match=id==='records'||(Object.hasOwn(docsFixedRecordGroups,id)?docsFixedRecordMatch(kind,id):docsRecordDomain(kind)===id);
+   if(match)counts.set(kind,(counts.get(kind)||0)+1);
+  }
+  const items=[...counts].sort(([a],[b])=>a.localeCompare(b,'ar')).map(([kind,count])=>[kind,count+' سجل متاح على الجهاز',()=>docsCategoryOpen(kind,kind)]);
+  addGroup('تصنيفات السجلات المحفوظة',items);
+  if(!items.length)content.append(make('p','docs-section-empty','لا توجد تصنيفات محفوظة متاحة حاليًا. يمكنك فتح جميع السجلات أو إنشاء مستند من نموذج.'));
+  if(id!=='records')addGroup('إضافة عمل جديد',[['إنشاء من نموذج','اختيار نموذج رسمي',()=>{openDocsView('templates');const filter=$('docsTemplateDomain');if(filter&&Array.from(filter.options).some(o=>o.value===id)){filter.value=id;filter.dispatchEvent(new Event('change'))}}]]);
+ }
+ for(const [title,items] of sectionGroups[id]||[])addGroup(title,items);
+ input.oninput=()=>{
+  const query=auditText(input.value);let found=0;
+  for(const group of content.querySelectorAll('.docs-section-group')){
+   let n=0;for(const card of group.querySelectorAll('.docs-section-card')){card.hidden=!!query&&!auditText(card.textContent).includes(query);if(!card.hidden)n++}group.hidden=!n;found+=n;
+  }
+  empty.hidden=found!==0;
+ };
+ workspaceGoto('section');
+}
+document.addEventListener('athat-docs-logout',()=>{selectedEditorialSection='';sectionHub.replaceChildren();sectionHub.hidden=true;sectionReturn.remove()});
+/* DOCS_EDITORIAL_SECTION_PAGES_END */
+
+for(const [id,label,description,action] of fixedSections){const b=document.createElement('button');b.type='button';b.dataset.homeGroup=id;const title=document.createElement('strong');title.textContent=label;const note=document.createElement('small');note.textContent=description;b.append(title,note);b.onclick=()=>docsOpenEditorialSection(id);compactHomeGrid.append(b);const link=document.createElement('button');link.type='button';link.textContent=label;link.onclick=()=>{fixedMenu.open=false;docsOpenEditorialSection(id)};fixedMenu.querySelector('nav').append(link)}
 const fixedHeader=document.querySelector('header.top');fixedHeader.append(fixedMenu,fixedHome);
 editorialHome.querySelector('h1').textContent='مستندات الذات';editorialHome.querySelector('.docs-editorial-masthead p').textContent='منصة أعمال الموجّه الطلابي وسجلاته المهنية.';
 function applyEditorialHome(){
@@ -7540,4 +7622,30 @@ body[data-docs-theme] #workspace-home #docsCompactHomeGrid button{background:#ec
 #workspace-home #docsCompactHomeGrid strong{font-size:16px!important}
 @media(max-width:1000px){#workspace-home #docsCompactHomeGrid{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
 @media(max-width:580px){#workspace-home #docsCompactHomeGrid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}#docsFixedMenu summary{font-size:11px;padding:6px}#docsFixedHome{font-size:11px;padding:6px}}
-}@media print{#docsFixedMenu,#docsFixedHome{display:none!important}}</style></body></html>
+}@media print{#docsFixedMenu,#docsFixedHome{display:none!important}}</style>
+<style id="docs-editorial-section-pages">
+@media screen{
+#workspace-section[hidden],#workspace-section [hidden],.docs-section-return[hidden]{display:none!important}
+#workspace-section{width:100%;max-width:1120px;margin:auto;padding:0!important;color:#484443;background:#fff}
+#workspace-section .docs-section-hero{display:block!important;padding:clamp(18px,3vw,34px)!important;text-align:start!important;background:#ECE9E0!important;border:1px solid #d9d6cf;border-radius:16px;margin:0 0 16px!important}
+#workspace-section .docs-section-hero h1{font-size:clamp(23px,3vw,34px)!important;line-height:1.4;color:#484443!important;margin:10px 0 6px!important}
+#workspace-section .docs-section-hero p{font-size:15px;line-height:1.7;margin:0;color:#484443!important}
+#workspace-section .docs-section-crumb{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:13px}
+#workspace-section .docs-section-crumb button,.docs-section-return{background:#fff!important;color:#484443!important;border:1px solid #d9d6cf!important;border-radius:10px!important;min-height:44px;padding:8px 12px!important;font:inherit;cursor:pointer}
+.docs-section-return{display:block;margin:0 0 12px auto!important}
+#workspace-section .docs-section-search{display:block;width:100%;min-height:48px;border:1px solid #d9d6cf;border-radius:12px;background:#fff;color:#484443;padding:10px 14px;font:inherit;margin:0 0 18px}
+#workspace-section .docs-section-group{margin:0 0 22px}
+#workspace-section .docs-section-group h2{font-size:clamp(17px,2.3vw,20px)!important;color:#484443!important;margin:0 0 10px!important;text-align:start!important}
+#workspace-section .docs-section-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:12px}
+#workspace-section .docs-section-card{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px;min-height:76px;width:100%;min-width:0;background:#fff!important;border:1px solid #d9d6cf!important;border-radius:14px!important;padding:14px!important;text-align:start!important;color:#484443!important;white-space:normal!important;overflow-wrap:anywhere;box-shadow:none!important;font:inherit;cursor:pointer}
+#workspace-section .docs-section-card[hidden]{display:none!important}
+#workspace-section .docs-section-card:hover,#workspace-section .docs-section-card:focus-visible{background:#ECE9E0!important;border-color:#484443!important}
+#workspace-section .docs-section-card-body{min-width:0;display:grid;gap:4px;text-align:start}
+#workspace-section .docs-section-card strong{font-size:16px!important;line-height:1.5;color:#484443!important}
+#workspace-section .docs-section-card small{font-size:13px!important;line-height:1.55;color:#625d59!important;font-weight:400}
+#workspace-section .docs-section-arrow{font-size:24px;line-height:1;color:#484443;flex:none}
+#workspace-section .docs-section-empty{font-size:14px;color:#625d59;padding:10px 0}
+@media(max-width:480px){#workspace-section .docs-section-grid{grid-template-columns:minmax(0,1fr);gap:8px}#workspace-section .docs-section-card{min-height:66px;padding:12px!important}}
+}
+@media print{#workspace-section,.docs-section-return{display:none!important}}
+</style></body></html>
