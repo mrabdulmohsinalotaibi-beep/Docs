@@ -140,6 +140,19 @@ jobs:
                       assert.equal(await page.locator('#workspaceNav').isVisible(),false);
                       assert.equal(await page.locator('#docsCompactHomeGrid button').count(),12);
                       assert.equal(await page.locator('#docsFixedMenu nav button').count(),12);
+                      // Both fixed navigation surfaces must resolve the distinct record views.
+                      for(const [id,title] of [['achievement','التحصيل الدراسي'],['reports','التقارير والتحليلات']]){
+                        await page.locator('#docsFixedHome').click();
+                        await page.locator('#docsCompactHomeGrid [data-home-group="'+id+'"]').click();
+                        await expect(page.locator('#workspace-category')).toBeVisible();
+                        await expect(page.locator('#workspace-category [data-category-title]')).toHaveText(title);
+                        await page.locator('#workspace-category [data-category-back]').click();
+                        await expect(page.locator('#docsEditorialHome')).toBeVisible();
+                        await page.locator('#docsFixedMenu summary').click();
+                        await page.locator('#docsFixedMenu nav').getByRole('button',{name:title,exact:true}).click();
+                        await expect(page.locator('#workspace-category [data-category-title]')).toHaveText(title);
+                        await page.locator('#docsFixedHome').click();
+                      }
                       const navigate=async tab=>{
                         if(tab==='home'||tab==='forms'){
                           await page.locator('#docsFixedHome').click();
