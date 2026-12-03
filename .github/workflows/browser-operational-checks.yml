@@ -138,12 +138,12 @@ jobs:
                       await waitForPredicate(page,name=>document.querySelector('#accountName')?.textContent===name,user.name);
                       await page.locator('#docsFixedHome').waitFor({state:'visible'});
                       assert.equal(await page.locator('#workspaceNav').isVisible(),false);
-                      assert.equal(await page.locator('#docsCompactHomeGrid button').count(),12);
-                      assert.equal(await page.locator('#docsFixedMenu nav button').count(),12);
+                      assert.equal(await page.locator('#docsCompactHomeGrid button').count(),6);
+                      assert.equal(await page.locator('#docsFixedMenu nav button').count(),6);
                       // Both fixed navigation surfaces must resolve the distinct record views.
                       for(const [id,title] of [['achievement','التحصيل الدراسي'],['reports','التقارير والتحليلات']]){
                         await page.locator('#docsFixedHome').click();
-                        await page.locator('#docsCompactHomeGrid [data-home-group="'+id+'"]').click();
+                        await page.locator('#docsCompactHomeGrid [data-home-group="'+{"work":"management","plans":"management","students":"student-affairs","behavior":"student-affairs","cases":"student-affairs","achievement":"student-affairs","committees":"communication","records":"documentation","reports":"documentation","portfolio":"documentation","tools":"education","settings":"configuration"}[id]+'"]').click();await page.locator('#workspace-section [data-subsection="'+id+'"]').click();
                         await expect(page.locator('#workspace-section')).toBeVisible();
                         await page.locator('#workspace-section [data-section-action="main"]').click();
                         await expect(page.locator('#workspace-category')).toBeVisible();
@@ -151,7 +151,7 @@ jobs:
                         await page.locator('#workspace-category [data-category-back]').click();
                         await expect(page.locator('#docsEditorialHome')).toBeVisible();
                         await page.locator('#docsFixedMenu summary').click();
-                        await page.locator('#docsFixedMenu nav').getByRole('button',{name:title,exact:true}).click();
+                        await page.locator('#docsFixedMenu nav [data-primary-group="'+{"work":"management","plans":"management","students":"student-affairs","behavior":"student-affairs","cases":"student-affairs","achievement":"student-affairs","committees":"communication","records":"documentation","reports":"documentation","portfolio":"documentation","tools":"education","settings":"configuration"}[id]+'"]').click();await page.locator('#workspace-section [data-subsection="'+id+'"]').click();
                         await expect(page.locator('#workspace-section')).toBeVisible();
                         await page.locator('#workspace-section [data-section-action="main"]').click();
                         await expect(page.locator('#workspace-category [data-category-title]')).toHaveText(title);
@@ -164,7 +164,7 @@ jobs:
                         }else{
                           await page.locator('#docsFixedMenu summary').click();
                           const label={documents:'السجلات الرسمية',students:'ملف الطالب 360',more:'الأدوات الذكية'}[tab];
-                          await page.locator('#docsFixedMenu nav button').filter({hasText:label}).click();
+                          await page.locator('#docsFixedMenu nav [data-primary-group="'+{"work":"management","plans":"management","students":"student-affairs","behavior":"student-affairs","cases":"student-affairs","achievement":"student-affairs","committees":"communication","records":"documentation","reports":"documentation","portfolio":"documentation","tools":"education","settings":"configuration"}[({documents:'records',students:'students',more:'tools'}[tab])]+'"]').click();await page.locator('#workspace-section [data-subsection="'+({documents:'records',students:'students',more:'tools'}[tab])+'"]').click();
                           await expect(page.locator('#workspace-section')).toBeVisible();
                           await page.locator('#workspace-section [data-section-action="main"]').click();
                         }

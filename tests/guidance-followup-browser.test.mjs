@@ -24,7 +24,7 @@ test('followup browser workflow persists draft, requires outcome, approves and r
   page.on('dialog',dialog=>dialog.accept());
   await page.addInitScript(id=>localStorage.setItem('athat-docs-local-write-consent-v1-'+id,'yes'),uid);
   await page.goto('http://127.0.0.1:'+server.address().port,{waitUntil:'load'});
-  await page.locator('#docsFixedMenu summary').click();await page.locator('#docsFixedMenu nav button').filter({hasText:'الأدوات الذكية'}).click();await page.locator('#workspace-section [data-section-action="main"]').click();await page.locator('#workspace-more .docs-centered-links button').filter({hasText:'المتابعة اليومية'}).click();
+  await page.locator('#docsFixedMenu summary').click();await page.locator('#docsFixedMenu nav [data-primary-group="'+{"work":"management","plans":"management","students":"student-affairs","behavior":"student-affairs","cases":"student-affairs","achievement":"student-affairs","committees":"communication","records":"documentation","reports":"documentation","portfolio":"documentation","tools":"education","settings":"configuration"}['tools']+'"]').click();await page.locator('#workspace-section [data-subsection="'+'tools'+'"]').click();await page.locator('#workspace-section [data-section-action="main"]').click();await page.locator('#workspace-more .docs-centered-links button').filter({hasText:'المتابعة اليومية'}).click();
   const root=page.locator('#docsFollowupCenter');
   await root.locator('option[value="followup:attendance:synthetic-1"]').waitFor({state:'attached'});
   await root.locator('select').selectOption('followup:attendance:synthetic-1');
@@ -40,7 +40,7 @@ test('followup browser workflow persists draft, requires outcome, approves and r
   await dialog.locator('[data-state]').filter({hasText:'متابعة محفوظة محليًا'}).waitFor();
   await dialog.locator('[data-close]').click();
   await page.reload({waitUntil:'load'});
-  await page.locator('#docsFixedMenu summary').click();await page.locator('#docsFixedMenu nav button').filter({hasText:'الأدوات الذكية'}).click();await page.locator('#workspace-section [data-section-action="main"]').click();await page.locator('#workspace-more .docs-centered-links button').filter({hasText:'المتابعة اليومية'}).click();
+  await page.locator('#docsFixedMenu summary').click();await page.locator('#docsFixedMenu nav [data-primary-group="'+{"work":"management","plans":"management","students":"student-affairs","behavior":"student-affairs","cases":"student-affairs","achievement":"student-affairs","committees":"communication","records":"documentation","reports":"documentation","portfolio":"documentation","tools":"education","settings":"configuration"}['tools']+'"]').click();await page.locator('#workspace-section [data-subsection="'+'tools'+'"]').click();await page.locator('#workspace-section [data-section-action="main"]').click();await page.locator('#workspace-more .docs-centered-links button').filter({hasText:'المتابعة اليومية'}).click();
   await root.getByRole('button',{name:/متابعة تجريبية للمواظبة ·/}).click();
   await field('action').waitFor();
   assert.equal(await field('action').inputValue(),'لقاء ومتابعة');
