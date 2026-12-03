@@ -137,7 +137,11 @@ jobs:
                       try{await page.locator('#appMain').waitFor({state:'visible',timeout:15000})}catch(e){console.error('Mock login diagnostic '+label,await page.locator('#authMsg').textContent(), 'online=',await page.evaluate(()=>navigator.onLine));throw e}
                       await waitForPredicate(page,name=>document.querySelector('#accountName')?.textContent===name,user.name);
                       await page.locator('#docsFixedMenu>summary').waitFor({state:'visible'});
-                      assert.equal(await page.locator('#docsFixedHome').isVisible(),false);
+                      // Signing back in can leave the last workspace selected.
+                      const homeButton=page.locator('#docsFixedHome');
+                      if(await homeButton.isVisible())await homeButton.click();
+                      await expect(page.locator('#docsEditorialHome')).toBeVisible();
+                      await expect(homeButton).toBeHidden();
                       assert.equal(await page.locator('header.top > #docsAccountMenu').count(),0);
                       assert.equal(await page.locator('#workspaceNav').isVisible(),false);
                       assert.equal(await page.locator('#docsCompactHomeGrid button').count(),12);
@@ -153,7 +157,10 @@ jobs:
                         await page.locator('#docsFixedMenu>summary').click();
                         await page.locator('#docsFixedMenu nav').getByRole('button',{name:title,exact:true}).click();
                         await expect(page.locator('#workspace-category [data-category-title]')).toHaveText(title);
-                        if(await page.locator('#docsFixedHome').isVisible())await page.locator('#docsFixedHome').click();
+                        await expect(homeButton).toBeVisible();
+                        await homeButton.click();
+                        await expect(page.locator('#docsEditorialHome')).toBeVisible();
+                        await expect(homeButton).toBeHidden();
                       }
                       const navigate=async tab=>{
                         if(tab==='home'||tab==='forms'){
