@@ -6934,10 +6934,29 @@ workspacePages.followup.append(followupIntro);workspacePages.more.append(moreInt
 const fieldworkMetrics=document.createElement('section');fieldworkMetrics.id='docsFieldworkMetrics';fieldworkMetrics.className='panel';fieldworkMetrics.setAttribute('aria-live','polite');workspacePages.followup.append(fieldworkMetrics);docsFieldworkMetricsRefresh().catch(()=>{});
 const measureIntro=document.createElement('section');measureIntro.className='panel docs-centered-intro';measureIntro.innerHTML='<h2>القياس والتقويم</h2><p class="muted">المقاييس التربوية والاستبانات ونتائجها المجمعة.</p>';const measureRecords=document.createElement('button');measureRecords.type='button';measureRecords.className='btn';measureRecords.textContent='سجلات القياس والتقويم المحفوظة';measureRecords.onclick=()=>docsOpenDomainRecords('measure');measureIntro.append(measureRecords);workspacePages.measure.prepend(measureIntro);
 const compactHomeGrid=document.createElement('section');compactHomeGrid.id='docsCompactHomeGrid';compactHomeGrid.setAttribute('aria-label','الأقسام الرئيسية');for(const [id,label,pattern,path] of docsHomeGroups){const b=document.createElement('button');b.type='button';b.dataset.homeGroup=id;const title=document.createElement('strong');title.textContent=label;b.append(orangeIcon(path),title);b.onclick=()=>docsOpenHomeGroup(id);compactHomeGrid.append(b)}
+const fixedSections=[
+['work','مركز الأعمال','المتابعة والمهام والأعمال',()=>workspaceGoto('followup')],
+['students','ملف الطالب 360','ملفات الطلاب والمتابعة',()=>workspaceGoto('students')],
+['plans','الخطط والبرامج','الخطط والمبادرات والشواهد',()=>docsOpenHomeGroup('plans')],
+['behavior','السلوك والمواظبة','الغياب والسلوك والانضباط',()=>docsOpenHomeGroup('behavior')],
+['cases','الحالات الفردية','الحالات والجلسات والإحالات',()=>docsOpenHomeGroup('cases')],
+['achievement','التحصيل الدراسي','نتائج الطلاب والقياس',()=>workspaceGoto('measure')],
+['committees','اللجان والتواصل','اللجان والشراكة والرسائل',()=>docsOpenHomeGroup('committees')],
+['records','السجلات الرسمية','المستندات والنماذج',()=>{docsCategoryGroup=null;activateDocsTab('all');openDocsView('works')}],
+['reports','التقارير والتحليلات','القياس والتقويم',()=>docsOpenDomainRecords('measure')],
+['portfolio','ملف الإنجاز','الإنجاز المهني',()=>docsOpenHomeGroup('portfolio')],
+['tools','الأدوات الذكية','الخدمات والمقاييس والاستبانات',()=>workspaceGoto('more')],
+['settings','الإعدادات والبيانات','الحساب والحفظ والاستعادة',()=>workspaceGoto('settings')]];
+compactHomeGrid.replaceChildren();
+const fixedMenu=document.createElement('details');fixedMenu.id='docsFixedMenu';fixedMenu.innerHTML='<summary>الأقسام ☰</summary><nav aria-label="أقسام مستندات الذات"></nav>';
+const fixedHome=document.createElement('button');fixedHome.type='button';fixedHome.id='docsFixedHome';fixedHome.textContent='الرئيسية';fixedHome.onclick=()=>{fixedMenu.open=false;workspaceGoto('home')};
+for(const [id,label,description,action] of fixedSections){const b=document.createElement('button');b.type='button';b.dataset.homeGroup=id;const title=document.createElement('strong');title.textContent=label;const note=document.createElement('small');note.textContent=description;b.append(title,note);b.onclick=action;compactHomeGrid.append(b);const link=document.createElement('button');link.type='button';link.textContent=label;link.onclick=()=>{fixedMenu.open=false;action()};fixedMenu.querySelector('nav').append(link)}
+const fixedHeader=document.querySelector('header.top');fixedHeader.append(fixedMenu,fixedHome);
+editorialHome.querySelector('h1').textContent='مستندات الذات';editorialHome.querySelector('.docs-editorial-masthead p').textContent='منصة أعمال الموجّه الطلابي وسجلاته المهنية.';
 function applyEditorialHome(){
  applyMobileWorkspace();
  mobileHome.prepend(editorialHome);
- editorialHome.append(orangeSearch,editorialSummary,mobileRecent,compactHomeGrid);editorialHome.querySelector('.docs-editorial-links').prepend(editorialCreate);workspacePages.documents.prepend(categoryPanel);
+ editorialHome.append(orangeSearch,compactHomeGrid);workspacePages.followup.prepend(editorialSummary);workspacePages.documents.append(mobileRecent);editorialHome.querySelector('.docs-editorial-links').prepend(editorialCreate);workspacePages.documents.prepend(categoryPanel);
  editorialUtilities.append(originalHero,orangeHomeGrid,orangeCreate,mobileWork);editorialUtilities.hidden=true;
  workspacePages.followup.append(premiumMetrics,dailyBrief,commandCenter,workCenter,followupCenter);
  // One visible destination for each service. Keep legacy elements mounted for compatibility.
@@ -7496,4 +7515,19 @@ body[data-docs-theme] #workspaceNav button[data-workspace]{min-height:52px!impor
  body[data-docs-theme] #workspace-home #docsEditorialHome #docsMobileRecentList{grid-template-columns:minmax(0,1fr)!important}
  #workspace-home #docsCompactHomeGrid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 }
-</style></body></html>
+</style><style id="docs-fixed-editorial-categories">@media screen{
+body[data-docs-theme] #workspaceNav{display:none!important}
+body[data-docs-theme]:has(#appMain:not([hidden])) #appMain{padding-bottom:calc(16px + env(safe-area-inset-bottom))!important;scroll-padding-bottom:16px!important}
+#docsFixedMenu,#docsFixedHome{display:none}
+body:has(#appMain:not([hidden])) #docsFixedMenu{display:block;grid-column:1;grid-row:1;justify-self:end;position:relative}
+body:has(#appMain:not([hidden])) #docsFixedHome{display:block;grid-column:3;grid-row:1;justify-self:end;min-height:44px}
+#docsFixedMenu summary,#docsFixedHome{background:white;color:#484443;border:1px solid #dedbd4;border-radius:10px;padding:10px;cursor:pointer}
+#docsFixedMenu nav{position:absolute;inset-inline-start:0;top:100%;width:min(260px,80vw);max-height:65dvh;overflow:auto;background:white;border:1px solid #dedbd4;padding:8px;z-index:210;display:grid;gap:4px}
+#docsFixedMenu nav button{min-height:44px;background:#ece9e0;color:#484443;border:0;border-radius:8px}
+#workspace-home #docsCompactHomeGrid{grid-template-columns:repeat(4,minmax(0,1fr))!important;grid-auto-rows:1fr!important;gap:12px!important}
+body[data-docs-theme] #workspace-home #docsCompactHomeGrid button{background:#ece9e0!important;min-height:112px!important;padding:12px!important}
+#docsCompactHomeGrid small{font-size:13px;color:#484443;line-height:1.5}
+#workspace-home #docsCompactHomeGrid strong{font-size:16px!important}
+@media(max-width:1000px){#workspace-home #docsCompactHomeGrid{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@media(max-width:580px){#workspace-home #docsCompactHomeGrid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}#docsFixedMenu summary{font-size:11px;padding:6px}#docsFixedHome{font-size:11px;padding:6px}}
+}@media print{#docsFixedMenu,#docsFixedHome{display:none!important}}</style></body></html>

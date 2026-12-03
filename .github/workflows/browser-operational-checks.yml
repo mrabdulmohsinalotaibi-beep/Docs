@@ -136,13 +136,26 @@ jobs:
                       await page.locator('#submitAuth').click();
                       try{await page.locator('#appMain').waitFor({state:'visible',timeout:15000})}catch(e){console.error('Mock login diagnostic '+label,await page.locator('#authMsg').textContent(), 'online=',await page.evaluate(()=>navigator.onLine));throw e}
                       await waitForPredicate(page,name=>document.querySelector('#accountName')?.textContent===name,user.name);
-                      await page.locator('#workspaceNav').waitFor({state:'visible'});
+                      await page.locator('#docsFixedHome').waitFor({state:'visible'});
+                      assert.equal(await page.locator('#workspaceNav').isVisible(),false);
+                      assert.equal(await page.locator('#docsCompactHomeGrid button').count(),12);
+                      assert.equal(await page.locator('#docsFixedMenu nav button').count(),12);
+                      const navigate=async tab=>{
+                        if(tab==='home'||tab==='forms'){
+                          await page.locator('#docsFixedHome').click();
+                          if(tab==='forms')await page.locator('#docsEditorialHome [data-editorial="forms"]').click();
+                        }else{
+                          await page.locator('#docsFixedMenu summary').click();
+                          const label={documents:'السجلات الرسمية',students:'ملف الطالب 360',more:'الأدوات الذكية'}[tab];
+                          await page.locator('#docsFixedMenu nav button').filter({hasText:label}).click();
+                        }
+                      };
                       assert.ok(await page.locator('header.top .logo').evaluate(el=>Math.abs((el.getBoundingClientRect().left+el.getBoundingClientRect().right)/2-innerWidth/2)<=2),'centered logo '+label);
                       assert.ok(await page.locator('#appMain').evaluate(el=>Math.abs((el.getBoundingClientRect().left+el.getBoundingClientRect().right)/2-innerWidth/2)<=2),'centered workspace '+label);
                       assert.equal(await page.locator('#workspace-reports, #workspace-grades, [data-workspace="reports"]').count(),0);
                       for(const tab of ['documents','forms','students','more','home']){
                         const button=page.locator('#workspaceNav [data-workspace="'+tab+'"]');
-                        await button.click();
+                        await navigate(tab);
                         assert.equal(await button.getAttribute('aria-current'),'page');
                         if(tab==='documents')await expect(page.locator('#workspace-documents')).toBeVisible();
                         if(tab==='forms')await expect(page.locator('#workspace-forms #docsUnifiedTemplate')).toBeVisible();
@@ -151,7 +164,7 @@ jobs:
                           await links.filter({hasText:'المتابعة اليومية'}).click();
                           await expect(page.locator('#workspace-followup #docsFollowupCenter')).toBeVisible();
                           assert.equal(await button.getAttribute('aria-current'),'page');
-                          await button.click();
+                          await navigate(tab);
                           await links.filter({hasText:'الرسائل والتواصل'}).click();
                           await expect(page.locator('#workspace-messages')).toBeVisible();
                           assert.equal(await button.getAttribute('aria-current'),'page');
@@ -179,7 +192,7 @@ jobs:
                       }
                       // Exercise the real editor and IndexedDB, not a mock storage API.
                       const owner=users.indexOf(user);
-                      await page.locator('#workspaceNav [data-workspace="forms"]').click();
+                      await navigate('forms');
                       await page.locator('#templates button.template').first().click();
                       await page.locator('#editor.visible').waitFor();
                       const title='Fixture document '+owner+' '+label;
@@ -296,7 +309,7 @@ jobs:
                     await page.locator('#submitAuth').click();
                     await page.locator('#appMain').waitFor({state:'visible'});
                     await waitForPredicate(page,name=>document.querySelector('#accountName')?.textContent===name,first.name);
-                    await page.locator('#workspaceNav [data-workspace="home"]').click();
+                    await page.locator('#docsFixedHome').click();
                     await page.locator('[data-editorial="works"]').click();
                     const savedTitle='Fixture document 0 '+label;
                     await page.locator('#search').fill(savedTitle);
