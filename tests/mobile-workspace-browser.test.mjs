@@ -25,7 +25,7 @@ test('mobile workspace preserves routes, recent originals, account isolation and
   assert.equal(await page.locator('#docsEditorialHome #docsCompactHomeGrid').isVisible(),true);
   assert.equal(await page.locator('#docsOrangeSearch').isVisible(),true);
   assert.equal(await page.locator('#docsFixedMenu nav button').count(),12);
-  assert.equal(await page.locator('#docsFixedHome').isVisible(),true);
+  assert.equal(await page.locator('#docsFixedHome').isVisible(),true);assert.equal(await page.locator('header.top > details:visible').count(),1);assert.equal(await page.locator('#docsFixedHome svg').count(),1);assert.equal(await page.locator('#docsFixedMenu nav').isVisible(),false);
   assert.equal(await page.locator('header.top > details:visible').count(),1);
   assert.equal(await page.locator('#docsAccountMenu #docsFixedMenu nav button').count(),12);
   assert.equal(await page.locator('#docsFixedHome').getAttribute('aria-label'),'الرئيسية');
