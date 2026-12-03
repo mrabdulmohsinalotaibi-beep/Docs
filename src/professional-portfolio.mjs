@@ -50,12 +50,18 @@ export function buildProfessionalHighlights(rows,{selectedKeys=[],max=8}={}){
 }
 
 function termPortfolioEvidence(row){
- const payload=row.payload||{};
- const files=[row.photos,row.attachments,row.evidence,payload.attachments,payload.photos];
- const fields=row.fields||payload.form_fields||{};
- if(Number(row.has_evidence)>0||files.some(value=>Array.isArray(value)&&value.some(Boolean))||
-    Object.values(fields).some(value=>typeof value==='string'&&/^data:(?:image\/|application\/pdf;)/i.test(value)))return true;
- if(row.has_evidence===0||row.accountSourceTable==='local'||row.payload)return false;
+ // Evidence indicators are not a file-integrity or availability check.
+ const records=[row,row.localRecord].filter(value=>value&&typeof value==='object');
+ for(const record of records){
+  const payload=record.payload||{};
+  const files=[record.photos,record.attachments,record.evidence,payload.attachments,payload.photos,payload.evidence];
+  const fields=[record.fields,payload.form_fields].filter(value=>value&&typeof value==='object');
+  const hasItem=value=>typeof value==='string'?Boolean(value.trim()):Boolean(value&&typeof value==='object'&&Object.keys(value).length);
+  if(Number(record.has_evidence)>0||files.some(value=>Array.isArray(value)&&value.some(hasItem))||
+     fields.some(group=>Object.values(group).some(value=>typeof value==='string'&&/^data:(?:image\/|application\/pdf;)/i.test(value))))return true;
+ }
+ if(row.has_evidence===0||row.accountSourceTable==='local')return false;
+ // A partial payload or local copy cannot prove that remote evidence is absent.
  return null;
 }
 

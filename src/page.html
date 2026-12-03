@@ -2932,7 +2932,7 @@ function docsPortfolioPeriodLabel(period){
  return period.start?label+' · '+docsPortfolioDate(period.start)+' إلى '+docsPortfolioDate(period.end)+' هـ':label;
 }
 function docsPortfolioMarkup(summary){
- const metrics=[['الأعمال المفهرسة',summary.total],['مكتملة أو معتمدة',summary.completed],['أعمال لها شاهد متاح',summary.evidence],['أعمال لها قياس قبلي وبعدي',summary.measured],['مهام الخطة المكتملة',summary.planCompleted+' من '+summary.planTotal]];
+ const metrics=[['الأعمال المفهرسة',summary.total],['مكتملة أو معتمدة',summary.completed],['أعمال لها شاهد مسجل',summary.evidence],['أعمال لها قياس قبلي وبعدي',summary.measured],['مهام الخطة المكتملة',summary.planCompleted+' من '+summary.planTotal]];
  const coverage=summary.indexReady?'الأعداد حسب المصادر المقروءة في الفترة المحددة.':'عرض جزئي حسب الفهارس المتاحة في هذه الجلسة.';
  return '<div class="portfolio-cover"><small>مستندات الذات · التوجيه الطلابي</small><h2>ملف الإنجاز المهني</h2><p>'+esc(docsPortfolioPeriodLabel(summary.period))+'</p></div><h3>ملخص الفترة</h3><div class="portfolio-metrics">'+metrics.map(([label,count])=>'<div>'+esc(label)+'<strong>'+esc(count)+'</strong></div>').join('')+'</div><p>'+coverage+'</p><h3>أبرز الإنجازات الموثقة</h3>'+
   (summary.highlights.length?'<ul>'+summary.highlights.map(item=>'<li>'+esc(item.label)+' · '+esc(item.documented)+' أعمال مكتملة لها شاهد</li>').join('')+'</ul>':'<p>تظهر أبرز المجالات عند توفر عدد كافٍ من الأعمال المكتملة ذات الشواهد.</p>')+
@@ -3041,7 +3041,7 @@ function docsRenderProfessionalPortfolio(rows){
   const planLabel='تنفيذ مهام الخطة'+(model.plan.length?' ('+planDone+' من '+model.plan.length+')':'');
   for(const [label,value,entries] of [
    ['موسومة مكتملة أو معتمدة',model.completed.length,model.completed],[planLabel,planValue,model.plan],
-   ['أعمال لها شاهد متاح',model.evidence.length,model.evidence],['أعمال لها قياس أثر معتمد',model.measurementReady?model.measured.length:'—',model.measured]
+   ['أعمال لها شاهد مسجل',model.evidence.length,model.evidence],['أعمال لها قياس أثر معتمد',model.measurementReady?model.measured.length:'—',model.measured]
   ]){
    const button=docsPortfolioButton('',()=>forRows(label,entries));button.disabled=!entries.length;
    const strong=document.createElement('strong'),small=document.createElement('span');strong.textContent=value;small.textContent=label;button.append(strong,small);metrics.append(button);
