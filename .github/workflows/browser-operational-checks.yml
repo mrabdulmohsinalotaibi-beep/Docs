@@ -145,7 +145,7 @@ jobs:
                           await page.locator('#docsFixedHome').click();
                           if(tab==='forms')await page.locator('#docsEditorialHome [data-editorial="forms"]').click();
                         }else{
-                          await page.locator('#docsFixedMenu summary').click();
+                          await page.locator('#docsAccountMenu>summary').click();
                           const label={documents:'السجلات الرسمية',students:'ملف الطالب 360',more:'الأدوات الذكية'}[tab];
                           await page.locator('#docsFixedMenu nav button').filter({hasText:label}).click();
                         }
