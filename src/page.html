@@ -5067,6 +5067,7 @@ async function enterDocs(user){
  if(db){db.close();db=null}
  if(navigator.onLine&&user.verifiedAt===undefined)docsRememberVerifiedUser(user);
  activeUser=user.id;docs=[];current=null;photos=[];selected.clear();
+ docsMountPrivacyLock(activeUser);
  const loginNotice=$('docsStartupNotice');
  try{db=await openDb(activeUser)}catch(storageError){
    // Authentication has already succeeded: never misreport a local IndexedDB issue as failed login.
@@ -5091,7 +5092,14 @@ async function enterDocs(user){
  loadMigratedA4().catch(e=>$('s360A4SyncText').textContent='تعذر قراءة سجلات A4: '+e.message);
  // Standalone Docs never imports samples from ATHAT.
 }
+let docsPrivacyLock=null;
+function docsMountPrivacyLock(accountId){
+ docsPrivacyLock?.dispose();docsPrivacyLock=null;
+ try{docsPrivacyLock=window.docsPrivacyLock.mountScreenLock({accountId,settings:workspacePages.settings,menu:document.querySelector('#docsFixedMenu .docs-account-menu-content'),onLock:()=>docsFieldworkLock()});}
+ catch(e){console.warn('Privacy lock unavailable',e?.name);throw Error('تعذر تهيئة قفل الخصوصية المحلي. لا تمسح بيانات الموقع.');}
+}
 function exitDocs(){
+ docsPrivacyLock?.dispose();docsPrivacyLock=null;
  docsResetEditorSession();
  if(db){db.close();db=null}
  document.dispatchEvent(new Event('athat-docs-logout'));
