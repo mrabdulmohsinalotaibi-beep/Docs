@@ -6980,11 +6980,11 @@ workspaceGoto=function(target){
  sectionReturn.remove();sectionReturn.hidden=true;
  if(activeWorkspace==='home'){selectedEditorialSection='';return}
  if(selectedEditorialSection&&activeWorkspace!=='section'&&activeWorkspace!=='article'&&activeUser&&workspacePages[activeWorkspace]){
-  sectionReturn.textContent='← العودة إلى '+(fixedSections.find(item=>item[0]===selectedEditorialSection)?.[1]||'القسم');
+  sectionReturn.textContent='← العودة إلى '+(fixedSections.find(item=>item[0]===selectedEditorialSection)?.[1]||docsPrimaryFor(selectedEditorialSection)?.[1]||'القسم');
   workspacePages[activeWorkspace].prepend(sectionReturn);sectionReturn.hidden=false;
  }
 };
-sectionReturn.onclick=()=>{if(selectedEditorialSection)docsOpenEditorialSection(selectedEditorialSection)};
+sectionReturn.onclick=()=>{if(!selectedEditorialSection)return;if(docsPrimaryGroups.some(g=>g[0]===selectedEditorialSection))docsOpenPrimaryGroup(selectedEditorialSection);else docsOpenEditorialSection(selectedEditorialSection)};
 const sectionDomains=new Set(['plans','behavior','cases','achievement','committees','reports']);
 const sectionGroups={
  work:[['المتابعة وإدارة الأعمال',[['الأعمال المطلوبة','المسودات والأعمال المنتظرة',()=>docsCommandJump('followup','docsWorkCenter','required')],['قيد التنفيذ','الأعمال الجارية',()=>docsCommandJump('followup','docsWorkCenter','active')],['الأعمال المكتملة','الأعمال الموسومة مكتملة',()=>docsCommandJump('followup','docsWorkCenter','done')],['الأعمال المعتمدة','السجلات المعتمدة',()=>docsCommandJump('followup','docsWorkCenter','approved')],['المتابعة اليومية','المواعيد والنواقص وقياس الأثر',()=>docsCommandJump('followup','docsFollowupCenter','')]]]],
@@ -7004,10 +7004,10 @@ function docsOpenEditorialSection(id){
  const entry=fixedSections.find(item=>item[0]===id);
  if(!entry||!activeUser||!db||!docsCanReplaceEditor())return;
  selectedEditorialSection=id;
- sectionHub.replaceChildren();sectionHub.dataset.section=id;
+ sectionHub.replaceChildren();sectionHub.dataset.section=id;docsSetSectionColor(id);
  const make=(tag,cls,value)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(value!==undefined)el.textContent=value;return el};
  const hero=make('header','docs-section-hero');
- const crumb=make('div','docs-section-crumb');const home=make('button','','الرئيسية');home.type='button';home.onclick=()=>workspaceGoto('home');crumb.append(home,make('span','',' / '+entry[1]));
+ const crumb=make('div','docs-section-crumb');const home=make('button','','الرئيسية');home.type='button';home.onclick=()=>workspaceGoto('home');crumb.append(home);const parent=docsPrimaryFor(id);if(parent){const up=make('button','',parent[1]);up.type='button';up.onclick=()=>docsOpenPrimaryGroup(parent[0]);crumb.append(make('span','',' / '),up)}crumb.append(make('span','',' / '+entry[1]));
  hero.append(crumb,make('h1','',entry[1]),make('p','',entry[2]));sectionHub.append(hero);
  const input=make('input','docs-section-search');input.type='search';input.placeholder='ابحث داخل '+entry[1];input.setAttribute('aria-label',input.placeholder);sectionHub.append(input);
  const content=make('div','docs-section-content');sectionHub.append(content);
@@ -7051,7 +7051,28 @@ function docsOpenEditorialSection(id){
 document.addEventListener('athat-docs-logout',()=>{selectedEditorialSection='';sectionHub.replaceChildren();sectionHub.hidden=true;sectionReturn.remove()});
 /* DOCS_EDITORIAL_SECTION_PAGES_END */
 
-for(const [id,label,description,action] of fixedSections){const b=document.createElement('button');b.type='button';b.dataset.homeGroup=id;const title=document.createElement('strong');title.textContent=label;const note=document.createElement('small');note.textContent=description;b.append(title,note);b.onclick=()=>docsOpenEditorialSection(id);compactHomeGrid.append(b);const link=document.createElement('button');link.type='button';link.textContent=label;link.onclick=()=>{fixedMenu.open=false;docsOpenEditorialSection(id)};fixedMenu.querySelector('nav').append(link)}
+/* DOCS_SIX_SECTION_NAV_START */
+const docsPrimaryGroups=[["management","إدارة الأعمال","المهام والخطط والبرامج",["work","plans"],"#24567A","#E5F1FA","M4 4h16v16H4z M8 9h8 M8 13h8 M8 17h4"],["student-affairs","شؤون الطلاب","الطلاب والسلوك والحالات والتحصيل",["students","behavior","cases","achievement"],"#246C51","#E4F4EA","M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M4 21v-2a8 8 0 0 1 16 0v2"],["communication","اللجان والتواصل","اللجان والاجتماعات والرسائل",["committees"],"#80521F","#FAEEDC","M3 5h18v11H9l-6 5z M7 9h10 M7 12h7"],["documentation","التوثيق والإنجاز","السجلات والتقارير وملف الإنجاز",["records","reports","portfolio"],"#654A91","#EEE8FA","M3 7h7l2 2h9v12H3z M8 15l3 3 5-6"],["education","الأدوات التربوية","القياس والاستبانات والمساعد الذكي",["tools"],"#176C74","#E0F3F3","M12 3l2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z"],["configuration","الإعدادات","الحساب والبيانات والحفظ",["settings"],"#515862","#E9EDF2","M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M12 2v3 M12 19v3 M2 12h3 M19 12h3 M5 5l2 2 M17 17l2 2 M19 5l-2 2 M7 17l-2 2"]];
+const docsPrimaryFor=id=>docsPrimaryGroups.find(g=>g[3].includes(id)||g[0]===id);
+const docsPrimaryIcon=path=>{const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','1.7');svg.setAttribute('stroke-linejoin','round');svg.setAttribute('stroke-linecap','round');const p=document.createElementNS(svg.namespaceURI,'path');p.setAttribute('d',path);svg.append(p);return svg};
+function docsSetSectionColor(id){const g=docsPrimaryFor(id);sectionHub.style.setProperty('--section-accent',g?.[4]||'#484443');sectionHub.style.setProperty('--section-tint',g?.[5]||'#ECE9E0')}
+function docsOpenPrimaryGroup(id){
+ const group=docsPrimaryGroups.find(g=>g[0]===id);if(!group||!activeUser||!db||!docsCanReplaceEditor())return;
+ selectedEditorialSection=id;sectionHub.replaceChildren();sectionHub.dataset.section=id;docsSetSectionColor(id);
+ const make=(tag,cls,value)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(value!==undefined)el.textContent=value;return el};
+ const hero=make('header','docs-section-hero'),crumb=make('div','docs-section-crumb'),home=make('button','','الرئيسية');home.type='button';home.onclick=()=>workspaceGoto('home');crumb.append(home,make('span','',' / '+group[1]));hero.append(crumb,make('h1','',group[1]),make('p','',group[2]));sectionHub.append(hero);
+ const search=make('input','docs-section-search');search.type='search';search.placeholder='ابحث داخل '+group[1];search.setAttribute('aria-label',search.placeholder);sectionHub.append(search);
+ const content=make('div','docs-section-content'),grid=make('div','docs-section-grid');content.append(grid);sectionHub.append(content);
+ const add=(key,label,note,action)=>{const card=make('button','docs-section-card');card.type='button';card.dataset.subsection=key;const body=make('span','docs-section-card-body');body.append(make('strong','',label),make('small','',note));const arrow=make('span','docs-section-arrow','‹');arrow.setAttribute('aria-hidden','true');card.append(body,arrow);card.onclick=()=>{if(activeUser&&db&&docsCanReplaceEditor())action()};grid.append(card)};
+ for(const child of group[3]){const entry=fixedSections.find(e=>e[0]===child);add(child,entry[1],entry[2],()=>docsOpenEditorialSection(child))}
+ if(id==='education'){add('measure','القياس والتقويم','المقاييس والاستبانات ونتائجها',()=>workspaceGoto('measure'));add('assistant','المساعد الذكي داخل النماذج','اختر نموذجًا لاستخدام المساعد في تحريره',()=>openDocsView('templates'))}
+ if(id==='communication')add('messages','مركز الرسائل','أولياء الأمور والمجموعات',()=>workspaceGoto('messages'));
+ if(id==='configuration'){add('storage','الحفظ والاستعادة','النسخ الاحتياطية المشفرة',()=>{workspaceGoto('settings');dsOpenTab('storage')});add('sync','مزامنة الأجهزة','ربط الأجهزة ونقل المستندات',()=>{workspaceGoto('settings');dsOpenTab('sync')})}
+ const empty=make('p','docs-section-empty','لا توجد نتائج مطابقة.');empty.hidden=true;sectionHub.append(empty);
+ search.oninput=()=>{const q=auditText(search.value);let count=0;for(const b of grid.children){b.hidden=!!q&&!auditText(b.textContent).includes(q);if(!b.hidden)count++}empty.hidden=count!==0};workspaceGoto('section');
+}
+for(const [id,label,description,children,accent,tint,path] of docsPrimaryGroups){const b=document.createElement('button');b.type='button';b.dataset.homeGroup=id;b.style.setProperty('--section-accent',accent);b.style.setProperty('--section-tint',tint);const icon=document.createElement('span');icon.className='docs-primary-icon';icon.append(docsPrimaryIcon(path));const title=document.createElement('strong');title.textContent=label;const note=document.createElement('small');note.textContent=description;b.append(icon,title,note);b.onclick=()=>docsOpenPrimaryGroup(id);compactHomeGrid.append(b);const link=document.createElement('button');link.type='button';link.dataset.primaryGroup=id;link.style.setProperty('--section-accent',accent);link.style.setProperty('--section-tint',tint);link.textContent=label;link.onclick=()=>{fixedMenu.open=false;docsOpenPrimaryGroup(id)};fixedMenu.querySelector('nav').append(link)}
+/* DOCS_SIX_SECTION_NAV_END */
 fixedHeader.append(fixedMenu);
 editorialHome.querySelector('h1').textContent='مستندات الذات';editorialHome.querySelector('.docs-editorial-masthead p').textContent='منصة أعمال الموجّه الطلابي وسجلاته المهنية.';
 function applyEditorialHome(){
@@ -7684,4 +7705,18 @@ body:has(#appMain[hidden]) #docsFixedHome{cursor:default}
 #docsFixedMenu :is(button,summary):focus-visible,#docsFixedHome:focus-visible{outline:2px solid #484443;outline-offset:2px}
 }
 @media print{#docsFixedMenu{display:none!important}}
-</style></body></html>
+</style><style id="docs-six-primary-theme">@media screen{
+body[data-docs-theme] #workspace-home #docsCompactHomeGrid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-template-rows:none!important;grid-auto-rows:1fr!important;min-height:0!important;max-height:none!important;gap:14px!important;max-width:960px!important}
+body[data-docs-theme] #workspace-home #docsCompactHomeGrid button[data-home-group]{background:var(--section-tint)!important;color:var(--section-accent)!important;border:1px solid color-mix(in srgb,var(--section-accent) 36%,white)!important;border-top:4px solid var(--section-accent)!important;min-height:154px!important;padding:16px 10px!important;border-radius:16px!important;gap:8px!important;box-shadow:0 3px 9px #4844430b!important}
+body[data-docs-theme] #workspace-home #docsCompactHomeGrid button strong{color:var(--section-accent)!important;font-size:clamp(15px,2vw,19px)!important;line-height:1.4!important}
+body[data-docs-theme] #workspace-home #docsCompactHomeGrid button small{color:#41474b!important;font-size:clamp(12px,1.6vw,14px)!important;line-height:1.5!important}
+.docs-primary-icon{display:grid;place-items:center;width:46px;height:46px;border-radius:12px;background:var(--section-accent);color:white}
+#workspace-home #docsCompactHomeGrid .docs-primary-icon svg{width:27px!important;height:27px!important}
+body[data-docs-theme] #workspace-home #docsCompactHomeGrid button:focus-visible{outline:3px solid var(--section-accent);outline-offset:2px}
+#docsFixedMenu nav button[data-primary-group]{background:var(--section-tint)!important;color:var(--section-accent)!important;border-inline-start:4px solid var(--section-accent)!important}
+#workspace-section .docs-section-hero{background:var(--section-tint)!important;border-inline-start:5px solid var(--section-accent)!important}
+#workspace-section .docs-section-hero h1,#workspace-section .docs-section-card strong,#workspace-section .docs-section-arrow{color:var(--section-accent)!important}
+#workspace-section .docs-section-card{border-inline-start:4px solid var(--section-accent)!important}
+#workspace-section .docs-section-card:hover,#workspace-section .docs-section-card:focus-visible{background:var(--section-tint)!important}
+@media(max-width:640px){body[data-docs-theme] #workspace-home #docsCompactHomeGrid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}body[data-docs-theme] #workspace-home #docsCompactHomeGrid button[data-home-group]{min-height:132px!important;padding:12px 8px!important}}
+}</style></body></html>
