@@ -22,7 +22,12 @@ const recoveryParts = await Promise.all(recoveryModules.map(async ([name,exposed
 const recoveryBundle='window.docsAccountRecovery=(()=>{const api={};'+recoveryParts.map(part=>'Object.assign(api,'+part+');').join('')+'return Object.freeze(api);})();';
 new Script(recoveryBundle,{filename:'account-recovery-bundle.js'});
 if(recoveryBundle.includes('</script'))throw Error('Unsafe recovery bundle');
-const page = pageSource.replace(marker,()=>'<script>'+bundle+'</script><script>'+recoveryBundle+'</script>');
+const privacyModules=['app-lock-verifier.mjs','app-lock-session.mjs','app-lock-view.mjs'];
+const privacyParts=await Promise.all(privacyModules.map(async name=>(await readFile(new URL('src/'+name,root),'utf8')).replace(/^import .*;$/gm,'').replace(/^export /gm,'')));
+const privacyBundle='window.docsPrivacyLock=(()=>{\n'+privacyParts.join('\n')+'\nreturn Object.freeze({mountScreenLock});})();';
+new Script(privacyBundle,{filename:'privacy-lock-bundle.js'});
+if(privacyBundle.includes('</script'))throw Error('Unsafe privacy bundle');
+const page = pageSource.replace(marker,()=>'<script>'+bundle+'</script><script>'+recoveryBundle+'</script><script>'+privacyBundle+'</script>');
 const runtime = await readFile(new URL('src/worker-runtime.js', root), 'utf8');
 for (const [index, match] of [...page.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].entries()) {
   new Script(match[1], {filename: `page-inline-${index + 1}.js`});
