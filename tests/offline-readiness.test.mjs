@@ -9,7 +9,7 @@ assert.ok(match,'Embedded Service Worker source exists');
 const sw=JSON.parse(match[1]);
 const page=JSON.parse(worker.match(/^const PAGE=("(?:\\.|[^"\\])*");/)[1]);
 test('offline shell installs only when all executable assets are cached',()=>{
- assert.match(sw,/const CACHE_NAME='athat-docs-shell-v50';/);
+ assert.match(sw,/const CACHE_NAME='athat-docs-shell-v51';/);
  assert.doesNotMatch(sw,/const CACHE_NAME='athat-docs-shell-v47';/);
  for(const asset of ['/brand.svg?v=24','/app-icon.svg?v=24','/pwa-icon-192.png?v=24','/pwa-icon-512.png?v=24','/icon.png?v=24','/share-logo.png?v=24']) assert.ok(sw.includes(asset), 'Offline brand asset missing: '+asset);
  assert.match(sw,/OFFLINE_CORE_MISSING/);

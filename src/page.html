@@ -3175,6 +3175,7 @@ async function docsReadArticle(kind,id,type=''){
   heading.textContent=record.title||model.title||'مستند';meta.textContent=[record.kind,model.reference?.hijriDate,model.reference?.status].filter(Boolean).join(' · ');
   const paper=originalA4Dom(model);root.append(paper);
   if(kind==='local')docsRecoveryFileList(record,root,valid);
+  root.prepend(docsProfessionalArticleLinks(record,kind,id,type,valid));
   editBtn.disabled=false;editBtn.onclick=async()=>{if(!valid()||!docsCanReplaceEditor())return;docsArticleReturn={owner,connection,kind,id,type,back:docsArticleBack};d.close();try{if(kind==='guidance')openDocsView('templates');await editRecord()}catch(e){docsArticleReturn=null;say('تعذر فتح المحرر: '+e.message)}};
   printBtn.disabled=false;printBtn.onclick=()=>{if(valid())printOriginalA4Docs([],[model])};
   shareBtn.disabled=false;shareBtn.onclick=()=>{if(valid())docsShareArticlePDF(model,valid)};
@@ -4897,7 +4898,7 @@ async function openStudent360(key){
  const isCurrent=()=>activeUser===owner&&db===ownerDb&&studentActive===key;
  const student=studentIndex.find(s=>s.key===key);if(!student)return;studentActive=key;
  $('student360Detail').hidden=false;$('studentRoster').hidden=true;activateStudentProfileTab('basics');$('student360Title').textContent=student.name+' · ملف الطالب 360°';
- const basics=$('student360Basics');basics.replaceChildren();
+ const basics=$('student360Basics');basics.replaceChildren();docsProfessionalStudentActions(key,basics,isCurrent);
  const review=summarizeDocsOriginals(docsAccountOriginals(),{signedIn:!!activeUser,indexReady:guidanceLoadedUser===activeUser});
  const own=review.students.find(item=>item.studentKey===key);
  const workSummary=document.createElement('div'),workTitle=document.createElement('small'),workText=document.createElement('b');
@@ -7073,12 +7074,88 @@ function docsOpenPrimaryGroup(id){
 }
 for(const [id,label,description,children,accent,tint,path] of docsPrimaryGroups){const b=document.createElement('button');b.type='button';b.dataset.homeGroup=id;b.style.setProperty('--section-accent',accent);b.style.setProperty('--section-tint',tint);const icon=document.createElement('span');icon.className='docs-primary-icon';icon.append(docsPrimaryIcon(path));const title=document.createElement('strong');title.textContent=label;const note=document.createElement('small');note.textContent=description;b.append(icon,title,note);b.onclick=()=>docsOpenPrimaryGroup(id);compactHomeGrid.append(b);const link=document.createElement('button');link.type='button';link.dataset.primaryGroup=id;link.style.setProperty('--section-accent',accent);link.style.setProperty('--section-tint',tint);link.textContent=label;link.onclick=()=>{fixedMenu.open=false;docsOpenPrimaryGroup(id)};fixedMenu.querySelector('nav').append(link)}
 /* DOCS_SIX_SECTION_NAV_END */
+
+/* DOCS_PROFESSIONAL_INTEGRATION_START */
+const docsProfessionalActions=Object.freeze([
+ ['absence','تسجيل غياب','noor:attendance','الغياب والتأخر'],
+ ['behavior','مخالفة سلوكية','noor:violation','المخالفات السلوكية'],
+ ['session','جلسة إرشادية','interview','الجلسات والمتابعات'],
+ ['case','دراسة حالة','case','الحالات الاجتماعية'],
+ ['referral','إحالة','referral','متابعة الحالات'],
+ ['contract','تعهد سلوكي','integrated:behavioral-contract','عقد التعاون السلوكي'],
+ ['support','خطة علاجية','noor:behavior-plan','خطة تعديل السلوك'],
+ ['parent','تواصل مع ولي الأمر','comprehensive-parent','السجل الشامل — تواصل ولي أمر'],
+ ['emergency','حالة طارئة','noor:emergency','الحالات الطارئة']
+]);
+function docsProfessionalStudentRows(key){
+ return docsAccountOriginals().filter(row=>row.studentKey===key||row.student_key===key||row.localRecord?.studentKey===key||(Array.isArray(row.studentKeys)&&row.studentKeys.includes(key)));
+}
+function docsProfessionalTemplate(action){
+ return catalog.find(t=>t.sourceTemplateId===action[2])||catalog.find(t=>t.title===action[3]);
+}
+function docsProfessionalStart(key,actionId){
+ if(!activeUser||!db||!docsCanReplaceEditor())return;
+ const student=studentIndex.find(s=>s.key===key),action=docsProfessionalActions.find(a=>a[0]===actionId);
+ if(!student||!action)return;
+ const template=docsProfessionalTemplate(action);if(!template){say('النموذج غير متاح؛ لم يُنشأ سجل بديل.');return}
+ const owner=activeUser,connection=db;
+ const similar=docsProfessionalStudentRows(key).filter(row=>{
+  const item=row.localRecord||row;return (item.sourceTemplateId===template.sourceTemplateId&&!!template.sourceTemplateId||item.kind===template.title)&&docsChronologyKey(item.hijriDate||item.date_hijri||item.date_text)===docsChronologyKey(hijriToday());
+ });
+ const create=()=>{
+  if(owner!==activeUser||connection!==db||!studentIndex.some(s=>s.key===key)||!docsCanReplaceEditor())return;
+  if(edit(null,template)===false)return;
+  fillDocStudentSelect(key,student.name);$('docStudentSelect').value=key;$('docStudentSelect').dispatchEvent(new Event('change',{bubbles:true}));
+  docsSetEditorField('docTitle',action[1]+' — '+student.name,true);
+  docsEditorChanged();docsReviewCompleteness();renderOriginalA4Live();
+  if(actionId==='emergency')say('وثّق الإجراء الفوري والتواصل والمتابعة؛ لا تُرسل رسالة تلقائيًا.');
+ };
+ if(!similar.length){create();return}
+ const dialog=document.createElement('dialog');dialog.dir='rtl';dialog.dataset.professional='true';dialog.className='panel';dialog.innerHTML='<h3>مراجعة احتمال التكرار</h3><p>توجد أعمال من النوع نفسه مرتبطة بالطالب في اليوم نفسه. قد تكون واقعة مختلفة؛ راجعها قبل الإضافة.</p><div class="row"><button type="button" data-review>عرض الأعمال الموجودة</button><button type="button" data-new>إضافة واقعة مستقلة</button><button type="button" data-close>إلغاء</button></div>';
+ dialog.querySelector('[data-review]').onclick=()=>{dialog.close();if(owner===activeUser&&connection===db)docsOpenOriginalList('أعمال مشابهة في اليوم نفسه',similar)};
+ dialog.querySelector('[data-new]').onclick=()=>{dialog.close();create()};dialog.querySelector('[data-close]').onclick=()=>dialog.close();dialog.addEventListener('close',()=>dialog.remove(),{once:true});document.body.append(dialog);dialog.showModal();
+}
+function docsProfessionalPickStudent(actionId){
+ if(!activeUser||!db||!docsCanReplaceEditor())return;
+ const owner=activeUser,connection=db,dialog=document.createElement('dialog');dialog.id='docsProfessionalPickStudent';dialog.dir='rtl';dialog.className='panel';
+ if($(dialog.id))return;
+ dialog.innerHTML='<h3>اختر الطالب</h3><input type="search" placeholder="ابحث بالاسم أو الرقم" aria-label="البحث عن طالب"><p role="status"></p><div data-results></div><button type="button" data-close>إلغاء</button>';
+ const search=dialog.querySelector('input'),list=dialog.querySelector('[data-results]'),notice=dialog.querySelector('[role=status]');
+ const valid=()=>dialog.open&&owner===activeUser&&connection===db;
+ function render(){if(!valid())return;const q=docsStudentSearchText(search.value),matches=studentIndex.filter(s=>!q||docsStudentSearchText([s.name,s.student_no,s.grade,s.classroom].join(' ')).includes(q));list.replaceChildren();notice.textContent=matches.length?'عرض '+Math.min(matches.length,40)+' من '+matches.length:'لا يوجد طالب مطابق في الدليل المتاح';for(const student of matches.slice(0,40)){const b=document.createElement('button');b.type='button';b.className='docs-guidance-row';b.textContent=student.name+' · '+studentInfo(student);b.onclick=()=>{if(!valid())return;dialog.close();docsProfessionalStart(student.key,actionId)};list.append(b)}}
+ dialog.querySelector('[data-close]').onclick=()=>dialog.close();dialog.addEventListener('close',()=>dialog.remove(),{once:true});search.oninput=render;document.body.append(dialog);dialog.showModal();render();refreshStudentDirectory().then(render).catch(()=>{if(valid())notice.textContent='تعذر تحديث الدليل؛ استخدم الطلاب المتاحين على الجهاز.'});
+}
+function docsProfessionalStudentActions(key,container,isCurrent){
+ const panel=document.createElement('section');panel.id='docsProfessionalStudentActions';panel.className='docs-professional-actions';panel.style.gridColumn='1/-1';
+ const title=document.createElement('h3');title.textContent='إضافة إجراء';panel.append(title);const grid=document.createElement('div');grid.className='docs-professional-grid';panel.append(grid);
+ for(const action of docsProfessionalActions){const b=document.createElement('button');b.type='button';b.dataset.professionalAction=action[0];b.textContent=action[1];b.onclick=()=>{if(isCurrent())docsProfessionalStart(key,action[0])};grid.append(b)}
+ const timeline=document.createElement('button');timeline.type='button';timeline.textContent='الخط الزمني للأعمال الأصلية';timeline.onclick=()=>{if(isCurrent())docsOpenOriginalList('الخط الزمني للطالب — الأعمال المفهرسة',docsProfessionalStudentRows(key))};panel.append(timeline);container.append(panel);
+}
+function docsProfessionalArticleLinks(record,kind,id,type,valid){
+ const box=document.createElement('div');box.className='docs-professional-grid';
+ const key=record.studentKey||record.student_key||record.localRecord?.studentKey||'';
+ const student=studentIndex.find(s=>s.key===key);
+ const add=(label,action)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>{if(valid()&&docsCanReplaceEditor())action()};box.append(b)};
+ if(student)add('فتح ملف الطالب',()=>{docsArticleDialog().close();workspaceGoto('students');openStudent360(student.key)});
+ const source=docsAccountOriginals().find(row=>kind==='local'?(row.localRecord?.id===id||row.id===id):String(row.source_record_id)===String(id)&&(kind==='a4'?row.accountRecordKind==='a4':row.accountSourceTable===type));
+ const follow=source&&docsFollowupSource(source);
+ if(follow)add('متابعة وقياس الأثر',()=>docsOpenFollowup(follow));
+ if(student&&/طارئ|طوارئ/.test(String(record.kind||record.title||'')))add('فتح مركز الرسائل (دون إرسال تلقائي)',()=>{docsArticleDialog().close();workspaceGoto('messages')});
+ return box;
+}
+const docsProfessionalQuick=document.createElement('section');docsProfessionalQuick.id='docsProfessionalQuick';docsProfessionalQuick.className='docs-professional-actions';docsProfessionalQuick.innerHTML='<h3>إجراءات سريعة</h3><div class="docs-professional-grid"><button type="button" data-quick="emergency">حالة طارئة</button><button type="button" data-quick="new">عمل جديد</button><button type="button" data-quick="student">بحث عن طالب</button></div>';
+docsProfessionalQuick.querySelector('[data-quick=emergency]').onclick=()=>docsProfessionalPickStudent('emergency');
+docsProfessionalQuick.querySelector('[data-quick=new]').onclick=()=>{if(docsCanReplaceEditor())openDocsView('templates')};
+docsProfessionalQuick.querySelector('[data-quick=student]').onclick=()=>{if(docsCanReplaceEditor()){$('showStudent360').click();$('student360Search').focus()}};
+document.addEventListener('athat-docs-logout',()=>{for(const dialog of document.querySelectorAll('#docsProfessionalPickStudent,dialog[data-professional]'))if(dialog.open)dialog.close()});
+/* DOCS_PROFESSIONAL_INTEGRATION_END */
+
 fixedHeader.append(fixedMenu);
 editorialHome.querySelector('h1').textContent='مستندات الذات';editorialHome.querySelector('.docs-editorial-masthead p').textContent='منصة أعمال الموجّه الطلابي وسجلاته المهنية.';
 function applyEditorialHome(){
  applyMobileWorkspace();
  mobileHome.prepend(editorialHome);
- editorialHome.append(orangeSearch,compactHomeGrid);workspacePages.followup.prepend(editorialSummary);workspacePages.documents.append(mobileRecent);editorialHome.querySelector('.docs-editorial-links').prepend(editorialCreate);workspacePages.documents.prepend(categoryPanel);
+ editorialHome.append(orangeSearch,compactHomeGrid,docsProfessionalQuick);workspacePages.followup.prepend(editorialSummary);workspacePages.documents.append(mobileRecent);editorialHome.querySelector('.docs-editorial-links').prepend(editorialCreate);workspacePages.documents.prepend(categoryPanel);
  editorialUtilities.append(originalHero,orangeHomeGrid,orangeCreate,mobileWork);editorialUtilities.hidden=true;
  workspacePages.followup.append(premiumMetrics,dailyBrief,commandCenter,workCenter,followupCenter);
  // One visible destination for each service. Keep legacy elements mounted for compatibility.
@@ -7719,4 +7796,4 @@ body[data-docs-theme] #workspace-home #docsCompactHomeGrid button:focus-visible{
 #workspace-section .docs-section-card{border-inline-start:4px solid var(--section-accent)!important}
 #workspace-section .docs-section-card:hover,#workspace-section .docs-section-card:focus-visible{background:var(--section-tint)!important}
 @media(max-width:640px){body[data-docs-theme] #workspace-home #docsCompactHomeGrid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}body[data-docs-theme] #workspace-home #docsCompactHomeGrid button[data-home-group]{min-height:132px!important;padding:12px 8px!important}}
-}</style></body></html>
+}</style><style id="docs-professional-integration-style">@media screen{.docs-professional-actions{margin:14px 0;padding:12px;border:1px solid #d9d6cf;border-radius:14px;background:#fff;color:#484443}.docs-professional-actions h3{font-size:16px!important;margin:0 0 10px!important}.docs-professional-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,135px),1fr));gap:8px;margin:8px 0}.docs-professional-grid button,.docs-professional-actions>button{min-height:44px;background:#E4F4EA!important;color:#246C51!important;border:1px solid #a8c9b6!important;border-radius:10px!important;padding:8px!important;white-space:normal!important}#docsProfessionalQuick [data-quick=emergency],.docs-professional-grid [data-professional-action=emergency]{background:#FCE8E6!important;color:#98271E!important;border-color:#D7A19A!important}#docsProfessionalQuick [data-quick=new]{background:#E5F1FA!important;color:#24567A!important}#docsProfessionalPickStudent{width:min(94vw,580px);max-height:85dvh;overflow:auto}#docsProfessionalPickStudent [data-results]{display:grid;gap:5px}}@media print{.docs-professional-actions,.docs-professional-grid{display:none!important}}</style></body></html>
