@@ -2391,7 +2391,7 @@ async function docsOpenFollowup(source){
     const plan={id:source.id,type:source.type,sourceId:source.sourceId,title:source.title,studentKey:source.studentKey||'',studentName:source.studentName||'',...values,approvedHijri:final?hijriToday():'',updated:new Date().toISOString()};
     await docsCommitFollowup(ownerDb,{id:source.id,kind:'local-followup',plan,downloadedAt:plan.updated},stored?.updated||null);
     if(!current())return;
-    stored=plan;update();docsRenderFollowupCenter();docsRenderDailyBrief();if(studentActive)docsRenderStudentFollowups(studentActive);
+    stored=plan;update();docsRenderFollowupCenter();docsRenderDailyBrief();docsRefreshWorkday();if(studentActive)docsRenderStudentFollowups(studentActive);
     if(activeWorkspace==='documents'&&tab==='portfolio')docsRenderProfessionalPortfolio(docsAccountOriginals());
    }catch(e){if(current()){notice.textContent=e.message;save.disabled=false;approve.disabled=false}}
    finally{saving=false;if(current())close.disabled=false}
@@ -2552,6 +2552,7 @@ function docsWorkRenderWorkSelection(){
 function docsRenderWorkCenter(rows){
  const host=$('docsWorkCenter');if(!host)return;
  docsWorkSourceRows=activeUser?[...rows]:[];
+ if(typeof docsRefreshWorkday==='function')queueMicrotask(docsRefreshWorkday);
  const counts=activeUser?docsWorkCenterCounts(rows):null;
  const metrics=host.querySelector('[data-work-metrics]');metrics.replaceChildren();
  for(const [key,label] of Object.entries(docsWorkLabels)){
@@ -7084,6 +7085,7 @@ workspaceGoto=function(target){
  originalSectionGoto(target);
  sectionReturn.remove();sectionReturn.hidden=true;
  if(activeWorkspace==='home'){selectedEditorialSection='';return}
+ if(activeWorkspace==='section'&&selectedEditorialSection==='management'&&$('docsWorkdayBoard'))docsRefreshWorkday();
  if(selectedEditorialSection&&activeWorkspace!=='section'&&activeWorkspace!=='article'&&activeUser&&workspacePages[activeWorkspace]){
   sectionReturn.textContent='← العودة إلى '+(fixedSections.find(item=>item[0]===selectedEditorialSection)?.[1]||docsPrimaryFor(selectedEditorialSection)?.[1]||'القسم');
   workspacePages[activeWorkspace].prepend(sectionReturn);sectionReturn.hidden=false;
@@ -7161,7 +7163,143 @@ const docsPrimaryGroups=[["management","إدارة الأعمال","المهام
 const docsPrimaryFor=id=>docsPrimaryGroups.find(g=>g[3].includes(id)||g[0]===id);
 const docsPrimaryIcon=path=>{const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','1.7');svg.setAttribute('stroke-linejoin','round');svg.setAttribute('stroke-linecap','round');const p=document.createElementNS(svg.namespaceURI,'path');p.setAttribute('d',path);svg.append(p);return svg};
 function docsSetSectionColor(id){const g=docsPrimaryFor(id);sectionHub.style.setProperty('--section-accent',g?.[4]||'#484443');sectionHub.style.setProperty('--section-tint',g?.[5]||'#ECE9E0')}
+
+/* DOCS_WORKDAY_BOARD_START */
+const workdayLabels={today:'اليوم',upcoming:'القادم',action:'يحتاج إجراء',all:'كل أعمال القسم'};
+let workdayFilter='today',workdayLimit=25,workdayRequest=0;
+function docsWorkdayDeadline(row){
+ const keySet=['موعد التنفيذ حسب الخطة (هجري)','موعد التنفيذ الهجري','موعد التنفيذ','تاريخ الاستحقاق الهجري','تاريخ الاستحقاق','الموعد النهائي الهجري','الموعد النهائي الأصلي','الموعد النهائي','due_date','dueDate','due_hijri'];
+ const local=row.localRecord||row;
+ for(const value of [local.dueHijri,local.dueDate,row.due_hijri,row.due_date,...keySet.map(k=>local.fields?.[k]??row.fields?.[k])]){
+  const date=docsChronologyKey(value);
+  if(/^14\d{2}-\d{2}-\d{2}$/.test(date))return date;
+ }
+ return '';
+}
+function docsWorkdayProjection(originals,following,today){
+ const todayKey=docsChronologyKey(today), out={today:[],upcoming:[],action:[],all:[]};
+ const plans=new Map(following.map(row=>[row.plan?.id,row.plan]));
+ for(const row of originals){
+  const name=String(row.localRecord?.kind||row.kind||'');
+  const type=String(row.source_table||row.accountSourceTable||'');
+  const knownSource=row.accountRecordKind==='guidance'&&['programs','plan_tasks'].includes(type);
+  // This is a work queue, not a copy of the attendance, student cases, or reports pages.
+  if((row.accountRecordKind==='guidance'&&!knownSource)||(!knownSource&&(docsRecordDomain(name)!=='plans'||docsFixedRecordMatch(name,'reports'))))continue;
+  const status=docsWorkStatus(row), source=docsFollowupSource(row), plan=source?plans.get(source.id):null;
+  const pendingPlan=plan&&plan.status!=='approved'?plan:null;
+  if(status==='archived')continue;
+  const closed=status==='done'||status==='approved';
+  const planDue=pendingPlan?docsChronologyKey(pendingPlan.due):'';
+  const due=/^14\d{2}-\d{2}-\d{2}$/.test(planDue)?planDue:closed?'':docsWorkdayDeadline(row);
+  const item={row,due,pendingPlan,status,source,reason:''};
+  out.all.push(item);
+  if(closed&&!pendingPlan)continue;
+  if(due&&todayKey&&due===todayKey){item.reason='موعده اليوم';out.today.push(item);}
+  else if(due&&todayKey&&due>todayKey){item.reason='موعد قادم';out.upcoming.push(item);}
+  else{
+   item.reason=due&&todayKey&&due<todayKey?'مضى الموعد المحدد':status==='overdue'?'موسوم متأخرًا في السجل':status==='unknown'&&!pendingPlan?'راجع حالة السجل':pendingPlan?'حدد موعد المتابعة':'حدد موعد العمل أو تابع تنفيذه';
+   out.action.push(item);
+  }
+ }
+ for(const rows of [out.today,out.upcoming,out.action])rows.sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999')||docsWorkTitle(a.row).localeCompare(docsWorkTitle(b.row),'ar'));
+ return out;
+}
+function docsWorkdayActive(root){return activeWorkspace==='section'&&selectedEditorialSection==='management'&&root?.isConnected&&activeUser&&db;}
+function docsWorkdayButton(text,handler,className='btn'){
+ const button=document.createElement('button');button.type='button';button.className=className;button.textContent=text;button.onclick=handler;return button;
+}
+function docsWorkdayLocal(row){const id=row.localRecord?.id||(row.accountSourceTable==='local'?row.id:null);return id?docs.find(d=>d.id===id):null;}
+function docsWorkdayEdit(item,mode){
+ if(!docsCanReplaceEditor())return;
+ const row=item.row,local=docsWorkdayLocal(row);
+ if(local){
+  if(edit(local)===false)return;
+  requestAnimationFrame(()=>{
+   if(mode==='evidence')document.querySelector('#editor [data-jump="photoInput"]')?.click();
+   else {document.querySelector('#editor [data-jump="docTitle"]')?.click();$('docStatus')?.scrollIntoView({block:'center'});$('docStatus')?.focus({preventScroll:true});}
+  });
+ }else if(mode==='status'&&row.accountRecordKind==='guidance'){
+  openGuidanceRecord(row.accountSourceTable,row.source_record_id);
+ }
+}
+function docsRenderWorkdayRows(root,groups){
+ if(!docsWorkdayActive(root))return;
+ root.querySelectorAll('[data-workday-filter]').forEach(b=>{
+  const key=b.dataset.workdayFilter;
+  b.setAttribute('aria-pressed',String(key===workdayFilter));
+  b.querySelector('strong').textContent=String(groups[key].length);
+ });
+ const all=groups[workdayFilter],list=root.querySelector('[data-workday-list]');
+ const found=all.filter(x=>{const q=auditText(root.querySelector('[data-workday-search]').value);return !q||auditText(docsWorkTitle(x.row)+' '+(x.row.kind||'')).includes(q);});
+ list.replaceChildren();
+ const result=document.createElement('h2');result.textContent=workdayLabels[workdayFilter]+' ('+found.length+')';list.append(result);
+ if(!found.length){
+  const p=document.createElement('p');p.className='muted';p.textContent=all.length?'لا توجد أعمال تطابق البحث.':workdayFilter==='today'?'لا يوجد عمل بموعد اليوم في البيانات المتاحة. جرّب «يحتاج إجراء».':workdayFilter==='upcoming'?'لا توجد مواعيد قادمة موثقة. حدّد موعدًا من «متابعة العمل».':'لا توجد أعمال في هذا العرض حاليًا.';list.append(p);return;
+ }
+ for(const item of found.slice(0,workdayLimit)){
+  const row=item.row, card=document.createElement('article');card.className='docs-workday-row';
+  const summary=document.createElement('div');summary.className='docs-workday-summary';
+  const heading=document.createElement('h3');heading.textContent=docsWorkTitle(row);
+  const meta=document.createElement('p');meta.textContent=[row.localRecord?.kind||row.kind,String(row.status||'حالة غير مصنفة'),item.due?item.due.replace(/-/g,'/')+' هـ':'',item.reason].filter(Boolean).join(' · ');
+  summary.append(heading,meta);card.append(summary);
+  const actions=document.createElement('div');actions.className='docs-workday-actions';
+  actions.append(docsWorkdayButton('فتح السجل',()=>{if(docsWorkdayActive(root)&&docsCanReplaceEditor())docsWorkOpen(row)},'primary'));
+  if(item.source)actions.append(docsWorkdayButton(item.pendingPlan?'فتح المتابعة':'متابعة العمل',()=>{if(docsWorkdayActive(root))docsOpenFollowup(item.source).catch(e=>say(e.message))}));
+  const local=docsWorkdayLocal(row);
+  if(local||row.accountRecordKind==='guidance')actions.append(docsWorkdayButton('تعديل الحالة',()=>{if(docsWorkdayActive(root))docsWorkdayEdit(item,'status')}));
+  if(local)actions.append(docsWorkdayButton('إضافة شاهد',()=>{if(docsWorkdayActive(root))docsWorkdayEdit(item,'evidence')}));
+  card.append(actions);list.append(card);
+ }
+ if(found.length>workdayLimit)list.append(docsWorkdayButton('عرض أعمال إضافية',()=>{workdayLimit+=25;docsRenderWorkdayRows(root,groups);}));
+}
+async function docsRefreshWorkday(){
+ const root=$('docsWorkdayBoard');
+ if(!docsWorkdayActive(root))return;
+ const owner=activeUser, connection=db, token=++workdayRequest;
+ const valid=()=>token===workdayRequest&&owner===activeUser&&connection===db&&docsWorkdayActive(root);
+ const message=root.querySelector('[data-workday-coverage]');
+ let snapshots=[],readError=false;
+ try{snapshots=await dsStoreItems('cloudSnapshots');}
+ catch{readError=true;}
+ if(!valid())return;
+ const following=snapshots.filter(r=>r.kind==='local-followup'&&r.plan&&r.id===docsFollowupKey(r.plan.type,r.plan.sourceId));
+ const cached=new Map();
+ for(const {record} of snapshots){if(record?.source_record_id&&['programs','plan_tasks'].includes(record.source_table))cached.set(record.source_table+':'+record.source_record_id,record);}
+ const originals=docsAccountOriginals().map(row=>{
+  if(row.accountRecordKind!=='guidance'||row.localRecord)return row;
+  const known=cached.get(row.accountSourceTable+':'+row.source_record_id);
+  if(!known?.fields||row.updated_at&&known.updated_at&&row.updated_at!==known.updated_at)return row;
+  return {...row,fields:known.fields};
+ });
+ const groups=docsWorkdayProjection(originals,following,hijriToday());
+ root.workdayGroups=groups;
+ message.textContent=readError?'تعذر تحميل مواعيد المتابعة المحلية؛ تعرض اللوحة السجلات المتاحة فقط.':guidanceLoadedUser===owner&&!guidanceLoadError?'المواعيد من الموعد المحدد للعمل أو من المتابعة المحفوظة. تاريخ الإنشاء لا يعني تأخر العمل.':'عرض جزئي: بعض سجلات الحساب غير مفهرسة حاليًا. تظهر البيانات المتاحة على هذا الجهاز.';
+ docsRenderWorkdayRows(root,groups);
+}
+function docsOpenWorkday(){
+ if(!activeUser||!db||!docsCanReplaceEditor())return;
+ selectedEditorialSection='management';sectionHub.replaceChildren();sectionHub.dataset.section='management';docsSetSectionColor('management');
+ workdayFilter='today';workdayLimit=25;
+ const root=document.createElement('section');root.id='docsWorkdayBoard';
+ root.innerHTML='<header class="docs-workday-hero"><div><p>إدارة الأعمال</p><h1>أعمالي اليوم</h1><p>تابع الخطط والمهام والبرامج من مكان واحد.</p></div><div data-workday-primary></div></header><nav data-workday-filters aria-label="عرض الأعمال حسب الموعد"></nav><label class="docs-workday-search">البحث في أعمال القسم<input type="search" data-workday-search placeholder="ابحث بعنوان العمل"></label><p class="muted" data-workday-coverage role="status">جارٍ عرض أعمالك المتاحة…</p><div data-workday-list class="docs-workday-list"></div>';
+ sectionHub.append(root);
+ const tools=root.querySelector('[data-workday-primary]');
+ tools.append(docsWorkdayButton('برنامج جديد',()=>{if(!docsWorkdayActive(root)||!docsCanReplaceEditor())return;const t=catalog.find(x=>x.title==='البرامج والأعمال');if(t)edit(null,t);else openDocsView('templates');},'primary'));
+ tools.append(docsWorkdayButton('الخطط والبرامج',()=>{if(docsWorkdayActive(root))docsOpenEditorialSection('plans');}));
+ tools.append(docsWorkdayButton('تحديث العرض',()=>{if(docsWorkdayActive(root)){loadGuidanceRecords().then(docsRefreshWorkday).catch(docsRefreshWorkday);}}));
+ const filters=root.querySelector('[data-workday-filters]');
+ for(const [k,title] of Object.entries(workdayLabels)){
+  const b=docsWorkdayButton('',()=>{workdayFilter=k;workdayLimit=25;if(root.workdayGroups)docsRenderWorkdayRows(root,root.workdayGroups);});
+  b.dataset.workdayFilter=k;b.setAttribute('aria-pressed',String(k===workdayFilter));const label=document.createElement('span'),count=document.createElement('strong');label.textContent=title;count.textContent='—';b.append(label,count);filters.append(b);
+ }
+ root.querySelector('[data-workday-search]').oninput=()=>{workdayLimit=25;if(root.workdayGroups)docsRenderWorkdayRows(root,root.workdayGroups);};
+ workspaceGoto('section');docsRefreshWorkday();if(guidanceLoadedUser!==activeUser)loadGuidanceRecords().catch(()=>{});
+}
+document.addEventListener('athat-docs-logout',()=>{workdayRequest++;$('docsWorkdayBoard')?.remove();});
+/* DOCS_WORKDAY_BOARD_END */
+
 function docsOpenPrimaryGroup(id){
+ if(id==='management'){docsOpenWorkday();return;}
  const group=docsPrimaryGroups.find(g=>g[0]===id);if(!group||!activeUser||!db||!docsCanReplaceEditor())return;
  selectedEditorialSection=id;sectionHub.replaceChildren();sectionHub.dataset.section=id;docsSetSectionColor(id);
  const make=(tag,cls,value)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(value!==undefined)el.textContent=value;return el};
@@ -7870,5 +8008,27 @@ body[data-docs-theme] #workspace-home #docsCompactHomeGrid button:focus-visible{
   #docsFixedMenu .docs-menu-tools{margin-top:5px}
 }
 }
+</style>
+
+<style id="docs-workday-css">
+#docsWorkdayBoard{accent-color:#484443;display:grid;gap:12px;max-width:1100px;width:100%;margin-inline:auto;color:#484443}
+#docsWorkdayBoard .docs-workday-hero{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;background:#ece9e0;border:1px solid #dedbd4;border-radius:16px;padding:clamp(14px,3vw,23px)}
+#docsWorkdayBoard .docs-workday-hero h1{margin:2px 0;font-size:clamp(24px,4vw,35px)}
+#docsWorkdayBoard p{margin-block:4px;overflow-wrap:anywhere}
+#docsWorkdayBoard [data-workday-primary],#docsWorkdayBoard .docs-workday-actions{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+#docsWorkdayBoard [data-workday-filters]{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#docsWorkdayBoard [data-workday-filter]{display:flex;justify-content:space-between;align-items:center;gap:4px;text-align:start;min-width:0;background:#fff;color:#484443}
+#docsWorkdayBoard [data-workday-filter][aria-pressed=true],#docsWorkdayBoard button.primary{background:#484443!important;color:#fff!important;border-color:#484443!important}
+#docsWorkdayBoard button{min-height:44px;height:auto;white-space:normal;overflow-wrap:anywhere}
+#docsWorkdayBoard .docs-workday-search{display:grid;gap:5px;max-width:460px}
+#docsWorkdayBoard [data-workday-search]{min-height:44px;min-width:0;width:100%}
+#docsWorkdayBoard .docs-workday-list{display:grid;gap:7px;min-width:0}
+#docsWorkdayBoard .docs-workday-list>h2{font-size:19px;margin:0 0 4px}
+#docsWorkdayBoard .docs-workday-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;background:#fff;border:1px solid #dedbd4;border-radius:12px;padding:10px 12px;min-width:0}
+#docsWorkdayBoard .docs-workday-summary{min-width:0;overflow-wrap:anywhere}
+#docsWorkdayBoard .docs-workday-summary h3{font-size:16px;margin:0}
+#docsWorkdayBoard .docs-workday-summary p{color:#605b57;font-size:13px}
+#docsWorkdayBoard button:focus-visible{outline:2px solid #484443;outline-offset:2px}
+@media(max-width:650px){#docsWorkdayBoard [data-workday-filters]{grid-template-columns:repeat(2,minmax(0,1fr))}#docsWorkdayBoard .docs-workday-row{grid-template-columns:minmax(0,1fr);gap:7px}#docsWorkdayBoard .docs-workday-actions{justify-content:flex-start}}
 </style>
 </body></html>
