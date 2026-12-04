@@ -7272,6 +7272,7 @@ async function docsRefreshWorkday(){
   return {...row,fields:known.fields};
  });
  const groups=docsWorkdayProjection(originals,following,hijriToday());
+ if(!root.workdayGroups&&!root.workdayTouched&&workdayFilter==='today'&&!groups.today.length&&groups.action.length)workdayFilter='action';
  root.workdayGroups=groups;
  message.textContent=readError?'تعذر تحميل مواعيد المتابعة المحلية؛ تعرض اللوحة السجلات المتاحة فقط.':guidanceLoadedUser===owner&&!guidanceLoadError?'المواعيد من الموعد المحدد للعمل أو من المتابعة المحفوظة. تاريخ الإنشاء لا يعني تأخر العمل.':'عرض جزئي: بعض سجلات الحساب غير مفهرسة حاليًا. تظهر البيانات المتاحة على هذا الجهاز.';
  docsRenderWorkdayRows(root,groups);
@@ -7286,10 +7287,10 @@ function docsOpenWorkday(){
  const tools=root.querySelector('[data-workday-primary]');
  tools.append(docsWorkdayButton('برنامج جديد',()=>{if(!docsWorkdayActive(root)||!docsCanReplaceEditor())return;const t=catalog.find(x=>x.title==='البرامج والأعمال');if(t)edit(null,t);else openDocsView('templates');},'primary'));
  tools.append(docsWorkdayButton('الخطط والبرامج',()=>{if(docsWorkdayActive(root))docsOpenEditorialSection('plans');}));
- tools.append(docsWorkdayButton('تحديث العرض',()=>{if(docsWorkdayActive(root)){loadGuidanceRecords().then(docsRefreshWorkday).catch(docsRefreshWorkday);}}));
+ tools.append(docsWorkdayButton('تحديث',()=>{if(docsWorkdayActive(root)){loadGuidanceRecords().then(docsRefreshWorkday).catch(docsRefreshWorkday);}}));
  const filters=root.querySelector('[data-workday-filters]');
  for(const [k,title] of Object.entries(workdayLabels)){
-  const b=docsWorkdayButton('',()=>{workdayFilter=k;workdayLimit=25;if(root.workdayGroups)docsRenderWorkdayRows(root,root.workdayGroups);});
+  const b=docsWorkdayButton('',()=>{root.workdayTouched=true;workdayFilter=k;workdayLimit=25;if(root.workdayGroups)docsRenderWorkdayRows(root,root.workdayGroups);});
   b.dataset.workdayFilter=k;b.setAttribute('aria-pressed',String(k===workdayFilter));const label=document.createElement('span'),count=document.createElement('strong');label.textContent=title;count.textContent='—';b.append(label,count);filters.append(b);
  }
  root.querySelector('[data-workday-search]').oninput=()=>{workdayLimit=25;if(root.workdayGroups)docsRenderWorkdayRows(root,root.workdayGroups);};
@@ -8018,7 +8019,7 @@ body[data-docs-theme] #workspace-home #docsCompactHomeGrid button:focus-visible{
 #docsWorkdayBoard [data-workday-primary],#docsWorkdayBoard .docs-workday-actions{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
 #docsWorkdayBoard [data-workday-filters]{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 #docsWorkdayBoard [data-workday-filter]{display:flex;justify-content:space-between;align-items:center;gap:4px;text-align:start;min-width:0;background:#fff;color:#484443}
-#docsWorkdayBoard [data-workday-filter][aria-pressed=true],#docsWorkdayBoard button.primary{background:#484443!important;color:#fff!important;border-color:#484443!important}
+#workspace-section #docsWorkdayBoard [data-workday-filter][aria-pressed=true],#workspace-section #docsWorkdayBoard button.primary{background:#484443!important;color:#fff!important;border-color:#484443!important;border-radius:10px!important;}
 #docsWorkdayBoard button{min-height:44px;height:auto;white-space:normal;overflow-wrap:anywhere}
 #docsWorkdayBoard .docs-workday-search{display:grid;gap:5px;max-width:460px}
 #docsWorkdayBoard [data-workday-search]{min-height:44px;min-width:0;width:100%}
@@ -8029,6 +8030,6 @@ body[data-docs-theme] #workspace-home #docsCompactHomeGrid button:focus-visible{
 #docsWorkdayBoard .docs-workday-summary h3{font-size:16px;margin:0}
 #docsWorkdayBoard .docs-workday-summary p{color:#605b57;font-size:13px}
 #docsWorkdayBoard button:focus-visible{outline:2px solid #484443;outline-offset:2px}
-@media(max-width:650px){#docsWorkdayBoard [data-workday-filters]{grid-template-columns:repeat(2,minmax(0,1fr))}#docsWorkdayBoard .docs-workday-row{grid-template-columns:minmax(0,1fr);gap:7px}#docsWorkdayBoard .docs-workday-actions{justify-content:flex-start}}
+@media(max-width:650px){#docsWorkdayBoard .docs-workday-hero{padding:13px;gap:8px}#docsWorkdayBoard [data-workday-primary]{gap:5px}#docsWorkdayBoard [data-workday-primary] button{padding-inline:8px;font-size:13px}#docsWorkdayBoard [data-workday-filters]{grid-template-columns:repeat(2,minmax(0,1fr))}#docsWorkdayBoard .docs-workday-row{grid-template-columns:minmax(0,1fr);gap:7px}#docsWorkdayBoard .docs-workday-actions{justify-content:flex-start}}
 </style>
 </body></html>
