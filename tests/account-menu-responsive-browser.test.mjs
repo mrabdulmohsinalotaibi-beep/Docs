@@ -29,7 +29,7 @@ test('tablet and phone group account actions without duplicate shortcuts or over
     await page.locator('#docsThemeButton').waitFor({state:'visible'});
     assert.equal(await page.locator('.docs-menu-admin').isVisible(),false);
     assert.equal(await page.locator('#workspaceSettingsLink').isVisible(),true);
-    assert.equal(await page.locator('#docsFixedMenu nav [data-primary-group="settings"]').count(),1);
+    assert.equal(await page.locator('#docsFixedMenu nav [data-primary-group="configuration"]').count(),1);
     assert.equal(await page.locator('#workspaceAdminLink').isVisible(),false);
     assert.equal(await page.locator('#docsFixedMenu nav button[data-primary-group]').count(),6);
     // Expose the built-in controls only in this isolated browser to validate manager layout.
