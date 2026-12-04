@@ -31,8 +31,12 @@ test('mobile workspace preserves routes, recent originals, account isolation and
   assert.equal(await page.locator('#docsFixedHome img').count(),1,'logo returns home');
   await page.locator('#docsFixedMenu>summary').click();
   assert.equal(await page.locator('#docsFixedMenu [data-menu-home]').isVisible(),true);
-  assert.equal(await page.locator('#docsFixedMenu #logoutDocs').isVisible(),true);
-  await page.keyboard.press('Escape');assert.equal(await page.locator('#docsFixedMenu').evaluate(el=>el.open),false);
+  assert.equal(await page.locator('#docsFixedMenu #logoutDocs').count(),0);
+  assert.equal(await page.locator('#docsFixedMenu #docsInstallApp').count(),0);
+  await page.locator('#docsProfileMenu>summary').click();
+  assert.equal(await page.locator('#docsProfileMenu #logoutDocs').isVisible(),true);
+  assert.equal(await page.locator('#docsProfileMenu #docsInstallApp').count(),0);
+  await page.keyboard.press('Escape');assert.equal(await page.locator('#docsFixedMenu').evaluate(el=>el.open),false);assert.equal(await page.locator('#docsProfileMenu').evaluate(el=>el.open),false);
   await page.locator('#docsFixedHome').click();
   assert.equal(await page.locator('#docsEditorialHome [data-editorial="forms"]').isVisible(),true);
   assert.equal(await page.locator('#workspaceNav').isVisible(),false);
@@ -89,11 +93,11 @@ test('mobile workspace preserves routes, recent originals, account isolation and
   await page.locator('#docsFixedHome').click();await page.locator('[data-editorial="works"]').click();await page.locator('#docsMobileViews>summary').click();await page.locator('#docsViewSelector [data-view="programs"]').click();assert.equal(await page.locator('#docsProgramBundle').isVisible(),true);
   assert.equal(await page.locator('#workspace-forms').isVisible(),true);await page.locator('[data-forms="works"]').click();await page.locator('#docsMobileArchiveFilter').selectOption('archive');assert.equal(await page.locator('[data-tab="archive"]').getAttribute('class'),'active');
   await page.setViewportSize({width:1280,height:900});await page.locator('#docsViewSelector > [data-view="programs"]').waitFor({state:'visible',timeout:5000});await page.locator('[data-tab="archive"]').waitFor({state:'visible',timeout:5000});assert.equal(await page.locator('#docsViewSelector [data-view="programs"]').isVisible(),true);assert.equal(await page.locator('[data-tab="archive"]').isVisible(),true);
-  await page.locator('#docsFixedMenu>summary').click();await page.locator('#workspaceSettingsLink').click();await page.locator('#workspace-settings').waitFor({state:'visible'});
+  await page.locator('#docsProfileMenu>summary').click();await page.locator('#workspaceSettingsLink').click();await page.locator('#workspace-settings').waitFor({state:'visible'});
   await page.setViewportSize({width:320,height:760});await page.locator('#docsFixedHome').click();assert.equal(await page.locator('#docsMobileRecentList button').count(),1);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
   await page.evaluate(()=>window.dispatchEvent(new CustomEvent('docs:local-status',{detail:{state:'red',message:'الحفظ التلقائي متوقف على هذا الجهاز'}})));assert.equal(await page.locator('#docsLocalIndicator').getAttribute('data-state'),'neutral');
   await page.evaluate(()=>window.dispatchEvent(new CustomEvent('docs:local-status',{detail:{state:'red',message:'تعذر حفظ المستند'}})));assert.equal(await page.locator('#docsLocalIndicator').getAttribute('data-state'),'red');assert.equal(await page.locator('#docsMobileHealthWarning').isVisible(),true);assert.equal(await page.locator('#docsMobileHealthWarning').getAttribute('role'),'status');assert.equal(await page.locator('#docsMobileHealth').getAttribute('open'),null,'background error must not shift the controls during a tap');await page.locator('#docsMobileHealth>summary').click();assert.equal(await page.locator('#docsLocalIndicator').isVisible(),true);
-  await page.locator('#docsFixedMenu>summary').click();await page.locator('#logoutDocs').click();await page.locator('#authGate').waitFor({state:'visible'});assert.equal(await page.locator('#docsMobileRecentList button').count(),0);
+  await page.locator('#docsProfileMenu>summary').click();await page.locator('#logoutDocs').click();await page.locator('#authGate').waitFor({state:'visible'});assert.equal(await page.locator('#docsMobileRecentList button').count(),0);
   await page.locator('#emailInput').fill('fixture@example.invalid');await page.locator('#passwordInput').fill('FixturePassword123');await page.locator('#submitAuth').click();await page.locator('#appMain').waitFor({state:'visible'});assert.equal(await page.locator('#docsMobileRecentList button').count(),0);
   assert.deepEqual(errors,[]);
  }finally{await browser.close();await new Promise(r=>server.close(r))}

@@ -19,13 +19,13 @@ test('compact theme button opens accessible choices and persists selection',{tim
   const button=page.locator('#docsThemeButton'),menu=page.locator('#docsThemeMenu');
   assert.equal(await page.locator('#docsThemeSelect').count(),0);
   assert.equal(await menu.isVisible(),false);
-  if(!await page.locator('#docsFixedMenu').evaluate(el=>el.open))await page.locator('#docsFixedMenu>summary').click();await button.click();
+  assert.equal(await page.locator('#docsGuestAppearance #docsThemeButton').isVisible(),true);await button.click();
   await menu.locator('[data-theme-choice="mono"]').click();
   assert.equal(await page.locator('body').getAttribute('data-docs-theme'),'mono');
   assert.equal(await menu.isVisible(),false);
   await page.reload({waitUntil:'load'});
   assert.equal(await page.locator('body').getAttribute('data-docs-theme'),'mono');
-  if(!await page.locator('#docsFixedMenu').evaluate(el=>el.open))await page.locator('#docsFixedMenu>summary').click();await button.click();
+  assert.equal(await page.locator('#docsGuestAppearance #docsThemeButton').isVisible(),true);await button.click();
   await page.keyboard.press('Escape');
   assert.equal(await menu.isVisible(),false);
   assert.equal(await button.getAttribute('aria-expanded'),'false');

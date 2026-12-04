@@ -264,7 +264,7 @@ jobs:
                       assert.ok((await readDocuments()).some(row=>row.title===title),'document persists after closing editor');
                       console.log('PASS document persistence and A4 preview '+label+' '+owner);
                       // Export through the real UI, inspect ciphertext, then restore through the real file input.
-                      await page.locator('#docsFixedMenu>summary').click();await page.locator('#workspaceSettingsLink').click();
+                      await page.locator('#docsProfileMenu>summary').click();await page.locator('#workspaceSettingsLink').click();
                       await page.locator('[data-ds-tab="storage"]').click();
                       await page.locator('#dsBackup').waitFor({state:'visible'});
                       const downloadPromise=page.waitForEvent('download',{timeout:30000}).then(value=>({value}),error=>({error}));
@@ -317,7 +317,7 @@ jobs:
                         assert.ok((await readDocuments()).every(row=>!row.title.startsWith('Fixture document 0 ')));
                       }
                       console.log('PASS encrypted backup and restore protections '+label+' '+owner);
-                      await page.locator('#docsFixedMenu>summary').click();await page.locator('#logoutDocs').click();
+                      await page.locator('#docsProfileMenu>summary').click();await page.locator('#logoutDocs').click();
                       await page.locator('#authGate').waitFor({state:'visible'});
                       assert.equal(await page.locator('#appMain').isVisible(),false);
                     }
@@ -347,7 +347,7 @@ jobs:
                     await page.locator('#search').fill('Fixture document 1 '+label);
                     await expect(page.locator('#docs article.doc').filter({has:page.getByText('Fixture document 1 '+label,{exact:true})})).toHaveCount(0);
                     await page.locator('#search').fill('');
-                    await page.locator('#docsFixedMenu>summary').click();await page.locator('#logoutDocs').click();
+                    await page.locator('#docsProfileMenu>summary').click();await page.locator('#logoutDocs').click();
                     await page.locator('#authGate').waitFor({state:'visible'});
                     console.log('PASS document persistence across account switching '+label);
                     console.log('PASS mock-account navigation '+label);
