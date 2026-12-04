@@ -7028,7 +7028,7 @@ const fixedSections=[
 ['tools','الأدوات الذكية','الخدمات والمقاييس والاستبانات',()=>workspaceGoto('more')],
 ['settings','الإعدادات والبيانات','الحساب والحفظ والاستعادة',()=>workspaceGoto('settings')]];
 compactHomeGrid.replaceChildren();
-const fixedMenu=document.createElement('details');fixedMenu.id='docsFixedMenu';fixedMenu.innerHTML='<summary aria-label="القائمة الرئيسية" title="القائمة الرئيسية"><svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 6h14M5 12h14M5 18h14"/></svg></summary><div class="docs-account-menu-content"><div class="docs-main-menu-heading">التنقل</div><button type="button" data-menu-home>الرئيسية</button><nav aria-label="أقسام مستندات الذات"></nav><div class="docs-main-menu-heading">الحساب والأدوات</div></div>';
+const fixedMenu=document.createElement('details');fixedMenu.id='docsFixedMenu';fixedMenu.innerHTML='<summary aria-label="القائمة الرئيسية" title="القائمة الرئيسية"><svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 6h14M5 12h14M5 18h14"/></svg></summary><div class="docs-account-menu-content"><div class="docs-main-menu-heading">التنقل</div><button type="button" data-menu-home>الرئيسية</button><nav aria-label="أقسام مستندات الذات"></nav></div>';
 const fixedHeader=document.querySelector('header.top');
 const fixedHome=fixedHeader.querySelector('.brand .logo');
 fixedHome.id='docsFixedHome';fixedHome.setAttribute('role','button');fixedHome.tabIndex=0;fixedHome.setAttribute('aria-label','مستندات الذات، العودة للرئيسية');
@@ -7798,4 +7798,81 @@ body[data-docs-theme] #workspace-home #docsCompactHomeGrid button:focus-visible{
 #workspace-section .docs-section-card{border-inline-start:4px solid var(--section-accent)!important}
 #workspace-section .docs-section-card:hover,#workspace-section .docs-section-card:focus-visible{background:var(--section-tint)!important}
 @media(max-width:640px){body[data-docs-theme] #workspace-home #docsCompactHomeGrid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}body[data-docs-theme] #workspace-home #docsCompactHomeGrid button[data-home-group]{min-height:132px!important;padding:12px 8px!important}}
-}</style><style id="docs-professional-integration-style">@media screen{.docs-professional-actions{margin:14px 0;padding:12px;border:1px solid #d9d6cf;border-radius:14px;background:#fff;color:#484443}.docs-professional-actions h3{font-size:16px!important;margin:0 0 10px!important}.docs-professional-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,135px),1fr));gap:8px;margin:8px 0}.docs-professional-grid button,.docs-professional-actions>button{min-height:44px;background:#E4F4EA!important;color:#246C51!important;border:1px solid #a8c9b6!important;border-radius:10px!important;padding:8px!important;white-space:normal!important}#docsProfessionalQuick [data-quick=emergency],.docs-professional-grid [data-professional-action=emergency]{background:#FCE8E6!important;color:#98271E!important;border-color:#D7A19A!important}#docsProfessionalQuick [data-quick=new]{background:#E5F1FA!important;color:#24567A!important}#docsProfessionalPickStudent{width:min(94vw,580px);max-height:85dvh;overflow:auto}#docsProfessionalPickStudent [data-results]{display:grid;gap:5px}}@media print{.docs-professional-actions,.docs-professional-grid{display:none!important}}</style></body></html>
+}</style><style id="docs-professional-integration-style">@media screen{.docs-professional-actions{margin:14px 0;padding:12px;border:1px solid #d9d6cf;border-radius:14px;background:#fff;color:#484443}.docs-professional-actions h3{font-size:16px!important;margin:0 0 10px!important}.docs-professional-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,135px),1fr));gap:8px;margin:8px 0}.docs-professional-grid button,.docs-professional-actions>button{min-height:44px;background:#E4F4EA!important;color:#246C51!important;border:1px solid #a8c9b6!important;border-radius:10px!important;padding:8px!important;white-space:normal!important}#docsProfessionalQuick [data-quick=emergency],.docs-professional-grid [data-professional-action=emergency]{background:#FCE8E6!important;color:#98271E!important;border-color:#D7A19A!important}#docsProfessionalQuick [data-quick=new]{background:#E5F1FA!important;color:#24567A!important}#docsProfessionalPickStudent{width:min(94vw,580px);max-height:85dvh;overflow:auto}#docsProfessionalPickStudent [data-results]{display:grid;gap:5px}}@media print{.docs-professional-actions,.docs-professional-grid{display:none!important}}</style>
+<style id="docs-separated-account-style">
+@media screen{
+body:has(#appMain:not([hidden])) #docsProfileMenu{display:block!important;grid-column:3;grid-row:1;justify-self:end;position:relative;z-index:220}
+body:has(#appMain[hidden]) :is(#docsProfileMenu,#docsFixedMenu){display:none!important}
+#docsProfileMenu[hidden],#docsProfileMenu [hidden],#docsGuestAppearance[hidden],#docsApplicationSettings [hidden]{display:none!important}
+#docsProfileMenu>summary{list-style:none;display:grid;place-items:center;width:44px;height:44px;box-sizing:border-box;color:#484443!important;background:#fff!important;border:1px solid #dedbd4!important;border-radius:12px;cursor:pointer;padding:0}
+#docsProfileMenu>summary::-webkit-details-marker{display:none}
+#docsProfileMenu>summary::marker{content:''}
+#docsProfileMenu[open]>summary{background:#ECE9E0!important}
+#docsProfileMenu>.docs-profile-content{position:absolute;inset-inline-end:0;top:calc(100% + 8px);width:min(290px,calc(100vw - 28px));max-height:60dvh;overflow:auto;overscroll-behavior:contain;display:grid;gap:8px;padding:12px;border:1px solid #dedbd4;border-radius:16px;background:#fff;color:#484443;box-shadow:0 12px 32px #48444320;box-sizing:border-box}
+#docsProfileMenu:not([open])>.docs-profile-content{display:none!important}
+body[data-docs-theme] #docsProfileMenu #sessionPanel{display:contents!important}
+body[data-docs-theme] #docsProfileMenu #sessionPanel[hidden]{display:none!important}
+body[data-docs-theme] #docsProfileMenu #accountName{display:block!important;grid-row:1;color:#484443!important;font-size:15px!important;font-weight:700;overflow-wrap:anywhere;padding:8px 10px 12px;border-bottom:1px solid #dedbd4;text-align:start}
+body[data-docs-theme] #docsProfileMenu #docsAdminHeaderTools{display:grid!important;gap:6px;grid-template-columns:1fr;width:100%}
+body[data-docs-theme] #docsProfileMenu #docsAdminHeaderTools[hidden]{display:none!important}
+body[data-docs-theme] #docsProfileMenu :is(#workspaceSettingsLink,#docsGoAdmin,#docsAdminBell,#logoutDocs){display:flex!important;align-items:center;justify-content:flex-start!important;gap:10px;width:100%;min-height:44px!important;margin:0!important;padding:10px 12px!important;font-size:14px!important;font-weight:600;color:#484443!important;background:#f7f6f2!important;border:1px solid #dedbd4!important;border-radius:10px!important;box-shadow:none!important;white-space:normal;text-align:start}
+body[data-docs-theme] #docsProfileMenu #logoutDocs{grid-row:4;color:#92352d!important;background:#fff!important}
+#docsProfileMenu :is(button,summary):focus-visible,#docsApplicationSettings button:focus-visible{outline:2px solid #484443;outline-offset:2px}
+#docsProfileMenu svg,#docsApplicationSettings svg,#docsGuestAppearance svg{width:20px;height:20px;flex:none}
+#docsSettingsShortcuts{display:none!important}
+#docsApplicationSettings{margin-top:14px;display:grid;gap:10px;color:#484443}
+#docsApplicationSettings .docs-application-card{display:grid;gap:8px;padding:14px;border:1px solid #dedbd4;border-radius:14px;background:#fff;min-width:0}
+#docsApplicationSettings .docs-application-card h4{margin:0;color:#484443}
+#docsApplicationSettings .docs-application-card p,#docsGuestAppearance p{font-size:13px;color:#625d59;margin:0}
+#docsApplicationSettings .docs-theme-picker,#docsGuestAppearance .docs-theme-picker{display:grid;width:100%;position:relative;justify-self:stretch;gap:6px}
+body[data-docs-theme] :is(#docsApplicationSettings,#docsGuestAppearance) #docsThemeButton,body[data-docs-theme] #docsApplicationSettings #docsInstallApp{display:flex!important;align-items:center;justify-content:flex-start;gap:10px;width:100%;height:auto!important;min-height:44px;padding:10px 12px!important;color:#484443!important;background:#f7f6f2!important;border:1px solid #dedbd4!important;border-radius:10px!important;font-size:14px!important;box-shadow:none!important}
+:is(#docsApplicationSettings,#docsGuestAppearance) #docsThemeMenu{position:static!important;width:100%;box-sizing:border-box;box-shadow:none}
+#docsApplicationSettings #docsInstallPanel{max-width:100%;width:100%;margin:0;padding:12px}
+#docsGuestAppearance{margin:12px auto;max-width:360px;padding:0 12px;box-sizing:border-box}
+}
+@media print{#docsProfileMenu,#docsApplicationSettings,#docsGuestAppearance{display:none!important}}
+</style><script id="docs-separated-account-ui">
+(function(){
+ function init(){
+  const nav=document.getElementById('docsFixedMenu'),header=document.querySelector('header.top'),app=document.getElementById('appMain');
+  const session=document.getElementById('sessionPanel'),admin=document.getElementById('docsAdminHeaderTools'),settings=document.getElementById('workspaceSettingsLink');
+  const theme=document.getElementById('docsThemeButton'),install=document.getElementById('docsInstallApp'),installPanel=document.getElementById('docsInstallPanel'),overview=document.getElementById('dsPanelOverview'),gate=document.getElementById('authGate');
+  if(!nav||!header||!app||!session||!settings||!theme||!install||!installPanel||!overview||!gate)return;
+  const icon=paths=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+paths+'</svg>';
+  const userIcon=icon('<circle cx="12" cy="8" r="3.5"/><path d="M4.5 21v-2a7.5 7.5 0 0 1 15 0v2"/>');
+  const deviceIcon=icon('<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>');
+  const label=(button,svg,title)=>{button.replaceChildren();button.insertAdjacentHTML('afterbegin',svg);const span=document.createElement('span');span.textContent=title;button.append(span)};
+  const profile=document.createElement('details');profile.id='docsProfileMenu';profile.innerHTML='<summary aria-label="حسابي" title="حسابي">'+userIcon+'</summary><div class="docs-profile-content"></div>';header.append(profile);
+  const content=profile.querySelector('.docs-profile-content'),logout=document.getElementById('logoutDocs');
+  content.append(session,settings);label(settings,userIcon,'الملف الشخصي');settings.onclick=()=>{workspaceGoto('settings');dsOpenTab('account')};
+  if(admin){
+   content.append(admin);
+   label(document.getElementById('docsGoAdmin'),icon('<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>'),'إدارة الموقع');
+   const bell=document.getElementById('docsAdminBell'),badge=document.getElementById('docsAdminUnread');label(bell,icon('<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>'),'تنبيهات الإدارة');if(badge)bell.append(badge);
+  }
+  if(logout)label(logout,icon('<path d="M10 17l5-5-5-5M15 12H3M15 3h5a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1h-5"/>'),'تسجيل الخروج');
+  // The manager's old duplicate link remains mounted for compatibility, but is not displayed.
+  // Primary navigation heading is retained; account tools are now separate.
+  const tools=document.createElement('section');tools.id='docsApplicationSettings';tools.innerHTML='<div class="docs-application-card" data-appearance><h4>المظهر والألوان</h4><p>اختر مظهر واجهة مستندات الذات.</p></div><div class="docs-application-card" data-install><h4>التطبيق والتحديثات</h4><p>إدارة تثبيت التطبيق والتحقق من تحديثاته.</p></div><div class="docs-application-card"><h4>حول التطبيق</h4><p>مستندات الذات · منصة أعمال الموجّه الطلابي وسجلاته المهنية.</p></div>';overview.append(tools);
+  const themeWrap=theme.parentElement,appearance=tools.querySelector('[data-appearance]');
+  const themeText=document.createElement('span');themeText.textContent='تغيير المظهر';theme.append(themeText);
+  const installCard=tools.querySelector('[data-install]');label(install,deviceIcon,'تثبيت التطبيق والتحقق من التحديث');installCard.append(install,installPanel);
+  const guest=document.createElement('div');guest.id='docsGuestAppearance';gate.append(guest);
+  function sync(){
+   const signedIn=!app.hidden;profile.hidden=!signedIn;guest.hidden=signedIn;
+   const target=signedIn?appearance:guest;
+   if(themeWrap.parentElement!==target){const themeMenu=document.getElementById('docsThemeMenu');if(themeMenu&&!themeMenu.hidden)theme.click();target.append(themeWrap)}
+   if(!signedIn){profile.open=false;nav.open=false;installPanel.hidden=true;install.setAttribute('aria-expanded','false')}
+  }
+  new MutationObserver(sync).observe(app,{attributes:true,attributeFilter:['hidden']});sync();
+  profile.addEventListener('toggle',()=>{if(profile.open)nav.open=false});
+  nav.addEventListener('toggle',()=>{if(nav.open)profile.open=false});
+  content.addEventListener('click',e=>{if(e.target.closest('#workspaceSettingsLink,#docsGoAdmin,#docsAdminBell,#logoutDocs'))profile.open=false});
+  document.addEventListener('pointerdown',e=>{if(profile.open&&!profile.contains(e.target))profile.open=false});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&profile.open){profile.open=false;profile.querySelector('summary').focus()}});
+  document.addEventListener('athat-docs-logout',()=>{profile.open=false});
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
+</script>
+</body></html>

@@ -31,7 +31,7 @@ test("regional plans and local import work in browser without network upload", {
   assert.ok(choices.includes("جازان"));
   assert.ok(choices.includes("ينبع"));
   // School identity now lives in Settings; program catalog lives in Programs workspace.
-  if(!await page.locator('#docsFixedMenu').evaluate(el=>el.open))await page.locator('#docsFixedMenu>summary').click();await page.locator('#workspaceSettingsLink').click();
+  if(!await page.locator('#docsProfileMenu').evaluate(el=>el.open))await page.locator('#docsProfileMenu>summary').click();await page.locator('#workspaceSettingsLink').click();
   await page.locator('#workspace-settings').waitFor({state:'visible'});
   await page.locator('[data-ds-tab="account"]').click();
   await page.selectOption("#profileDepartment","مكة المكرمة");
@@ -48,7 +48,7 @@ test("regional plans and local import work in browser without network upload", {
   const weekChoices=await page.locator("#programChoice option").allTextContents();
   assert.ok(weekChoices.some(x=>x.includes("تعزيز السلوك الإيجابي")));
   assert.ok(weekChoices.some(x=>x.includes("رعاية ودعم الحالات الخاصة")));
-  if(!await page.locator('#docsFixedMenu').evaluate(el=>el.open))await page.locator('#docsFixedMenu>summary').click();await page.locator('#workspaceSettingsLink').click();
+  if(!await page.locator('#docsProfileMenu').evaluate(el=>el.open))await page.locator('#docsProfileMenu>summary').click();await page.locator('#workspaceSettingsLink').click();
   await page.locator('[data-ds-tab="account"]').click();
   await page.selectOption("#profileDepartment","نجران");
   await page.locator("#saveSchoolProfile").click();
