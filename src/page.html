@@ -7852,7 +7852,7 @@ body[data-docs-theme] :is(#docsApplicationSettings,#docsGuestAppearance) #docsTh
   }
   if(logout)label(logout,icon('<path d="M10 17l5-5-5-5M15 12H3M15 3h5a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1h-5"/>'),'تسجيل الخروج');
   // The manager's old duplicate link remains mounted for compatibility, but is not displayed.
-  nav.querySelector('.docs-account-menu-content>.docs-main-menu-heading:last-of-type')?.remove();
+  // Primary navigation heading is retained; account tools are now separate.
   const tools=document.createElement('section');tools.id='docsApplicationSettings';tools.innerHTML='<div class="docs-application-card" data-appearance><h4>المظهر والألوان</h4><p>اختر مظهر واجهة مستندات الذات.</p></div><div class="docs-application-card" data-install><h4>التطبيق والتحديثات</h4><p>إدارة تثبيت التطبيق والتحقق من تحديثاته.</p></div><div class="docs-application-card"><h4>حول التطبيق</h4><p>مستندات الذات · منصة أعمال الموجّه الطلابي وسجلاته المهنية.</p></div>';overview.append(tools);
   const themeWrap=theme.parentElement,appearance=tools.querySelector('[data-appearance]');
   const themeText=document.createElement('span');themeText.textContent='تغيير المظهر';theme.append(themeText);

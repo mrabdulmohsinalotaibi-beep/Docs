@@ -35,7 +35,7 @@ test('cached app reopens account-specific local documents with no network',{time
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto('http://127.0.0.1:'+server.address().port,{waitUntil:'load',timeout:25000});
   await page.locator('#appMain').waitFor({state:'visible',timeout:15000});
-  if(!await page.locator('#docsFixedMenu').evaluate(el=>el.open))await page.locator('#docsFixedMenu>summary').click();await page.locator('#workspaceSettingsLink').click();
+  if(!await page.locator('#docsProfileMenu').evaluate(el=>el.open))await page.locator('#docsProfileMenu>summary').click();await page.locator('#workspaceSettingsLink').click();
   await page.locator('[data-ds-tab="account"]').click();
   await page.locator('#docsOfflineAccessCard').waitFor({state:'visible',timeout:10000});
   await page.locator('#docsOfflineEmail').fill(email);
