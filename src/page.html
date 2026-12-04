@@ -2391,7 +2391,7 @@ async function docsOpenFollowup(source){
     const plan={id:source.id,type:source.type,sourceId:source.sourceId,title:source.title,studentKey:source.studentKey||'',studentName:source.studentName||'',...values,approvedHijri:final?hijriToday():'',updated:new Date().toISOString()};
     await docsCommitFollowup(ownerDb,{id:source.id,kind:'local-followup',plan,downloadedAt:plan.updated},stored?.updated||null);
     if(!current())return;
-    stored=plan;update();docsRenderFollowupCenter();docsRenderDailyBrief();docsRefreshWorkday();if(studentActive)docsRenderStudentFollowups(studentActive);
+    stored=plan;update();docsRenderFollowupCenter();docsRenderDailyBrief();document.dispatchEvent(new Event('docs:workday-refresh'));if(studentActive)docsRenderStudentFollowups(studentActive);
     if(activeWorkspace==='documents'&&tab==='portfolio')docsRenderProfessionalPortfolio(docsAccountOriginals());
    }catch(e){if(current()){notice.textContent=e.message;save.disabled=false;approve.disabled=false}}
    finally{saving=false;if(current())close.disabled=false}
@@ -2552,7 +2552,7 @@ function docsWorkRenderWorkSelection(){
 function docsRenderWorkCenter(rows){
  const host=$('docsWorkCenter');if(!host)return;
  docsWorkSourceRows=activeUser?[...rows]:[];
- if(typeof docsRefreshWorkday==='function')queueMicrotask(docsRefreshWorkday);
+ document.dispatchEvent(new Event('docs:workday-refresh'));
  const counts=activeUser?docsWorkCenterCounts(rows):null;
  const metrics=host.querySelector('[data-work-metrics]');metrics.replaceChildren();
  for(const [key,label] of Object.entries(docsWorkLabels)){
@@ -7286,7 +7286,7 @@ function docsOpenWorkday(){
  sectionHub.append(root);
  const tools=root.querySelector('[data-workday-primary]');
  tools.append(docsWorkdayButton('برنامج جديد',()=>{if(!docsWorkdayActive(root)||!docsCanReplaceEditor())return;const t=catalog.find(x=>x.title==='البرامج والأعمال');if(t)edit(null,t);else openDocsView('templates');},'primary'));
- tools.append(docsWorkdayButton('الخطط والبرامج',()=>{if(docsWorkdayActive(root))docsOpenEditorialSection('plans');}));
+ const plans=docsWorkdayButton('الخطط والبرامج',()=>{if(docsWorkdayActive(root))docsOpenEditorialSection('plans');});plans.dataset.subsection='plans';tools.append(plans);
  tools.append(docsWorkdayButton('تحديث',()=>{if(docsWorkdayActive(root)){loadGuidanceRecords().then(docsRefreshWorkday).catch(docsRefreshWorkday);}}));
  const filters=root.querySelector('[data-workday-filters]');
  for(const [k,title] of Object.entries(workdayLabels)){
@@ -7296,6 +7296,7 @@ function docsOpenWorkday(){
  root.querySelector('[data-workday-search]').oninput=()=>{workdayLimit=25;if(root.workdayGroups)docsRenderWorkdayRows(root,root.workdayGroups);};
  workspaceGoto('section');docsRefreshWorkday();if(guidanceLoadedUser!==activeUser)loadGuidanceRecords().catch(()=>{});
 }
+document.addEventListener('docs:workday-refresh',()=>{docsRefreshWorkday();});
 document.addEventListener('athat-docs-logout',()=>{workdayRequest++;$('docsWorkdayBoard')?.remove();});
 /* DOCS_WORKDAY_BOARD_END */
 

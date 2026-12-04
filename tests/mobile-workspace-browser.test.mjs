@@ -56,7 +56,12 @@ test('mobile workspace preserves routes, recent originals, account isolation and
   }
   await page.setViewportSize({width:390,height:844});
   assert.deepEqual(await page.locator('#docsCompactHomeGrid button').evaluateAll(nodes=>nodes.map(n=>n.dataset.homeGroup)),['management','student-affairs','communication','documentation','education','configuration']);assert.deepEqual(await page.locator('#workspaceNav button[data-workspace]').evaluateAll(nodes=>nodes.map(n=>n.dataset.workspace)),['home','documents','forms','students','more']);assert.equal(await page.locator('#docsEditorialHome #docsMobileRecent').count(),0);assert.equal(await page.locator('#docsEditorialSummary').isVisible(),false);await page.locator('#docsCompactHomeGrid [data-home-group="configuration"]').scrollIntoViewIfNeeded();assert.ok(await page.locator('#docsCompactHomeGrid [data-home-group="configuration"]').evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight+2),'all category controls remain reachable by scrolling');
-  for(const id of ['work','students','plans','behavior','cases','achievement','committees','records','reports','portfolio','tools','settings']){
+  await page.locator('#docsFixedHome').click();
+  await page.locator('#docsCompactHomeGrid [data-home-group="management"]').click();
+  await page.locator('#docsWorkdayBoard').waitFor({state:'visible'});
+  assert.equal(await page.locator('#docsWorkdayBoard [data-workday-filter]').count(),4);
+  assert.equal(await page.locator('#workspace-section [data-subsection="work"]').count(),0,'management must not require a second navigation layer');
+  for(const id of ['students','plans','behavior','cases','achievement','committees','records','reports','portfolio','tools','settings']){
    await page.locator('#docsFixedHome').click();await page.locator('#docsCompactHomeGrid [data-home-group="'+{"work":"management","plans":"management","students":"student-affairs","behavior":"student-affairs","cases":"student-affairs","achievement":"student-affairs","committees":"communication","records":"documentation","reports":"documentation","portfolio":"documentation","tools":"education","settings":"configuration"}[id]+'"]').click();await page.locator('#workspace-section [data-subsection="'+id+'"]').click();
    await page.locator('#workspace-section').waitFor({state:'visible'});
    assert.equal(await page.locator('#workspace-section').getAttribute('data-section'),id);
