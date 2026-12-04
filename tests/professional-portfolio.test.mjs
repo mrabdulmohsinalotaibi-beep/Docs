@@ -57,3 +57,17 @@ test('term portfolio scopes originals, links approved measurements and uses expl
  const earlier=buildTermPortfolio(rows,{...options,period:{key:'1447-2',start:'1447-07-29',end:'1448-01-10'}});
  assert.deepEqual(earlier.entries.map(entry=>entry.row.id),['archived']);
 });
+
+test('portfolio detects evidence in linked copies and nested payloads without asserting availability',()=>{
+ const rows=[
+  {id:'linked',accountSourceTable:'a4',has_evidence:0,localRecord:{photos:['PRIVATE_PHOTO']}},
+  {id:'nested',accountSourceTable:'programs',payload:{evidence:[{id:'PRIVATE_ATTACHMENT'}]}},
+  {id:'fields',fields:{},payload:{form_fields:{evidence:'data:application/pdf;base64,PRIVATE_PDF'}}},
+  {id:'unknown',payload:{title:'PRIVATE_TITLE'}},
+  {id:'empty',accountSourceTable:'local',photos:[' ',{},null]},
+  {id:'zero',has_evidence:0}
+ ].map(row=>({...row,status:'done',date_hijri:'1448-04-01'}));
+ const model=buildTermPortfolio(rows,{period:{key:'all',start:'',end:''},normalizeDate:d=>d||'',classify,followups:new Map(),linkKey:r=>r.id});
+ assert.deepEqual(model.entries.map(e=>e.details.evidence),[true,true,true,null,false,false]);
+ assert.doesNotMatch(JSON.stringify(buildTermPortfolioShare(model)),/PRIVATE_|linked|nested|unknown/);
+});
