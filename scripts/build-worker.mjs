@@ -22,7 +22,11 @@ const recoveryParts = await Promise.all(recoveryModules.map(async ([name,exposed
 const recoveryBundle='window.docsAccountRecovery=(()=>{const api={};'+recoveryParts.map(part=>'Object.assign(api,'+part+');').join('')+'return Object.freeze(api);})();';
 new Script(recoveryBundle,{filename:'account-recovery-bundle.js'});
 if(recoveryBundle.includes('</script'))throw Error('Unsafe recovery bundle');
-const page = pageSource.replace(marker,()=>'<script>'+bundle+'</script><script>'+recoveryBundle+'</script>');
+const accountExcelSource=await readFile(new URL('src/account-excel-export.mjs',root),'utf8');
+const accountExcelBundle='window.docsAccountExcel=(()=>{'+accountExcelSource.replace(/^export /gm,'')+';return Object.freeze({buildAccountXlsx});})();';
+new Script(accountExcelBundle,{filename:'account-excel-bundle.js'});
+if(accountExcelBundle.includes('</script'))throw Error('Unsafe account Excel bundle');
+const page = pageSource.replace(marker,()=>'<script>'+bundle+'</script><script>'+recoveryBundle+'</script><script>'+accountExcelBundle+'</script>');
 const runtime = await readFile(new URL('src/worker-runtime.js', root), 'utf8');
 for (const [index, match] of [...page.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].entries()) {
   new Script(match[1], {filename: `page-inline-${index + 1}.js`});

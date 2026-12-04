@@ -6282,6 +6282,41 @@ const dsPeerCard=dsGet('dsPairOpen').closest('.ds-card');
 dsPanel('Overview').append(docsMirrorPanel);
 dsPanel('Account').append(originalProfile);
 dsPanel('Storage').append(dsBackupCard);
+const docsExcelArea=document.createElement('section');
+docsExcelArea.className='ds-card';
+docsExcelArea.innerHTML='<h3>تصدير بيانات الحساب إلى Excel</h3><p class="muted">ملف واحد بأوراق متعددة من بيانات هذا المتصفح. لا يرفع بيانات ولا يغيّر السجلات. ملف Excel ليس نسخة استعادة ولا يضم صور المرفقات والتواقيع.</p><div class="ds-quick"><button type="button" class="btn" id="dsExcelPrivate">تنزيل Excel الخاص</button><button type="button" class="btn" id="dsExcelReview">تنزيل Excel للمراجعة دون بيانات شخصية</button></div><p class="muted" id="dsExcelStatus" role="status" aria-live="polite"></p>';
+dsBackupCard.after(docsExcelArea);
+async function docsDownloadAccountExcel(mode){
+ const notice=dsGet('dsExcelStatus'),owner=activeUser,connection=db;
+ if(!owner||!connection||docsSessionLeaving){notice.textContent='افتح حسابك أولًا للتصدير.';return;}
+ if(mode==='private'&&!confirm('ملف Excel غير مشفّر وقد يحتوي بيانات طلاب وأولياء أمور. احفظه في مكان خاص. هل تريد تنزيله؟'))return;
+ const buttons=[dsGet('dsExcelPrivate'),dsGet('dsExcelReview')];
+ buttons.forEach(button=>button.disabled=true);
+ notice.textContent='جارٍ قراءة البيانات الموجودة على الجهاز…';
+ const guard=()=>owner===activeUser&&connection===db&&!docsSessionLeaving;
+ try{
+  const [documents,snapshots,deletions,messages,planFiles,mirrorResponses,mirrorFiles]=await Promise.all([
+   all(),dsStoreItems('cloudSnapshots'),dsStoreItems('deletions'),
+   docsBackupExtra('athat-docs-message-center-v1-'+owner,'messages'),docsBackupExtra('athat-docs-planfiles-v1-'+owner,'files'),
+   docsMirrorGetAll('responses'),docsMirrorGetAll('files')
+  ]);
+  if(!guard())return;
+  const profile=[{'المدرسة':a4Profile.school||'','إدارة التعليم':a4Profile.department||'','الموجّه':a4Profile.counselor||''}];
+  const completedTables=docsMirrorFullTableCount(owner),totalTables=DOCS_MIRROR_TABLES.length;
+  const blob=window.docsAccountExcel.buildAccountXlsx({documents,snapshots,deletions,messages,planFiles,mirrorResponses,mirrorFiles,profile,completedTables,totalTables,createdAt:new Date().toISOString()},{mode});
+  if(!guard())return;
+  const url=URL.createObjectURL(blob),link=document.createElement('a');
+  link.href=url;link.download=(mode==='private'?'بيانات-حساب-مستندات-الذات':'مراجعة-مستندات-الذات')+'-'+new Date().toISOString().slice(0,10)+'.xlsx';
+  document.body.append(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
+  notice.textContent='طُلب تنزيل Excel. المستندات المحلية: '+documents.length+' · الجداول المنقولة حسب حالة الجهاز: '+completedTables+' من '+totalTables+'. تحقق من اكتمال التنزيل.';
+ }catch(error){if(guard())notice.textContent='تعذر إنشاء ملف Excel: '+(error?.message||'خطأ في قراءة البيانات');}
+ finally{buttons.forEach(button=>button.disabled=false);}
+}
+dsGet('dsExcelPrivate').onclick=()=>docsDownloadAccountExcel('private');
+dsGet('dsExcelReview').onclick=()=>docsDownloadAccountExcel('review');
+document.addEventListener('athat-docs-logout',()=>{dsGet('dsExcelStatus').textContent='';});
+
 const dsTransferFold=document.createElement('details');dsTransferFold.className='ds-storage-extra';dsTransferFold.innerHTML='<summary>استرداد بيانات سابقة ونقلها إلى هذا الجهاز</summary>';
 dsTransferFold.append(dsTransferCard);
 dsPanel('Storage').append(dsTransferFold);
