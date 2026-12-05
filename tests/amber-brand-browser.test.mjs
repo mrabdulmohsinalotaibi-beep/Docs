@@ -23,7 +23,8 @@ test('amber branding keeps the mobile and tablet home, menu and theme preference
   browser=process.env.DOCS_BROWSER_ENGINE==='webkit'?await webkit.launch():await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage']});
   const origin='http://127.0.0.1:'+server.address().port;
   for(const width of [390,820,1366]){
-   const page=await browser.newPage({viewport:{width,height:900},serviceWorkers:'block'});
+   const context=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block'});
+   const page=await context.newPage();
    page.setDefaultTimeout(7500);
    const errors=[];page.on('pageerror',err=>errors.push(err.message));
    await page.goto(origin);
@@ -52,12 +53,13 @@ test('amber branding keeps the mobile and tablet home, menu and theme preference
    await content.locator('#docsThemeButton').click();
    await content.locator('[data-theme-choice=mono]').click();
    assert.equal(await page.locator('body').getAttribute('data-docs-theme'),'mono');
-   // Let initial account fixture reads finish before navigation; WebKit reports canceled fetches as access-control errors.
-   await page.waitForLoadState('networkidle');
-   await page.reload();
-   await page.locator('body[data-docs-theme=mono]').waitFor();
-   await page.locator('#appMain').waitFor({state:'visible'});
-   await menu.locator('summary').first().click();
+   // Open the saved choice in the same browser context without canceling background account reads.
+   const reopened=await page.context().newPage();
+   await reopened.goto(origin);
+   await reopened.locator('body[data-docs-theme=mono]').waitFor();
+   await reopened.close();
+   await page.bringToFront();
+   if(!(await menu.evaluate(el=>el.open)))await menu.locator('summary').first().click();
    await content.locator('#docsThemeButton').click();
    await content.locator('[data-theme-choice=terracotta]').click();
    await page.locator('body[data-docs-theme=terracotta]').waitFor();
@@ -65,9 +67,34 @@ test('amber branding keeps the mobile and tablet home, menu and theme preference
    await page.locator('#docsCompactHomeGrid button[data-home-group=student-affairs]').click();
    await page.locator('#workspace-section').waitFor({state:'visible'});
    assert.equal(await page.locator('#workspace-section .docs-section-hero').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 255, 255)');
-   await page.waitForLoadState('networkidle');
+   await page.locator('#workspace-section .docs-section-crumb').getByRole('button',{name:'الرئيسية',exact:true}).click();
+   const manage=page.locator('#docsCompactHomeGrid button[data-home-group=management]');
+   await manage.click();
+   const workday=page.locator('#docsWorkdayBoard');
+   const home=workday.getByRole('button',{name:'الرئيسية',exact:true});
+   await home.waitFor({state:'visible'});
+   const classes=await workday.evaluate(el=>{
+    const css=s=>getComputedStyle(el.querySelector(s));
+    return {
+     home:css('[data-workday-home]').backgroundColor,
+     filter:css('[data-workday-filter]:not([aria-pressed=true])').color,
+     inactive:css('[data-workday-filter]:not([aria-pressed=true])').backgroundColor,
+     selected:css('[data-workday-filter][aria-pressed=true]').backgroundColor,
+     plans:css('[data-subsection=plans]').color,number:css('[data-workday-filter]>strong').whiteSpace
+    };
+   });
+   assert.deepEqual(classes,{home:'rgb(255, 240, 214)',filter:'rgb(38, 38, 38)',inactive:'rgb(255, 255, 255)',selected:'rgb(255, 240, 214)',plans:'rgb(38, 38, 38)',number:'nowrap'},'workday controls at '+width);
+   if(process.env.DOCS_BRAND_SCREENSHOTS)await page.screenshot({path:process.env.DOCS_BRAND_SCREENSHOTS+'/workday-'+width+'.png'});
+   await home.click();
+   await manage.waitFor();
+   assert.equal(await manage.evaluate(el=>el===document.activeElement),true);
+   assert.equal(await workday.isVisible(),false);
+   const newQuick=page.locator('#docsProfessionalQuick [data-quick=new]');
+   const emergency=page.locator('#docsProfessionalQuick [data-quick=emergency]');
+   assert.equal(await newQuick.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 240, 214)');
+   assert.equal(await emergency.evaluate(el=>getComputedStyle(el).color),'rgb(152, 39, 30)');
    assert.deepEqual(errors,[]);
-   await page.close();
+   await context.close();
   }
  }finally{await browser?.close();server.closeAllConnections();await new Promise(resolve=>server.close(resolve))}
 });
