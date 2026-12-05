@@ -1,0 +1,124 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {readFile} from 'node:fs/promises';
+import {chromium} from 'playwright-core';
+import worker from '../worker.js';
+
+const user={id:'usr_daily_work_journey_fixture',name:'حساب تجريبي معزول',loginIdentifier:'fixture@example.invalid'};
+const secret='only-synthetic-key-79';
+const title='برنامج تجريبي: مهارات الاستعداد للاختبارات';
+const image=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jTDUAAAAASUVORK5CYII=','base64');
+test('daily user journey from creating a program and witness to print and verified encrypted backup',{timeout:85000},async()=>{
+ const server=createServer(async(req,res)=>{
+  try{
+   const url=new URL(req.url,'https://docs.athat.app');
+   if(url.pathname.startsWith('/api/')){
+    const reply=url.pathname==='/api/auth/me'?{ok:true,user}:
+      {ok:true,verified:true,students:[],peers:[],records:[],rows:[],index:[],categories:[],messages:[],insights:{},hasMore:false};
+    res.writeHead(200,{'content-type':'application/json','cache-control':'no-store'}).end(JSON.stringify(reply));return;
+   }
+   const r=await worker.fetch(new Request(url),{});
+   res.writeHead(r.status,Object.fromEntries(r.headers)).end(Buffer.from(await r.arrayBuffer()));
+  }catch(error){res.writeHead(500).end(String(error));}
+ });
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ let browser;
+ try{
+  browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage']});
+  const origin='http://127.0.0.1:'+server.address().port;
+  for(const width of [390,820]){
+   const page=await browser.newPage({viewport:{width,height:900},serviceWorkers:'block'});
+   try{
+    page.setDefaultTimeout(8000);
+    page.on('dialog',d=>d.type()==='prompt'?d.accept(secret):d.accept());
+    const errors=[];page.on('pageerror',error=>errors.push(error.message));
+    await page.goto(origin);
+    const go=async()=>{
+     if(!await page.locator('#docsCompactHomeGrid').isVisible())await page.locator('#docsFixedHome').click();
+     await page.locator('#docsCompactHomeGrid [data-home-group=management]').click();
+    };
+    const saved=()=>page.locator('#docsEditorSaveStatus[data-state=saved]').waitFor();
+    const save=async()=>{
+     const step=page.locator('#editor [data-jump=saveDoc]');
+     if(await step.isVisible())await step.click();
+     await page.locator('#saveDoc').click();
+     await saved();
+    };
+    const card=page.locator('#docsWorkdayBoard article').filter({has:page.getByRole('heading',{name:title,exact:true})});
+    const board=page.locator('#docsWorkdayBoard');
+    const choose=async key=>board.locator('[data-workday-filter='+key+']').click();
+    await page.locator('#appMain').waitFor({state:'visible'});
+    await go();
+    await board.getByRole('button',{name:'برنامج جديد',exact:true}).click();
+    await page.locator('#editor.visible').waitFor();
+    await page.locator('#docTitle').fill(title);
+    assert.equal(await page.locator('#hijriDate').inputValue(),'');
+    await save();
+    await page.locator('#closeEditor').click();
+    await go();await choose('unscheduled');await card.waitFor();
+    assert.equal(await card.count(),1);
+    await card.getByRole('button',{name:'الأسبوع والموعد',exact:true}).click();
+    const date=await page.evaluate(()=>{
+     const d=new Date(Date.now()+6*86400000);
+     const parts=new Intl.DateTimeFormat('en-US-u-ca-islamic-umalqura-nu-latn',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:'Asia/Riyadh'}).formatToParts(d);
+     return ['year','month','day'].map(k=>parts.find(p=>p.type===k).value).join('/');
+    });
+    const schedule=page.locator('#docsWorkdaySchedule');
+    await schedule.getByLabel('رقم الأسبوع').fill('10');
+    await schedule.getByLabel('موعد العمل (هجري)').fill(date);
+    await schedule.getByRole('button',{name:'حفظ الموعد',exact:true}).click();
+    await schedule.waitFor({state:'hidden'});
+    await choose('upcoming');await card.waitFor();
+    assert.match(await card.innerText(),/الأسبوع 10/);
+    await card.getByRole('button',{name:'تعديل الحالة',exact:true}).click();
+    await page.locator('#docStatus').selectOption('قيد التنفيذ');await save();
+    await page.locator('#closeEditor').click();await go();await choose('upcoming');
+    await card.waitFor();assert.match(await card.innerText(),/قيد التنفيذ/);
+    await card.getByRole('button',{name:'إضافة شاهد',exact:true}).click();
+    const input=page.locator('#photoInput');await input.waitFor({state:'visible'});
+    await input.setInputFiles({name:'synthetic-witness.png',mimeType:'image/png',buffer:image});
+    await page.locator('#evidencePreview img').first().waitFor({state:'attached'});
+    await save();await page.locator('#closeEditor').click();
+    await go();await choose('upcoming');
+    await card.getByRole('button',{name:'عرض الشواهد',exact:true}).click();
+    const article=page.locator('#docsWorkArticle');
+    const attachments=article.locator('.doc-attachments img');
+    await attachments.first().waitFor({state:'attached'});
+    assert.equal(await attachments.count(),1);
+    assert.equal(await attachments.first().evaluate(img=>img.decode().then(()=>img.naturalWidth)),1);
+    const opened=page.waitForEvent('popup');opened.catch(()=>{});
+    await article.locator('[data-print]').click();
+    const preview=await opened;
+    try{
+     await preview.getByRole('button',{name:'طباعة / حفظ PDF',exact:true}).waitFor();
+     assert.match(await preview.locator('.original-print-queue .doc-a4:not([aria-hidden] *)').innerText(),/مهارات الاستعداد للاختبارات/);
+     const pdf=await preview.pdf({preferCSSPageSize:true,printBackground:true});
+     assert.equal(pdf.subarray(0,5).toString(),'%PDF-');
+     assert.ok(pdf.length>1000);
+    }finally{await preview.close();}
+    await article.locator('[data-close]').click();
+    await page.locator('#docsFixedMenu>summary').click();
+    await page.locator('#workspaceSettingsLink').click();
+    await page.locator('#docsSettingsHub [data-ds-tab=storage]').click();
+    const downloaded=page.waitForEvent('download');downloaded.catch(()=>{});
+    await page.locator('#dsBackup').click();
+    const backup=await readFile(await (await downloaded).path());
+    const envelope=JSON.parse(backup);
+    assert.equal(envelope.algorithm,'AES-256-GCM');assert.ok(!backup.toString().includes(title)&&envelope.ciphertext.length>0);
+    await page.locator('#dsBackupCheckFile').setInputFiles({name:'journey-backup.json',mimeType:'application/json',buffer:backup});
+    await page.locator('#dsBackupSecret').fill(secret);
+    await page.locator('#dsBackupPasswordDialog button[value=check]').click();
+    await page.locator('#dsBackupFileStatus').filter({hasText:'لم تُستعد أو تتغير بيانات'}).waitFor();
+    // Reopen through the same visible entry and ensure there is still exactly one original.
+    await page.reload();await page.locator('#appMain').waitFor({state:'visible'});
+    await go();await choose('all');await card.waitFor();
+    assert.equal(await card.count(),1);
+    assert.match(await card.innerText(),/قيد التنفيذ/);
+    assert.match(await card.innerText(),/الأسبوع 10/);
+    assert.deepEqual(errors,[]);
+    console.log('PASS daily flow at '+width+' px');
+   }finally{await page.close();}
+  }
+ }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}
+});

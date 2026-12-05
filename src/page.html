@@ -1800,7 +1800,8 @@ function edit(d,t){
  if($('previewDepartment')&&$('previewCounselor'))syncProfilePreview();
  docsSetEditorField('documentNumber',d?.number||'');
  const date=d?.hijriDate||(compact?d?.fields?.['تاريخ التنفيذ الهجري']:'')||'';
- docsSetEditorField('hijriDate',date||(d&&(compact||d.sourceA4||d.accountOrigin||d.recoveredAt)?'':hijriToday()),true);
+ // A program's execution date is intentional; the date a draft was opened is not its appointment.
+ docsSetEditorField('hijriDate',date||(compact||d?.sourceA4||d?.accountOrigin||d?.recoveredAt?'':hijriToday()),true);
  renderFields(activeTemplate.fields,compact?{'ما تم تنفيذه':d?.fields?.['آلية التنفيذ']||d?.fields?.['الأعمال المنفذة']||'',...d?.fields}:d?.fields||{});
  if($('aiSuggestions')&&$('aiApplyAll')){aiResetSuggestions();aiStatus('')}
  docsSetEditorField('aiBrief','');
@@ -6978,6 +6979,7 @@ document.body.append($('s360A4Preview'));
  const disclosures=new Map();
  for(const [index,label] of [[2,'الشواهد'],[3,'التوقيعات']]){
   const button=document.createElement('button');button.type='button';button.className='btn docs-program-disclosure';button.textContent=label;button.hidden=true;
+  button.dataset.programSection=index===2?'evidence':'signatures';
   panels[index].before(button);disclosures.set(index,button);
   button.onclick=()=>{panels[index].hidden=!panels[index].hidden;button.setAttribute('aria-expanded',String(!panels[index].hidden))};
  }
@@ -7839,9 +7841,22 @@ function docsWorkdayEdit(item,mode){
  const row=item.row,local=docsWorkdayLocal(row);
  if(local){
   if(edit(local)===false)return;
+  const owner=activeUser,connection=db,session=docsEditorSession;
   requestAnimationFrame(()=>{
-   if(mode==='evidence')document.querySelector('#editor [data-jump="photoInput"]')?.click();
-   else {document.querySelector('#editor [data-jump="docTitle"]')?.click();$('docStatus')?.scrollIntoView({block:'center'});$('docStatus')?.focus({preventScroll:true});}
+   const editor=$('editor');
+   if(owner!==activeUser||connection!==db||session!==docsEditorSession||current!==local.id||!editor?.classList.contains('visible'))return;
+   if(mode==='evidence'){
+    if(editor.hasAttribute('data-compact-program')){
+     const disclosure=editor.querySelector('[data-program-section="evidence"]');
+     if(disclosure&&disclosure.getAttribute('aria-expanded')!=='true')disclosure.click();
+    }else editor.querySelector('[data-jump="photoInput"]')?.click();
+    const input=$('photoInput');
+    input?.closest('label')?.scrollIntoView({block:'center'});
+    input?.focus({preventScroll:true});
+   }else {
+    if(!editor.hasAttribute('data-compact-program'))editor.querySelector('[data-jump="docTitle"]')?.click();
+    $('docStatus')?.scrollIntoView({block:'center'});$('docStatus')?.focus({preventScroll:true});
+   }
   });
  }else if(mode==='status'&&row.accountRecordKind==='guidance'){
   const owner=activeUser,connection=db;
