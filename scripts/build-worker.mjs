@@ -5,6 +5,11 @@ import {docsDarkScreen} from './docs-dark-screen.mjs';
 // Keep the standalone Worker deployable without changing its bindings or entry point.
 const root = new URL('../', import.meta.url);
 const pageSource = await readFile(new URL('src/page.html', root), 'utf8');
+const mobileMarker = '<!-- DOCS_MOBILE_DENSITY -->';
+const mobileDensity = await readFile(new URL('src/mobile-density.css', root), 'utf8');
+if(pageSource.split(mobileMarker).length!==2||/<\/style/i.test(mobileDensity))throw Error('Invalid mobile density stylesheet');
+const pageWithDensity = pageSource.replace(mobileMarker, () => '<style id="docs-mobile-density">'+mobileDensity+'</style>');
+
 const modules = ['fieldwork-case-engine.mjs','fieldwork-case-crypto.mjs','fieldwork-case-encrypted-repository.mjs','fieldwork-case-view.mjs','fieldwork-attendance-import.mjs','professional-portfolio.mjs'];
 const parts = await Promise.all(modules.map(async name => {
   const source = await readFile(new URL('src/'+name, root), 'utf8');
@@ -37,7 +42,7 @@ const lockSources=await Promise.all(['app-lock-verifier.mjs','app-lock-session.m
 const screenLockBundle='window.docsScreenLock=(()=>{'+lockSources.join('\n')+';return Object.freeze({mountDocsScreenLock});})();';
 new Script(screenLockBundle,{filename:'screen-lock-bundle.js'});
 if(screenLockBundle.includes('</script'))throw Error('Unsafe screen lock bundle');
-const page = insertWorkday(docsDarkScreen(pageSource)).replace(marker,()=>'<script>'+bundle+'</script><script>'+recoveryBundle+'</script><script>'+accountExcelBundle+'</script><script>'+screenLockBundle+'</script>');
+const page = insertWorkday(docsDarkScreen(pageWithDensity)).replace(marker,()=>'<script>'+bundle+'</script><script>'+recoveryBundle+'</script><script>'+accountExcelBundle+'</script><script>'+screenLockBundle+'</script>');
 const brandFiles = ['brand','icon-192','icon-512','mask-192','mask-512'];
 const brandAssets = Object.fromEntries(await Promise.all(brandFiles.map(async name =>
   [name,(await readFile(new URL('assets/copper/'+name+'.png',root))).toString('base64')])));

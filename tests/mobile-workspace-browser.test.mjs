@@ -47,6 +47,14 @@ test('mobile workspace preserves routes, recent originals, account isolation and
     return {width:box.width,height:box.height,imgWidth:img.width,imgHeight:img.height,inside:img.left>=box.left-1&&img.right<=box.right+1&&img.top>=box.top-1&&img.bottom<=box.bottom+1,fit:css.objectFit,loaded:image.complete&&image.naturalWidth>0,square:image.naturalWidth===image.naturalHeight,overflow:document.documentElement.scrollWidth>innerWidth+1};
    });
    assert.ok(brand.width>=100,'logo is legible at '+width);
+   if(width<=760){
+    const chrome=await page.locator('#docsCompactHomeGrid button[data-home-group]').first().evaluate(el=>{
+     const css=getComputedStyle(el),r=el.getBoundingClientRect();return {height:r.height,padding:parseFloat(css.paddingBlockStart),label:parseFloat(getComputedStyle(el.querySelector('strong')).fontSize)};
+    });
+    assert.ok(chrome.height>=44&&chrome.height<=108&&chrome.padding<=8&&chrome.label>=13, JSON.stringify({width,chrome}));
+    assert.ok(brand.width<=102,'compact logo fits app chrome at '+width);
+   }
+
    assert.ok(await page.locator('header.top .logo').evaluate(el=>Math.abs((el.getBoundingClientRect().left+el.getBoundingClientRect().right)/2-innerWidth/2)<=2),'logo centered at '+width);
    assert.ok(await page.locator('#appMain').evaluate(el=>Math.abs((el.getBoundingClientRect().left+el.getBoundingClientRect().right)/2-innerWidth/2)<=2),'workspace centered at '+width);
    assert.ok(Math.abs(brand.width-brand.height)<=1,'logo container remains square at '+width);
