@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {buildProfessionalPortfolio,buildProfessionalHighlights,buildTermPortfolio,buildTermPortfolioShare} from '../src/professional-portfolio.mjs';
+import {buildProfessionalPortfolio,buildProfessionalHighlights,buildTermPortfolio,buildTermPortfolioShare,termPortfolioPublicEvidence} from '../src/professional-portfolio.mjs';
 const classify=s=>s;
 test('professional portfolio exposes only fixed labels and aggregate ranges',()=>{
  const rows=[{kind:'الجلسات الفردية',status:'done',student_name:'SECRET_NAME',title:'SECRET_TITLE',fields:{note:'SECRET_NOTE'},photos:['SECRET_PHOTO'],source_record_id:'SECRET_ID'},{kind:'SECRET_KIND',status:'required'}];
@@ -70,4 +70,43 @@ test('portfolio detects evidence in linked copies and nested payloads without as
  const model=buildTermPortfolio(rows,{period:{key:'all',start:'',end:''},normalizeDate:d=>d||'',classify,followups:new Map(),linkKey:r=>r.id});
  assert.deepEqual(model.entries.map(e=>e.details.evidence),[true,true,true,null,false,false]);
  assert.doesNotMatch(JSON.stringify(buildTermPortfolioShare(model)),/PRIVATE_|linked|nested|unknown/);
+});
+
+test('a short impact summary favors measured, documented work without treating recorded descriptions as proof',()=>{
+ const img='data:image/png;base64,dGVzdA==';
+ const base={kind:'البرامج والأعمال',status:'done',date_hijri:'1448-05-10'};
+ const rows=[
+  {...base,id:'documentation',photos:[img]},
+  {...base,id:'measuredAndDocumented',photos:[img],fields:{'الملاحظة':'PRIVATE_OBSERVATION','ما تم تنفيذه':'PRIVATE_ACTION','النتائج':'PRIVATE_RESULT'}},
+  {...base,id:'earlierUnmeasured',status:'active'},
+  {...base,id:'unverified',fields:{'النتائج':'تحسن غير مقاس'}},
+  {...base,id:'measuredOnly'}
+ ];
+ const followups=new Map(['measuredAndDocumented','measuredOnly'].map(id=>[id,{status:'approved',metric:'PRIVATE_METRIC',before:5,after:2}]));
+ const model=buildTermPortfolio(rows,{period:{key:'all',start:'',end:''},normalizeDate:d=>d||'',classify,followups,linkKey:r=>r.id});
+ assert.deepEqual(model.highlights.map(e=>e.row.id),['measuredAndDocumented','measuredOnly','documentation']);
+ assert.equal(model.highlights[0].details.observation,'PRIVATE_OBSERVATION');
+ assert.equal(model.highlights[0].measurement.after,2);
+ assert.equal(model.entries.find(e=>e.row.id==='unverified').measurement,null);
+ assert.doesNotMatch(JSON.stringify(buildTermPortfolioShare(model)),/PRIVATE_|data:image|measuredAndDocumented/);
+});
+test('only attached local raster images on completed non-student work become share review candidates',()=>{
+ const image='data:image/png;base64,aW1hZ2U=';
+ const base={completed:true,domain:1,row:{photos:[image,image,'https://example.invalid/image.png','data:image/svg+xml;base64,eA==']}};
+ assert.deepEqual(termPortfolioPublicEvidence(base),[{domain:'البرامج والمبادرات',image}]);
+ assert.deepEqual(termPortfolioPublicEvidence({...base,domain:3}),[]);
+ assert.deepEqual(termPortfolioPublicEvidence({...base,completed:false}),[]);
+ assert.deepEqual(termPortfolioPublicEvidence({...base,row:{...base.row,localRecord:{studentKey:'synthetic-id'}}}),[]);
+ assert.deepEqual(termPortfolioPublicEvidence({...base,row:{...base.row,fields:{'اسم الطالب':'اسم سري'}}}),[]);
+});
+
+test('the share shortlist exposes counts and fixed domain labels only for documented groups of sufficient size',()=>{
+ const rows=Array.from({length:6},(_,i)=>({id:'PRIVATE_ROW_'+i,kind:'البرامج والأعمال',date_hijri:'1448-05-02',status:'done',title:'PRIVATE_TITLE',has_evidence:1}));
+ const followups=new Map(rows.slice(0,5).map(r=>[r.id,{status:'approved',metric:'PRIVATE_METRIC',before:7809,after:7810}]));
+ const model=buildTermPortfolio(rows,{period:{key:'all',start:'',end:''},normalizeDate:d=>d||'',classify,followups,linkKey:r=>r.id});
+ const summary=buildTermPortfolioShare(model);
+ assert.deepEqual(summary.highlights,[{label:'البرامج والمبادرات',documented:'5+',measured:'5+'}]);
+ assert.doesNotMatch(JSON.stringify(summary),/PRIVATE_|7809|7810/);
+ const insufficient=buildTermPortfolioShare({...model,measurementReady:false});
+ assert.equal(insufficient.highlights[0].measured,null);
 });

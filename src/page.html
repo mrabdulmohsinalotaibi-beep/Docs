@@ -3005,31 +3005,88 @@ function docsPortfolioPeriodLabel(period){
  const label=docsPortfolioTerms.find(term=>term.key===period.key)?.label||(period.key==='custom'?'فترة مخصصة':'جميع الفترات');
  return period.start?label+' · '+docsPortfolioDate(period.start)+' إلى '+docsPortfolioDate(period.end)+' هـ':label;
 }
-function docsPortfolioMarkup(summary){
+const docsPortfolioShareStyle='.portfolio-exec-list{display:grid;gap:8px;padding-inline-start:0;list-style:none}.portfolio-exec-list li,.portfolio-evidence-choice{border:1px solid #D5D1C8;border-radius:8px;padding:10px;margin:5px 0;break-inside:avoid}.portfolio-review-image,.portfolio-approved-image{display:block;max-width:100%;max-height:50vh;object-fit:contain;margin:8px auto}.portfolio-approved-image{max-height:125mm}.portfolio-proof-list figure{margin:0 0 8mm;break-inside:avoid}.portfolio-review-choice{display:flex;gap:6px;align-items:flex-start}.portfolio-impact-delta{font-weight:700}@media print{.portfolio-proof-list{break-before:page}}';
+function docsPortfolioMarkup(summary,approved=[]){
  const metrics=[['الأعمال المفهرسة',summary.total],['مكتملة أو معتمدة',summary.completed],['أعمال لها شاهد مسجل',summary.evidence],['أعمال لها قياس قبلي وبعدي',summary.measured],['مهام الخطة المكتملة',summary.planCompleted+' من '+summary.planTotal]];
  const coverage=summary.indexReady?'الأعداد حسب المصادر المقروءة في الفترة المحددة.':'عرض جزئي حسب الفهارس المتاحة في هذه الجلسة.';
- return '<div class="portfolio-cover"><small>مستندات الذات · التوجيه الطلابي · نسخة للمشاركة</small><h2>ملف الإنجاز المهني</h2><p>'+esc(docsPortfolioPeriodLabel(summary.period))+'</p></div><p class="portfolio-note">هذه النسخة تعرض مؤشرات مجمّعة فقط، دون أسماء الطلاب أو السجلات الأصلية أو المرفقات.'+(summary.period.key==='custom'?' تواريخ الفترة المخصصة لا تظهر في نسخة المشاركة.':'')+'</p><h3>ملخص الفترة</h3><div class="portfolio-metrics">'+metrics.map(([label,count])=>'<div>'+esc(label)+'<strong>'+esc(count)+'</strong></div>').join('')+'</div><p>'+coverage+'</p><h3>أبرز الإنجازات الموثقة</h3>'+
-  (summary.highlights.length?'<ul>'+summary.highlights.map(item=>'<li>'+esc(item.label)+' · '+esc(item.documented)+' أعمال مكتملة لها شاهد</li>').join('')+'</ul>':'<p>تظهر أبرز المجالات عند توفر عدد كافٍ من الأعمال المكتملة ذات الشواهد.</p>')+
-  '<h3>مجالات الإنجاز</h3><table class="portfolio-table"><thead><tr><th>المجال</th><th>الأعمال</th><th>المكتملة والمعتمدة</th><th>المكتملة بشاهد</th></tr></thead><tbody>'+summary.groups.map(g=>'<tr><td>'+esc(g.label)+'</td><td>'+esc(g.total)+'</td><td>'+esc(g.completed)+'</td><td>'+esc(g.documented)+'</td></tr>').join('')+'</tbody></table><p>الأعداد معروضة ضمن نطاقات تراعي خصوصية الطلاب. القياس القبلي والبعدي يصف التغير المسجل.</p>';
+ const proof=approved.length?'<section class="portfolio-proof-list"><h3>شواهد راجع الموجّه عرضها</h3>'+approved.map(item=>'<figure><figcaption>'+esc(item.domain)+'</figcaption><img class="portfolio-approved-image" alt="شاهد اختاره الموجّه للعرض" src="'+esc(item.image)+'"></figure>').join('')+'</section>':'';
+ return '<div class="portfolio-cover"><small>مستندات الذات · التوجيه الطلابي · نسخة للمشاركة</small><h2>ملف الإنجاز المهني</h2><p>'+esc(docsPortfolioPeriodLabel(summary.period))+'</p></div><h3>الفصل في دقيقة</h3><p class="portfolio-note">الملخص مؤشرات مجمّعة لا تتضمن أسماء الطلاب أو تفاصيل الحالات. لا تُعرض الشواهد الأصلية تلقائيًا.'+(summary.period.key==='custom'?' تواريخ الفترة المخصصة لا تظهر في نسخة المشاركة.':'')+'</p>'+
+  (summary.highlights.length?'<ol class="portfolio-exec-list">'+summary.highlights.map(item=>'<li><strong>'+esc(item.label)+'</strong><br>موثّق بشاهد: '+esc(item.documented)+' · '+(item.measured?'له قياس قبلي وبعدي: '+esc(item.measured):'لا يظهر قياس أثر مجمّع كافٍ للعرض')+'</li>').join('')+'</ol>':'<p>تظهر أبرز المجالات عند توفر عدد كافٍ من الأعمال المكتملة ذات الشواهد.</p>')+
+  '<div class="portfolio-metrics">'+metrics.map(([label,count])=>'<div>'+esc(label)+'<strong>'+esc(count)+'</strong></div>').join('')+'</div><p>'+coverage+'</p><h3>مجالات الإنجاز</h3><table class="portfolio-table"><thead><tr><th>المجال</th><th>الأعمال</th><th>المكتملة والمعتمدة</th><th>المكتملة بشاهد</th></tr></thead><tbody>'+summary.groups.map(g=>'<tr><td>'+esc(g.label)+'</td><td>'+esc(g.total)+'</td><td>'+esc(g.completed)+'</td><td>'+esc(g.documented)+'</td></tr>').join('')+'</tbody></table><p>الأعداد ضمن نطاقات تراعي الخصوصية. القياس القبلي والبعدي يصف التغير المسجّل، ولا يثبت وحده سببه.</p>'+proof;
 }
-function docsPrintProfessionalPortfolio(summary){
+function docsPrintProfessionalPortfolio(summary,approved=[]){
  if(!activeUser||!db||tab!=='portfolio')return;
  const win=window.open('','_blank');if(!win){say('اسمح بفتح نافذة الطباعة');return}
  win.opener=null;
- win.document.open();win.document.write('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>ملف الإنجاز المهني</title><style>@page{size:A4;margin:16mm}body{font:14px Tahoma,Arial,sans-serif;color:#155B88;line-height:1.8}'+docsPortfolioStyle+'@media print{.portfolio-cover{break-after:auto;padding:16mm 8mm}h3{break-after:avoid}thead{display:table-header-group}}</style><body>'+docsPortfolioMarkup(summary)+'</body></html>');win.document.close();win.focus();win.print();
+ win.document.open();win.document.write('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>ملف الإنجاز المهني</title><style>@page{size:A4;margin:15mm}body{font:14px Tahoma,Arial,sans-serif;color:#484443;line-height:1.6}'+docsPortfolioStyle+docsPortfolioShareStyle+'@media print{.portfolio-cover{break-after:auto;padding:11mm 8mm}h3{break-after:avoid}thead{display:table-header-group}}</style><body>'+docsPortfolioMarkup(summary,approved)+'</body></html>');win.document.close();win.focus();
+ if(!approved.length){win.print();return;}
+ const images=[...win.document.images];
+ Promise.all(images.map(img=>img.decode())).then(()=>{if(!win.closed)win.print();}).catch(()=>{
+  if(win.closed)return;
+  const note=win.document.createElement('p');note.textContent='تعذر عرض أحد الشواهد. أغلق النافذة وأعد التصدير بدون الشاهد غير المقروء.';win.document.body.prepend(note);
+ });
 }
-function docsPreviewTermPortfolio(summary,isCurrent){
+async function docsPortfolioPrepareShareImage(data){
+ const image=new Image();image.src=data;await image.decode();
+ const width=image.naturalWidth,height=image.naturalHeight;
+ if(!width||!height||width*height>24000000)throw Error('حجم الصورة غير مناسب لنسخة العرض.');
+ const scale=Math.min(1,1400/Math.max(width,height));
+ const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(width*scale));canvas.height=Math.max(1,Math.round(height*scale));
+ const ctx=canvas.getContext('2d');if(!ctx)throw Error('تعذر تجهيز الصورة.');
+ ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(image,0,0,canvas.width,canvas.height);
+ return canvas.toDataURL('image/jpeg',0.85);
+}
+function docsPreviewTermPortfolio(summary,isCurrent,evidence=[]){
  if(!isCurrent())return;
  const existing=$('docsPortfolioShare');if(existing?.open)return;
  const dialog=document.createElement('dialog');dialog.id='docsPortfolioShare';dialog.className='panel';dialog.setAttribute('aria-label','معاينة نسخة المشاركة');
- dialog.innerHTML='<div class="row"><h2>معاينة نسخة المشاركة</h2><button type="button" class="btn" data-close>إغلاق</button></div><div data-preview></div><div class="actions"><button type="button" class="primary" data-print>طباعة أو حفظ PDF بحجم A4</button></div>';
- dialog.querySelector('[data-preview]').innerHTML=docsPortfolioMarkup(summary);
+ dialog.innerHTML='<div class="row"><h2>معاينة نسخة المشاركة</h2><button type="button" class="btn" data-close>إغلاق</button></div><style>'+docsPortfolioShareStyle+'</style><div data-preview></div><div data-select-proof></div><div class="actions"><button type="button" class="primary" data-print>طباعة أو حفظ PDF بحجم A4</button></div>';
+ const picked=new Map(),valid=()=>dialog.open&&isCurrent(),preview=dialog.querySelector('[data-preview]');
+ const paint=()=>{preview.innerHTML=docsPortfolioMarkup(summary,[...picked.values()]);};
+ const decision=dialog.querySelector('[data-select-proof]'),print=dialog.querySelector('[data-print]');
+ const selection=document.createElement('details'),detailsTitle=document.createElement('summary');
+ detailsTitle.textContent='مراجعة الشواهد لنسخة العرض (اختياري)';selection.append(detailsTitle);decision.append(selection);
+ const note=document.createElement('p');note.className='muted';
+ note.textContent='افحص الصورة كاملة. لا تُدرج أسماء أو وجوهًا أو أرقامًا أو بيانات تكشف هوية شخص أو حالة. يُضاف بحد أقصى ثلاثة شواهد معتمدة لهذه المعاينة فقط، دون تغيير النسخ الأصلية.';selection.append(note);
+ const status=document.createElement('p');status.setAttribute('role','status');selection.append(status);
+ if(!evidence.length)status.textContent='لا توجد في أبرز الأعمال صور محلية عامة متاحة للمراجعة. تظل نسخة العرض مجمّعة.';
+ let shown=false,busy=false;
+ selection.addEventListener('toggle',()=>{
+  if(!selection.open||shown||!valid())return;
+  shown=true;
+  for(const [index,proof] of evidence.entries()){
+   const wrapper=document.createElement('section');wrapper.className='portfolio-evidence-choice';
+   const caption=document.createElement('h4');caption.textContent='شاهد '+(index+1)+' · '+proof.domain;
+   const img=document.createElement('img');img.className='portfolio-review-image';img.alt='صورة من السجل الأصلي للمراجعة قبل العرض';img.src=proof.image;
+   const label=document.createElement('label');label.className='portfolio-review-choice';
+   const consent=document.createElement('input');consent.type='checkbox';
+   label.append(consent,document.createTextNode('راجعت هذا الشاهد وهو خالٍ من البيانات المعرّفة'));
+   const approve=docsPortfolioButton('إضافة الشاهد لنسخة العرض',async()=>{
+    if(!valid()||busy)return;
+    if(picked.has(index)){picked.delete(index);approve.textContent='إضافة الشاهد لنسخة العرض';consent.checked=false;consent.disabled=false;approve.disabled=true;paint();return;}
+    if(!consent.checked||picked.size>=3){status.textContent='راجع الشاهد أولًا، أو أزل شاهدًا من الثلاثة المضافة.';return;}
+    busy=true;print.disabled=true;approve.disabled=true;status.textContent='جارٍ تجهيز الشاهد للعرض…';
+    try{
+     const image=await docsPortfolioPrepareShareImage(proof.image);
+     if(!valid()||!consent.checked)return;
+     if(!/^data:image\/jpeg;base64,[a-z\d+/]+={0,2}$/i.test(image))throw Error('الصورة غير صالحة للعرض.');
+     picked.set(index,{domain:proof.domain,image});consent.disabled=true;approve.textContent='إزالة الشاهد من نسخة العرض';
+     status.textContent='أُضيف للعرض فقط؛ السجل الأصلي لم يتغير.';paint();
+    }catch(error){if(valid())status.textContent=error.message;}
+    finally{busy=false;if(valid()){print.disabled=false;approve.disabled=!consent.checked;}}
+   });
+   approve.disabled=true;consent.onchange=()=>{approve.disabled=!consent.checked||busy};
+   wrapper.append(caption,img,label,approve);selection.append(wrapper);
+  }
+ });
+ paint();
  dialog.querySelector('[data-close]').onclick=()=>dialog.close();
- dialog.querySelector('[data-print]').onclick=()=>{
+ print.onclick=()=>{
   if(!isCurrent()){dialog.close();return;}
-  docsPrintProfessionalPortfolio(summary);
+  if(!busy)docsPrintProfessionalPortfolio(summary,[...picked.values()]);
  };
- dialog.addEventListener('close',()=>dialog.remove(),{once:true});document.body.append(dialog);dialog.showModal();
+ dialog.addEventListener('close',()=>{picked.clear();dialog.remove();},{once:true});
+ document.body.append(dialog);dialog.showModal();
 }
 function docsPortfolioButton(label,click,className='btn'){
  const button=document.createElement('button');button.type='button';button.className=className;button.textContent=label;button.onclick=click;
@@ -3044,23 +3101,29 @@ function docsPortfolioHighlight(entry,isCurrent){
   details.replaceChildren();
   const evidence=entry.details.evidence===true||values.evidence===true?'شاهد مرفق':values.evidence===false?'لم يظهر شاهد مرفق':'الشواهد غير مفهرسة';
   const measurement=entry.measurement;
-  for(const [label,value] of [['الهدف',values.goal],['الإجراء المسجّل',values.action],['الشاهد',evidence],['النتيجة',values.result],['قياس الأثر',measurement?measurement.label+' · قبلي '+measurement.before+' · بعدي '+measurement.after:'لم يُسجّل قياس أثر معتمد']]){
+  const delta=measurement?Math.round((measurement.after-measurement.before)*10000)/10000:null;
+  for(const [label,value] of [
+   ['وش لاحظت؟',values.observation||'لم تُسجّل ملاحظة في السجل الأصلي'],
+   ['الهدف',values.goal],['وش سويت؟',values.action||'الإجراء غير موثّق في السجل الأصلي'],
+   ['وش تغيّر؟',measurement?measurement.label+' · قبلي '+measurement.before+' · بعدي '+measurement.after+' · التغير المسجّل '+(delta>0?'+':'')+delta:'الأثر لم يُقَس بعد'],
+   ['النتيجة الموصوفة',values.result],['وش يثبت العمل؟',evidence]
+  ]){
    if(!value)continue;
    const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;dd.textContent=value;details.append(dt,dd);
   }
  }
  paint(entry.details);
- article.append(title,meta,details,docsPortfolioButton('فتح السجل',()=>{if(isCurrent())docsWorkOpen(entry.row)}));
+ article.append(title,meta,details,docsPortfolioButton('فتح الأصل والشواهد',()=>{if(isCurrent())docsWorkOpen(entry.row)}));
  return {article,async fill(){
   const row=entry.row;
-  if(row.localRecord||row.accountSourceTable==='local'||(entry.details.goal&&entry.details.action&&entry.details.result))return;
+  if(row.localRecord||row.accountSourceTable==='local'||(entry.details.observation&&entry.details.goal&&entry.details.action&&entry.details.result))return;
   try{
    const id=encodeURIComponent(row.source_record_id);
    const path=row.accountRecordKind==='a4'?'/api/students/a4-record?id='+id:'/api/guidance/record?type='+encodeURIComponent(row.accountSourceTable)+'&id='+id;
    const data=await docsOfflineFetch(path);
    if(isCurrent()&&article.isConnected&&data.record){
     const values=window.docsFieldwork.termPortfolioDetails(data.record,entry.plan);
-    paint({...values,goal:values.goal||entry.details.goal,action:values.action||entry.details.action,result:values.result||entry.details.result});
+    paint({...values,observation:values.observation||entry.details.observation,goal:values.goal||entry.details.goal,action:values.action||entry.details.action,result:values.result||entry.details.result});
    }
   }catch{}
  }};
@@ -3128,6 +3191,11 @@ function docsRenderProfessionalPortfolio(rows){
   if(!indexReady||notice){
    const status=document.createElement('p');status.className='portfolio-note';status.textContent=notice||'عرض جزئي حتى يكتمل تحميل فهارس الحساب.';main.append(status);
   }
+  const highlights=panel('الفصل في دقيقة'),cards=document.createElement('div');cards.className='portfolio-highlights';
+  const privateNote=document.createElement('p');privateNote.className='muted';privateNote.textContent='عرض خاص لك. تُختار تلقائيًا حتى ثلاثة أعمال مكتملة، بالأولوية لما له قياس أثر ثم شاهد موثّق.';
+  highlights.append(privateNote,cards);
+  if(!model.highlights.length)cards.textContent='لا تظهر أعمال موسومة مكتملة أو معتمدة في الفترة المعروضة.';
+  const views=model.highlights.map(entry=>docsPortfolioHighlight(entry,isCurrent));cards.append(...views.map(view=>view.article));
   const overview=panel('ملخص الفترة'),metrics=document.createElement('div');metrics.className='portfolio-metrics portfolio-private-metrics';overview.append(metrics);
   const planDone=model.plan.filter(entry=>entry.completed).length;
   const planValue=model.plan.length?Math.round(100*planDone/model.plan.length)+'٪':'—';
@@ -3141,9 +3209,6 @@ function docsRenderProfessionalPortfolio(rows){
   }
   const open=docsPortfolioButton('عرض الأعمال الأصلية ('+model.entries.length+')',()=>forRows('أعمال ملف الإنجاز في الفترة',model.entries));open.id='docsPortfolioOriginals';open.disabled=!model.entries.length;overview.append(open);
   if(period.start&&model.undated.length)overview.append(docsPortfolioButton('أعمال تحتاج تاريخًا كاملًا ('+model.undated.length+')',()=>docsOpenOriginalList('أعمال بلا تاريخ يوم مكتمل',model.undated)));
-  const highlights=panel('أبرز الإنجازات'),cards=document.createElement('div');cards.className='portfolio-highlights';highlights.append(cards);
-  if(!model.highlights.length)cards.textContent='لا تظهر أعمال موسومة مكتملة أو معتمدة في الفترة المعروضة.';
-  const views=model.highlights.map(entry=>docsPortfolioHighlight(entry,isCurrent));cards.append(...views.map(view=>view.article));
   const domains=panel('مجالات العمل'),domainGrid=document.createElement('div');domainGrid.className='portfolio-domains';domains.append(domainGrid);
   for(const group of model.groups){
    const button=docsPortfolioButton(group.label+' · '+group.entries.length,()=>forRows(group.label,group.entries));button.disabled=!group.entries.length;domainGrid.append(button);
@@ -3154,7 +3219,18 @@ function docsRenderProfessionalPortfolio(rows){
   if(model.review.length>5)review.append(docsPortfolioButton('عرض جميع أعمال متابعة التوثيق ('+model.review.length+')',()=>forRows('أعمال متابعة التوثيق',model.review)));
   const summary=window.docsFieldwork.buildTermPortfolioShare(model);
   share.disabled=false;
-  share.onclick=()=>docsPreviewTermPortfolio(summary,isCurrent);
+  const proofs=new Map();
+  for(const entry of model.highlights){
+   for(const candidate of window.docsFieldwork.termPortfolioPublicEvidence(entry)){
+    if(!proofs.has(candidate.image))proofs.set(candidate.image,candidate);
+   }
+  }
+  const samePreviewScope=()=>{
+   const selected=docsPortfolioActivePeriod();
+   return owner===activeUser&&ownerDb===db&&tab==='portfolio'&&activeWorkspace==='documents'&&
+    selected.key===period.key&&selected.start===period.start&&selected.end===period.end;
+  };
+  share.onclick=()=>{if(isCurrent())docsPreviewTermPortfolio(summary,samePreviewScope,[...proofs.values()].slice(0,6));};
   async function fillHighlights(){
    for(const view of views){if(!isCurrent())return;await view.fill()}
   }

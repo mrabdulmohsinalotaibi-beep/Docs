@@ -196,13 +196,13 @@ test('legacy account controls no longer call removed ATHAT APIs',()=>{
  assert.match(appScript,/await docsMirrorCycle\(\)/);
 });
 test('portfolio exports only aggregate projection into isolated A4 print window',()=>{
- const print=appScript.slice(appScript.indexOf('function docsPrintProfessionalPortfolio(summary){'),appScript.indexOf('function docsPreviewTermPortfolio(summary,isCurrent){'));
+ const print=appScript.slice(appScript.indexOf('function docsPrintProfessionalPortfolio(summary,approved=[]){'),appScript.indexOf('function docsPreviewTermPortfolio(summary,isCurrent,evidence=[]){'));
  assert.match(appScript,/const summary=window\.docsFieldwork\.buildTermPortfolioShare\(model\)/);
- assert.match(appScript,/docsPreviewTermPortfolio\(summary,isCurrent\)/);
- assert.match(appScript,/if\(!isCurrent\(\)\)\{dialog.close\(\);return;\}\s*docsPrintProfessionalPortfolio\(summary\)/);
+ assert.match(appScript,/docsPreviewTermPortfolio\(summary,samePreviewScope,\[\.\.\.proofs\.values\(\)\]\.slice\(0,6\)\)/);
+ assert.match(appScript,/if\(!isCurrent\(\)\)\{dialog.close\(\);return;\}\s*if\(!busy\)docsPrintProfessionalPortfolio\(summary,\[\.\.\.picked\.values\(\)\]\)/);
  assert.match(print,/win\.opener=null/);
  assert.match(print,/size:A4/);
- assert.match(print,/docsPortfolioMarkup\(summary\)/);
+ assert.match(print,/docsPortfolioMarkup\(summary,approved\)/);
  assert.match(print,/win\.print\(\)/);
  assert.doesNotMatch(print.split('win.print();')[0],/printOriginalA4Docs|originalA4SourceModel|selectedGuidance|selectedA4/);
  assert.match(appScript,/\$\('backupBtn'\)\.onclick=\(\)=>\{workspaceGoto\('settings'\)/);
