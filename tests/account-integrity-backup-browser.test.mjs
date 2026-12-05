@@ -8,13 +8,12 @@ import worker from '../worker.js';
 const owner='usr_integrity_browser_fixture',secret='synthetic-password-123';
 const evidenceId='95af95ab-9bec-4867-91df-ce9fa6a3b411';
 const missingEvidenceId='95af95ab-9bec-4867-91df-ce9fa6a3b412';
-const useBinary=process.env.DOCS_BROWSER_ENGINE!=='webkit'||process.env.DOCS_WPE_NO_IDB_BLOB!=='1';
 const getFixture=(accountId=owner)=>({
  app:'ATHAT-DOCS-LOCAL-FULL',version:3,accountId,createdAt:new Date().toISOString(),
  documents:[{id:'existing',title:'لا تستبدل الأصل',kind:'مهام الخطة'},{id:'recover-me',title:'اختبار الاستعادة',kind:'مهام الخطة'}],
  snapshots:[{id:'guidance:programs:p1',kind:'guidance',record:{source_table:'programs',source_record_id:'p1'}}],deletions:[],
- messages:[],planFiles:[],mirrorResponses:[],mirrorFiles:useBinary?[{id:'/api/account/evidence-export?id='+missingEvidenceId,name:'شاهد تجريبي',
- blob:{__docsBlob:true,base64:'c3ludGhldGlj',type:'text/plain'}}]:[],localSettings:{}
+ messages:[],planFiles:[],mirrorResponses:[],mirrorFiles:[{id:'/api/account/evidence-export?id='+missingEvidenceId,name:'شاهد تجريبي',
+ blob:{__docsBlob:true,base64:'c3ludGhldGlj',type:'text/plain'}}],localSettings:{}
 });
 async function encryptedFile(data,keyPhrase=secret){
  const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),iterations=250000;
@@ -35,7 +34,7 @@ async function waitText(locator,marker){
  assert.fail('Expected '+marker+' in: '+await locator.textContent());
 }
 async function seedDevice(page,includeCompleteEvidence){
- await page.evaluate(async ({owner,evidenceId,missingEvidenceId,includeCompleteEvidence,useBinary})=>{
+ await page.evaluate(async ({owner,evidenceId,missingEvidenceId,includeCompleteEvidence,portableBytes})=>{
   const open=(name,stores)=>new Promise((ok,no)=>{
    const req=indexedDB.open(name);
    req.onupgradeneeded=()=>{for(const store of stores)req.result.createObjectStore(store,{keyPath:'id'})};
@@ -57,9 +56,10 @@ async function seedDevice(page,includeCompleteEvidence){
    if(includeCompleteEvidence)await write(m,'responses',[
     {id:'/api/account/device-export?table=docs_evidence_files&offset=0',payload:{ok:true,table:'docs_evidence_files',offset:0,hasMore:false,rows:[{evidence_source_id:evidenceId},{evidence_source_id:missingEvidenceId}]}}
    ]);
-   if(useBinary)await write(m,'files',[{id:'/api/account/evidence-export?id='+evidenceId,blob:new Blob(['fixture'])}]);
+   const localEvidence=portableBytes?{blobBytes:new TextEncoder().encode('fixture').buffer,type:'text/plain'}:{blob:new Blob(['fixture'])};
+   await write(m,'files',[{id:'/api/account/evidence-export?id='+evidenceId,...localEvidence}]);
   }finally{d.close();m.close();}
- },{owner,evidenceId,missingEvidenceId,includeCompleteEvidence,useBinary});
+ },{owner,evidenceId,missingEvidenceId,includeCompleteEvidence,portableBytes});
 }
 async function localDocs(page){
  return page.evaluate(id=>new Promise((ok,no)=>{
@@ -103,13 +103,13 @@ test('scan distinguishes partial from verified device indexes; encrypted verific
     await page.locator('#docsIntegrityScan').click();
     const metrics=page.locator('#docsIntegrityMetrics');
     await waitText(page.locator('#docsIntegrityNotice'),'غير متاحة. العدد الكلي للمرفقات الناقصة غير معروف.');
-    await waitText(metrics,'غير معروف (المؤكد '+(useBinary?1:2)+')');
-    assert.equal(await metrics.locator('article').filter({hasText:'مرفقات محفوظة فعليًا'}).locator('strong').textContent(),useBinary?'1':'0','aliases count this one attachment once');
+    await waitText(metrics,'غير معروف (المؤكد 1)');
+    assert.equal(await metrics.locator('article').filter({hasText:'مرفقات محفوظة فعليًا'}).locator('strong').textContent(),'1','aliases count this one attachment once');
     assert.equal(await metrics.locator('article').filter({hasText:'سجلات الحساب غير المنسوخة'}).locator('strong').textContent(),'1');
     await seedDevice(page,true);
     await page.locator('#docsIntegrityScan').click();
     await waitText(page.locator('#docsIntegrityNotice'),'نقص المرفقات محسوب');
-    assert.equal(await metrics.locator('article').filter({hasText:'مرفقات غير محفوظة'}).locator('strong').textContent(),useBinary?'1':'2');
+    assert.equal(await metrics.locator('article').filter({hasText:'مرفقات غير محفوظة'}).locator('strong').textContent(),'1');
     assert.equal(await page.locator('#dsPanelStorage').evaluate(el=>el.scrollWidth<=el.clientWidth+2),true);
     assert.equal(await page.locator('#docsIntegrityScan').count(),1);
     const status=page.locator('#dsBackupFileStatus');
@@ -123,7 +123,7 @@ test('scan distinguishes partial from verified device indexes; encrypted verific
     };
     await check(file);
     const report=await waitText(status,'لم تُستعد أو تتغير بيانات.');
-    assert.ok(report.includes('2 مستندًا، 1 لقطة سجل، '+(useBinary?1:0)+' ملفًا'));
+    assert.match(report,/2 مستندًا، 1 لقطة سجل، 1 ملفًا/);
     assert.deepEqual(await localDocs(page),[['existing','الأصل على الجهاز']]);
     if(width===390){
      await check(await encryptedFile(getFixture('usr_foreign_test_owner')));
@@ -134,9 +134,19 @@ test('scan distinguishes partial from verified device indexes; encrypted verific
      await page.locator('#dsFullRestoreFile').setInputFiles(file);
      await waitText(status,'لم يُستبدل أي أصل.');
      assert.deepEqual(await localDocs(page),[['existing','الأصل على الجهاز'],['recover-me','اختبار الاستعادة']]);
+     const recoveredFile=await page.evaluate(({owner,missingEvidenceId})=>new Promise((resolve,reject)=>{
+      const open=indexedDB.open('athat-docs-account-mirror-v1-'+owner);
+      open.onerror=()=>reject(open.error);
+      open.onsuccess=()=>{
+       const db=open.result,req=db.transaction('files').objectStore('files').get('/api/account/evidence-export?id='+missingEvidenceId);
+       req.onerror=()=>{db.close();reject(req.error);};
+       req.onsuccess=()=>{db.close();resolve(req.result?.blobBytes instanceof ArrayBuffer?new TextDecoder().decode(req.result.blobBytes):null);};
+      };
+     }),{owner,missingEvidenceId});
+     assert.equal(recoveredFile,'synthetic','the actual attachment bytes survived restoration');
      await page.locator('#docsIntegrityScan').click();
      await waitText(page.locator('#docsIntegrityNotice'),'نقص المرفقات محسوب');
-     assert.equal(await metrics.locator('article').filter({hasText:'مرفقات غير محفوظة'}).locator('strong').textContent(),useBinary?'0':'2');
+     assert.equal(await metrics.locator('article').filter({hasText:'مرفقات غير محفوظة'}).locator('strong').textContent(),'0');
      assert.equal(await metrics.locator('article').filter({hasText:'سجلات الحساب غير المنسوخة'}).locator('strong').textContent(),'0');
     }
     assert.deepEqual(errors,[]);

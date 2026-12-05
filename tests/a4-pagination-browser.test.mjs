@@ -113,10 +113,18 @@ test('print official editor preview on phone and tablet without a footer-only pa
   const page=await browser.newPage({viewport:{width,height:900},serviceWorkers:'block'});
   const errors=[];page.on('pageerror',error=>errors.push(error.message));
   try{
+   await page.addInitScript(id=>localStorage.setItem('athat-docs-local-write-consent-v1-'+id,'yes'),user.id);
    await page.goto(origin);await page.locator('#appMain').waitFor({state:'visible'});
-   await page.locator('#newBtn').click();await page.locator('#templates button').first().click();
+   await page.locator('#docsEditorialHome [data-editorial="forms"]').click();
+   await page.locator('#templates button.template').first().click();
+   await page.locator('#editor.visible').waitFor();
    await page.locator('#docTitle').fill('DOCUMENTSTART A4');
+   const saveStep=page.locator('#editor [data-jump="saveDoc"]');
+   if(await saveStep.isVisible())await saveStep.click();
+   await page.locator('#saveDoc').click();
+   await page.locator('#docsEditorSaveStatus[data-state="saved"]').waitFor({timeout:12000});
    await page.locator('#previewDoc').click();
+   await page.locator('#docsUnifiedPreview[open]').waitFor({state:'visible'});
    const popup=await popupFrom(page,()=>page.locator('#docsUnifiedPrint').click());
    try{
     await assertSheets(popup,1);

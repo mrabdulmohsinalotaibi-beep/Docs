@@ -5992,12 +5992,20 @@ async function docsMirrorPut(storeName,entry){
   });
  }finally{connection.close()}
 }
+function docsMirrorReadableFile(entry){
+ if(!(entry?.blobBytes instanceof ArrayBuffer))return entry;
+ const {blobBytes,...rest}=entry;
+ return {...rest,blob:new Blob([blobBytes],{type:rest.type||'application/octet-stream'})};
+}
 async function docsMirrorGetAll(storeName){
  const connection=await docsMirrorConnection();
- try{return await new Promise((ok,no)=>{
-  const req=connection.transaction(storeName,'readonly').objectStore(storeName).getAll();
-  req.onsuccess=()=>ok(req.result||[]);req.onerror=()=>no(req.error);
- })}finally{connection.close()}
+ try{
+  const rows=await new Promise((ok,no)=>{
+   const req=connection.transaction(storeName,'readonly').objectStore(storeName).getAll();
+   req.onsuccess=()=>ok(req.result||[]);req.onerror=()=>no(req.error);
+  });
+  return storeName==='files'?rows.map(docsMirrorReadableFile):rows;
+ }finally{connection.close()}
 }
 async function docsMirrorCachedResponse(path){
  const rows=await docsMirrorGetAll('responses');
@@ -6025,20 +6033,24 @@ function docsMirrorLastKey(){return 'athat-docs-mirror-last-v1-'+activeUser}
 
 async function docsMirrorEvidenceFile(entry){
  const path=String(entry?.url||'');
- if(!/^\/api\/(?:students\/evidence-file|account\/evidence-export)\?id=[0-9a-f-]{36}$/i.test(path))return false;
- const connection=await docsMirrorConnection();
+ if(!/^\/api\/(?:students\/evidence-file|account\/evidence-export)\?id=[0-9a-f-]{36}$/i.test(path)||!activeUser)return false;
+ const owner=activeUser,currentAccountDb=db,connection=await docsMirrorConnection();
  try{
   const existing=await new Promise((ok,no)=>{const r=connection.transaction('files').objectStore('files').get(path);r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
-  if(existing?.blob)return true;
+  if(owner!==activeUser||db!==currentAccountDb)return false;
+  if(existing?.blob?.size>0||existing?.blobBytes?.byteLength>0)return true;
   const response=await fetch(path,{credentials:'same-origin',cache:'no-store'});
   if(!response.ok)throw Error('تعذر نقل المرفق '+response.status);
   const size=Number(response.headers.get('content-length')||0);
   if(size>12*1024*1024)throw Error('مرفق أكبر من حد النقل');
   const blob=await response.blob();
-  if(blob.size>12*1024*1024)throw Error('مرفق كبير');
+  if(!blob.size||blob.size>12*1024*1024)throw Error('المرفق فارغ أو أكبر من حد النقل');
+  // Some WebKit contexts cannot persist Blob objects in IndexedDB. Store portable bytes.
+  const blobBytes=await blob.arrayBuffer();
+  if(owner!==activeUser||db!==currentAccountDb)return false;
   await new Promise((ok,no)=>{
    const tx=connection.transaction('files','readwrite');
-   tx.objectStore('files').put({id:path,blob,name:String(entry.name||'مرفق').slice(0,200),type:blob.type,updatedAt:new Date().toISOString()});
+   tx.objectStore('files').put({id:path,blobBytes,name:String(entry.name||'مرفق').slice(0,200),type:blob.type,updatedAt:new Date().toISOString()});
    tx.oncomplete=ok;tx.onerror=()=>no(tx.error);tx.onabort=()=>no(tx.error);
   });
   return true;
@@ -6268,8 +6280,8 @@ async function dsStoreItems(name){
  return new Promise((ok,no)=>{const r=db.transaction(name,'readonly').objectStore(name).getAll();r.onsuccess=()=>ok(r.result||[]);r.onerror=()=>no(r.error)})
 }
 function docsBackupSettings(){const out={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k?.startsWith('athat-docs-')&&k.includes(activeUser)&&!/token|session/i.test(k))out[k]=localStorage.getItem(k)}return out}
-async function docsBackupExtra(name,store){const d=await new Promise((ok,no)=>{const q=indexedDB.open(name,1);q.onupgradeneeded=()=>q.result.createObjectStore(store,{keyPath:store==='messages'?'id':'department'});q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});try{const rows=await new Promise((ok,no)=>{const q=d.transaction(store).objectStore(store).getAll();q.onsuccess=()=>ok(q.result||[]);q.onerror=()=>no(q.error)});const out=[];for(const entry of rows){const e={...entry};if(e.blob instanceof Blob){const bytes=new Uint8Array(await e.blob.arrayBuffer());let raw='';for(let i=0;i<bytes.length;i+=4096)raw+=String.fromCharCode(...bytes.slice(i,i+4096));e.blob={__docsBlob:true,base64:btoa(raw),type:e.blob.type}}out.push(e)}return out}finally{d.close()}}
-async function docsRestoreExtra(name,store,key,rows){if(!Array.isArray(rows)||rows.length>3000)return {added:0,skipped:0};const d=await new Promise((ok,no)=>{const q=indexedDB.open(name,1);q.onupgradeneeded=()=>q.result.createObjectStore(store,{keyPath:key});q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});let added=0,skipped=0;try{for(const row of rows){if(!row||typeof row[key]!=='string'||row[key].length>250)continue;const value={...row};if(value.blob?.__docsBlob){const b=value.blob;if(typeof b.base64!=='string'||b.base64.length>35000000)continue;value.blob=new Blob([Uint8Array.from(atob(b.base64),c=>c.charCodeAt(0))],{type:b.type||'application/octet-stream'})}await new Promise((ok,no)=>{const tx=d.transaction(store,'readwrite'),obj=tx.objectStore(store),q=obj.get(value[key]);q.onsuccess=()=>{if(q.result)skipped++;else{obj.put(value);added++}};tx.oncomplete=ok;tx.onerror=()=>no(tx.error);tx.onabort=()=>no(tx.error)})}}finally{d.close()}return {added,skipped}}
+async function docsBackupExtra(name,store){const d=await new Promise((ok,no)=>{const q=indexedDB.open(name,1);q.onupgradeneeded=()=>q.result.createObjectStore(store,{keyPath:store==='messages'?'id':'department'});q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});try{const rows=await new Promise((ok,no)=>{const q=d.transaction(store).objectStore(store).getAll();q.onsuccess=()=>ok(q.result||[]);q.onerror=()=>no(q.error)});const out=[];for(const entry of rows){const e={...docsMirrorReadableFile(entry)};if(e.blob instanceof Blob){const bytes=new Uint8Array(await e.blob.arrayBuffer());let raw='';for(let i=0;i<bytes.length;i+=4096)raw+=String.fromCharCode(...bytes.slice(i,i+4096));e.blob={__docsBlob:true,base64:btoa(raw),type:e.blob.type}}out.push(e)}return out}finally{d.close()}}
+async function docsRestoreExtra(name,store,key,rows){if(!Array.isArray(rows)||rows.length>3000)return {added:0,skipped:0};const d=await new Promise((ok,no)=>{const q=indexedDB.open(name,1);q.onupgradeneeded=()=>q.result.createObjectStore(store,{keyPath:key});q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});let added=0,skipped=0;try{for(const row of rows){if(!row||typeof row[key]!=='string'||row[key].length>250)continue;const value={...row};if(value.blob?.__docsBlob){const b=value.blob;if(typeof b.base64!=='string'||b.base64.length>35000000)continue;const bytes=Uint8Array.from(atob(b.base64),c=>c.charCodeAt(0)),type=b.type||'application/octet-stream';if(store==='files'&&name.startsWith('athat-docs-account-mirror-v1-')){delete value.blob;value.blobBytes=bytes.buffer;value.type=type;}else value.blob=new Blob([bytes],{type})}await new Promise((ok,no)=>{const tx=d.transaction(store,'readwrite'),obj=tx.objectStore(store),q=obj.get(value[key]);q.onsuccess=()=>{if(q.result)skipped++;else{obj.put(value);added++}};tx.oncomplete=ok;tx.onerror=()=>no(tx.error);tx.onabort=()=>no(tx.error)})}}finally{d.close()}return {added,skipped}}
 async function docsExportSecureBackup(payload,password){
  const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveKey']);
