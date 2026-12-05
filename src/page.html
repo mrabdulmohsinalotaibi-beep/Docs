@@ -9793,7 +9793,14 @@ html body[data-docs-theme="terracotta"] .docs-professional-grid [data-profession
  background:#361c21!important;color:#ffd3d3!important;border-color:#8f535a!important;
 }
 html body[data-docs-theme="terracotta"] :is(#appMain,dialog,#authGate) input[type=file]:not(.paper *,.doc-a4 *,.s360-a4-paper *){
- color:var(--hulul-text);color-scheme:dark;
+ background:var(--hulul-action)!important;color:var(--hulul-text)!important;
+ border-color:var(--hulul-border)!important;color-scheme:dark;
+}
+/* Keep WebKit's native picker button in the same palette even without the standard pseudo. */
+html body[data-docs-theme="terracotta"] :is(#appMain,dialog,#authGate) input[type=file]:not(.paper *,.doc-a4 *,.s360-a4-paper *)::-webkit-file-upload-button{
+ background:var(--hulul-action)!important;color:var(--hulul-text)!important;
+ border:1px solid var(--hulul-border);border-radius:8px;padding:7px 10px;font:inherit;
+ margin-inline-end:8px;cursor:pointer;
 }
 html body[data-docs-theme="terracotta"] :is(#appMain,dialog,#authGate) input[type=file]:not(.paper *,.doc-a4 *,.s360-a4-paper *)::file-selector-button,
 html body[data-docs-theme="terracotta"] #student360Detail button:where(:not([class],[style],[data-professional-action],[data-quick],[data-s360page],.docs-professional-actions *)){
