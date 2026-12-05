@@ -1836,6 +1836,60 @@ function docsProgramExecutionFocus(which){
  }
  input?.scrollIntoView({block:'center'});input?.focus({preventScroll:true});
 }
+function docsOpenExecutionDraft(field,isCurrent,onApply){
+ if(!field?.isConnected||!isCurrent()||document.querySelector('#docsExecutionDraft'))return;
+ const original=field.value;
+ const dialog=document.createElement('dialog');dialog.id='docsExecutionDraft';dialog.dir='rtl';
+ dialog.setAttribute('aria-labelledby','docsExecutionDraftTitle');
+ dialog.style.cssText='width:min(92vw,36rem);max-height:85dvh;overflow:auto;border:1px solid #d4d0c8;border-radius:14px;padding:1rem;color:#484443;background:#fff';
+ dialog.innerHTML='<h3 id="docsExecutionDraftTitle">صِغ توثيق التنفيذ</h3><p>اكتب ما نفّذته فعلًا في نقاط عامة. لا تضع أسماء أو معرّفات أو تفاصيل عن حالات الطلاب. لن ننسخ شيئًا من سجلك إلى هذه النافذة.</p><label>نقاط التنفيذ<textarea data-draft-notes rows="4" maxlength="1200" placeholder="مثال: شرحنا قواعد الحضور، ثم ناقشنا أمثلة عامة مع المجموعة."></textarea></label><div data-draft-review hidden><h4>هذا النص فقط سيُرسل إلى DeepSeek</h4><p data-draft-payload style="white-space:pre-wrap;overflow-wrap:anywhere"></p></div><div data-draft-result hidden><label>المسودة المقترحة (قابلة للتعديل)<textarea data-draft-output rows="5" maxlength="1800"></textarea></label><p>راجع الوقائع قبل التطبيق. استبدال النص لا يغيّر حالة البرنامج ولا يحفظ السجل.</p></div><p role="status" data-draft-notice></p><div class="row"><button type="button" class="btn" data-draft-preview>معاينة ما سيُرسل</button><button type="button" class="primary" data-draft-send hidden>أوافق، أرسل النص الظاهر</button><button type="button" class="primary" data-draft-apply hidden>اعتماد المسودة في خانة التنفيذ</button><button type="button" class="btn" data-draft-close>إغلاق</button></div>';
+ const get=name=>dialog.querySelector('[data-draft-'+name+']');
+ const notes=get('notes'),output=get('output'),status=get('notice'),send=get('send'),apply=get('apply'),review=get('review'),result=get('result'),preview=get('preview');
+ const open=()=>dialog.open&&dialog.isConnected&&isCurrent()&&field.isConnected&&!document.documentElement.hasAttribute('data-docs-screen-locked');
+ for(const input of [notes,output])input.style.cssText='display:block;width:100%;box-sizing:border-box;margin:.35rem 0 .75rem;resize:vertical';
+ if(original.trim())apply.textContent='استبدال نص التنفيذ بالمسودة';
+ let reviewed='',busy=false,request=null;
+ const close=()=>{request?.abort();if(dialog.open)dialog.close();else dialog.remove();};
+ const watch=new MutationObserver(()=>{if(!open())close();});
+ document.addEventListener('athat-docs-logout',close);
+ dialog.addEventListener('close',()=>{
+  request?.abort();watch.disconnect();document.removeEventListener('athat-docs-logout',close);dialog.remove();
+ },{once:true});
+ get('close').onclick=close;
+ notes.oninput=()=>{reviewed='';review.hidden=true;send.hidden=true;result.hidden=true;apply.hidden=true;output.value='';status.textContent='';};
+ preview.onclick=()=>{
+  if(!open()||busy)return;
+  const v=notes.value.trim();
+  if(v.length<12)return status.textContent='اكتب وصفًا عامًا قصيرًا لما تم تنفيذه.';
+  if(/@|https?:|www\.|(?:[0-9٠-٩۰-۹][ .-]*){7,}/i.test(v))return status.textContent='احذف البريد أو الرابط أو الأرقام الطويلة قبل المتابعة.';
+  reviewed=v;get('payload').textContent=v;review.hidden=false;send.hidden=false;
+  status.textContent='تأكد أن النص الظاهر خالٍ من الأسماء والبيانات الخاصة.';
+ };
+ send.onclick=async()=>{
+  if(!open()||busy||!reviewed||reviewed!==notes.value.trim())return;
+  if(!navigator.onLine)return status.textContent='الصياغة تحتاج اتصالًا بالإنترنت؛ يمكنك التوثيق يدويًا.';
+  request=new AbortController();const controller=request,timer=setTimeout(()=>controller.abort(),60000);
+  busy=true;send.disabled=true;preview.disabled=true;notes.readOnly=true;apply.hidden=true;result.hidden=true;
+  status.textContent='جارٍ إعداد المسودة…';
+  try{
+   const response=await fetch('/api/ai/deepseek',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},signal:controller.signal,cache:'no-store',body:JSON.stringify({mode:'execution-draft',notes:reviewed})});
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok||typeof data.draft!=='string'||!data.draft.trim())throw Error(data.message||'تعذّرت الصياغة. بقي نص السجل كما هو.');
+   if(!open())return;
+   output.value=data.draft;result.hidden=false;apply.hidden=false;send.hidden=true;
+   status.textContent='راجع المسودة قبل اعتمادها.';output.focus();
+  }catch(e){if(open())status.textContent=e.name==='AbortError'?'انتهت مهلة الصياغة. لم يُعدّل السجل.':e.message}
+  finally{clearTimeout(timer);request=null;busy=false;send.disabled=false;preview.disabled=false;notes.readOnly=false;}
+ };
+ apply.onclick=()=>{
+  if(!open()||busy||apply.hidden||!output.value.trim())return;
+  if(field.value!==original){status.textContent='تغيّر نص التنفيذ أثناء الصياغة. أغلق النافذة وأعد المحاولة.';return;}
+  if(onApply(output.value.trim(),original)===false){status.textContent='انتظر انتهاء حفظ السجل ثم أعد المحاولة.';return;}
+  close();field.scrollIntoView({block:'center'});field.focus({preventScroll:true});
+ };
+ document.body.append(dialog);dialog.showModal();notes.focus();
+ watch.observe(document.documentElement,{attributes:true,attributeFilter:['data-docs-screen-locked']});
+}
 function docsProgramExecutionPane(editor,fromBoard=false){
  editor.querySelector('#docsProgramExecution')?.remove();
  if(!editor.hasAttribute('data-compact-program'))return;
@@ -1852,7 +1906,15 @@ function docsProgramExecutionPane(editor,fromBoard=false){
   b.onclick=()=>{if(valid())action();};return b;
  };
  steps.append(button('تاريخ التنفيذ',()=>docsProgramExecutionFocus('date')),
-  button('توثيق ما نُفّذ',()=>docsProgramExecutionFocus('details')),button('إضافة شاهد',()=>docsProgramExecutionFocus('evidence')));
+  button('توثيق ما نُفّذ',()=>docsProgramExecutionFocus('details')),
+  button('صِغ توثيق التنفيذ',()=>docsOpenExecutionDraft(editor.querySelector('[data-field="ما تم تنفيذه"]'),valid,(value,previous)=>{
+   if(docsSaveInFlight)return false;
+   const field=editor.querySelector('[data-field="ما تم تنفيذه"]');
+   aiManualSave=true;clearTimeout(docsAutoSaveTimer);docsAutoSaveTimer=null;docsAutoSavePending=false;
+   field.value=value;field.dispatchEvent(new Event('input',{bubbles:true}));
+   aiUndo=[{field,previous,next:value}];$('aiUndoFill').hidden=false;
+   notice.textContent='أُضيفت المسودة إلى خانة التنفيذ دون حفظ. راجعها ثم اضغط حفظ التوثيق.';
+  })),button('إضافة شاهد',()=>docsProgramExecutionFocus('evidence')));
  let saving=false;
  const finish=async(mode)=>{
   if(!valid()||saving)return;
@@ -5728,7 +5790,11 @@ async function openGuidanceRecord(type,id,options={}){
     statusInput.value=stage;save.click();
    };
    const start=btn('بدء التنفيذ',()=>saveStage('قيد التنفيذ')),complete=btn('إكمال البرنامج',()=>saveStage('مكتمل'));
-   actions.append(start,btn('تاريخ التنفيذ',()=>focus(date)),btn('توثيق ما نُفّذ',()=>focus(details)));
+   actions.append(start,btn('تاريخ التنفيذ',()=>focus(date)),btn('توثيق ما نُفّذ',()=>focus(details)),
+    btn('صِغ توثيق التنفيذ',()=>docsOpenExecutionDraft(details,()=>sameRecord()&&!docsSessionLeaving,value=>{
+     if(save.disabled)return false;
+     details.value=value;notice.textContent='أُضيفت المسودة إلى خانة التنفيذ دون حفظ. راجعها ثم اضغط حفظ التعديلات.';
+    })));
    if(typeof options.openEvidence==='function')actions.append(btn('عرض الشواهد في الأصل',()=>{modal.hidden=true;options.openEvidence();}));
    actions.append(complete);
    markExecutionSaved=()=>{
