@@ -25,6 +25,7 @@ async function fixture(){
  const db=new DatabaseSync(':memory:');
  const migration=readFileSync(new URL('../migrations/ai-entitlements.sql',import.meta.url),'utf8');
  db.exec(migration);db.exec(migration);
+ db.exec(readFileSync(new URL('../migrations/ai-plan-start.sql',import.meta.url),'utf8'));
  const mem=new Map(),session=new Map();
  for(const [i,identity] of [free,other,owner].entries()){
   const token='dsk_'+String(i+1).repeat(64);
@@ -105,4 +106,26 @@ test('only the owner changes an existing membership, preserving term, remaining 
  assert.deepEqual(Object.keys(cancelled.account).sort(),['email','name']);
  assert.equal((await hit(path,owner,{email:owner.loginIdentifier,action:'cancel',confirmed:true,version:''})).code,'OWNER_PROTECTED');
  assert.equal((await hit('/api/ai/access',other)).access.status,'free');
+});
+test('a chosen Riyadh start date schedules a term without consuming or granting access early',async t=>{
+ const {db,hit}=await fixture();t.after(()=>db.close());
+ const path='/api/admin/subscriptions';
+ const s=(action,extra={})=>hit(path,owner,{action,email:free.loginIdentifier,confirmed:true,version:'',...extra});
+ const d=new Date(Date.now()+200*86400000),startDate=new Date(d.getTime()+3*3600000).toISOString().slice(0,10);
+ assert.equal((await s('year',{startDate:'2027-02-30'})).code,'INVALID_PLAN_START');
+ const scheduled=await s('year',{startDate});
+ assert.equal(scheduled.access.status,'scheduled');
+ assert.equal(scheduled.access.startsAt,Date.parse(startDate+'T00:00:00+03:00'));
+ assert.equal(scheduled.access.unlimited,false);
+ assert.equal(new Date(scheduled.access.expiresAt+3*3600000).toISOString().slice(5,19),startDate.slice(5)+'T00:00:00');
+ assert.equal((await s('month',{version:scheduled.version,startDate})).code,'REPLACEMENT_CONFIRMATION_REQUIRED');
+ const next=await s('month',{version:scheduled.version});
+ assert.equal(next.access.startsAt,scheduled.access.startsAt);
+ assert.equal(next.access.status,'scheduled');
+ assert.ok(next.access.expiresAt>scheduled.access.expiresAt);
+ await db.prepare('UPDATE docs_ai_access SET trial_used=10 WHERE user_id=?').run(free.id);
+ const before=await hit('/api/ai/deepseek',free,{brief:'محاولة قبل موعد الاشتراك'});
+ assert.equal(before.code,'AI_PLUS_REQUIRED');
+ db.prepare('UPDATE docs_ai_access SET plan_start_at=? WHERE user_id=?').run(Date.now()-1,free.id);
+ assert.equal((await hit('/api/ai/access',free)).access.unlimited,true);
 });
