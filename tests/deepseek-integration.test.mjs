@@ -84,3 +84,27 @@ test('research searches the public topic, passes sources to the writer, and retu
  assert.deepEqual(payload.references.map(ref=>ref.url),['https://www.moe.gov.sa/guide','https://doi.org/10.1234/attendance']);
  assert.equal(payload.suggestions.f0,'ستُراجع سجلات التأخر أسبوعيًا.');
 });
+
+test('execution drafting sends only approved notes to the provider and guards data and output',async()=>{
+ const routeStart=code.indexOf('if(path==="/api/ai/deepseek")'),routeEnd=code.indexOf('if(path==="/api/ai/smart-fill"',routeStart);
+ let signedIn=true,answer='',calls=[];
+ const run=vm.runInNewContext('(async(request,env)=>{const url=new URL(request.url),path=url.pathname;'+code.slice(routeStart,routeEnd)+'})',{
+  URL,AbortSignal,docsIdent:async()=>signedIn?{id:'fixture'}:null,json:(body,status=200)=>Response.json(body,{status}),
+  fetch:async(url,opts)=>{calls.push({url,body:JSON.parse(opts.body)});return Response.json({choices:[{message:{content:JSON.stringify({draft:answer})}}]})}
+ });
+ const origin='https://docs.athat.app',notes='نفّذنا ورشة مع ١٢ مشاركًا، وناقشنا أمثلة عامة.';
+ const submit=(body,from=origin)=>run(new Request(origin+'/api/ai/deepseek',{method:'POST',headers:{origin:from,'content-type':'application/json'},body:JSON.stringify(body)}),{DEEPSEEK_API_KEY:'fixture'});
+ const payload={mode:'execution-draft',notes};
+ signedIn=false;assert.equal((await submit(payload)).status,401);signedIn=true;
+ assert.equal((await submit(payload,'https://example.invalid')).status,403);
+ assert.equal((await submit({...payload,recordId:'not-approved'})).status,400);
+ assert.equal((await submit({...payload,notes:'مقتطف شخصي ۰۵۵۱۲۳۴۵۶۷'})).status,400);
+ assert.equal(calls.length,0);
+ answer='نُفذت ورشة بمشاركة 12، ونوقشت أمثلة عامة.';
+ assert.deepEqual(await (await submit(payload)).json(),{ok:true,draft:answer});
+ assert.equal(calls[0].url,'https://api.deepseek.com/chat/completions');
+ assert.deepEqual(calls[0].body.messages[1],{role:'user',content:notes});
+ assert.match(calls[0].body.messages[0].content,/لا تضف نتائج أو أثرًا/);
+ answer='شارك 90 طالبًا.';
+ assert.equal((await submit(payload)).status,502);
+});

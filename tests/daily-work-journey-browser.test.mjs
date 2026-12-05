@@ -5,14 +5,52 @@ import {readFile} from 'node:fs/promises';
 import {chromium} from 'playwright-core';
 import worker from '../worker.js';
 
+async function verifyExecutionDraft(page,entry,field,requests){
+ const dialog=page.getByRole('dialog',{name:'صِغ توثيق التنفيذ'});
+ const notes=dialog.getByLabel('نقاط التنفيذ');
+ const initial=await field.inputValue();
+ const originalRequests=requests.length;
+ const button=entry.getByRole('button',{name:'صِغ توثيق التنفيذ',exact:true});
+ await button.click();await dialog.waitFor();
+ assert.equal(await notes.inputValue(),'');
+ await notes.fill('رقم خاص ٠٥٥١٢٣٤٥٦٧');
+ await dialog.getByRole('button',{name:'معاينة ما سيُرسل'}).click();
+ await dialog.getByRole('status').getByText(/احذف البريد/).waitFor();
+ const text='نفذنا لقاءً إرشاديًا، ثم ناقشنا أمثلة عامة مع المجموعة.';
+ await notes.fill(text);
+ await dialog.getByRole('button',{name:'معاينة ما سيُرسل'}).click();
+ assert.equal(await dialog.locator('[data-draft-payload]').innerText(),text);
+ assert.equal(requests.length,originalRequests);
+ await notes.fill(text+' وراجعنا الخطوات.');
+ assert.equal(await dialog.getByRole('button',{name:'أوافق، أرسل النص الظاهر'}).isVisible(),false);
+ await dialog.getByRole('button',{name:'معاينة ما سيُرسل'}).click();
+ await dialog.getByRole('button',{name:'أوافق، أرسل النص الظاهر'}).click();
+ const output=dialog.getByLabel(/المسودة المقترحة/);
+ await output.waitFor();
+ assert.deepEqual(requests.slice(originalRequests),[{mode:'execution-draft',notes:text+' وراجعنا الخطوات.'}]);
+ assert.equal(await field.inputValue(),initial);
+ const approved='نُفّذ لقاء إرشادي، ونوقشت أمثلة عامة، ثم روجعت الخطوات.';
+ await output.fill(approved);
+ await dialog.locator('[data-draft-apply]').click();await dialog.waitFor({state:'hidden'});
+ assert.equal(await field.inputValue(),approved);
+ return approved;
+}
+
+
 const user={id:'usr_daily_work_journey_fixture',name:'حساب تجريبي معزول',schoolName:'مدرسة تجريبية',loginIdentifier:'fixture@example.invalid'};
 const secret='only-synthetic-key-79';
 const title='برنامج تجريبي: مهارات الاستعداد للاختبارات';
 const image=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jTDUAAAAASUVORK5CYII=','base64');
 test('daily user journey from creating a program and witness to print and verified encrypted backup',{timeout:85000},async()=>{
+ const draftRequests=[];
  const server=createServer(async(req,res)=>{
   try{
    const url=new URL(req.url,'https://docs.athat.app');
+   if(url.pathname==='/api/ai/deepseek'){
+    let raw='';for await(const chunk of req)raw+=chunk;
+    draftRequests.push(JSON.parse(raw));
+    res.writeHead(200,{'content-type':'application/json'}).end(JSON.stringify({ok:true,draft:'نُفذ لقاء إرشادي ونوقشت أمثلة عامة.'}));return;
+   }
    if(url.pathname.startsWith('/api/')){
     const reply=url.pathname==='/api/auth/me'?{ok:true,user}:
       {ok:true,verified:true,students:[],peers:[],records:[],rows:[],index:[],categories:[],messages:[],insights:{},hasMore:false};
@@ -88,7 +126,8 @@ test('daily user journey from creating a program and witness to print and verifi
     await execution.getByRole('button',{name:'توثيق ما نُفّذ',exact:true}).click();
     const documentation=page.locator('#officialFields [data-field="ما تم تنفيذه"]');
     assert.ok(await documentation.evaluate(el=>document.activeElement===el));
-    await documentation.fill('نفذنا لقاءً إرشاديًا للتدرب على ترتيب وقت المراجعة والاستعداد للاختبارات.');
+    await verifyExecutionDraft(page,execution,documentation,draftRequests);
+    assert.equal(await page.locator('#docStatus').inputValue(),'قيد التنفيذ');
     await execution.getByRole('button',{name:'إضافة شاهد',exact:true}).click();
     const input=page.locator('#photoInput');await input.waitFor({state:'visible'});
     await input.setInputFiles({name:'synthetic-witness.png',mimeType:'image/png',buffer:image});
