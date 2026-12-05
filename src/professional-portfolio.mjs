@@ -3,7 +3,7 @@ const professionalTypes=new Map([
  ['plan_tasks',0],['programs',1],['attendance',2],['interviews',3],['counseling_cases',3],['referrals',3],['committees',5],
  ['reports',0],['initiatives',1],['behavior',2],['achievement',4],['outgoing_messages',5],['evidences',6],
  ['خطة التوجيه الطلابي',0],['سجل العمل اليومي',0],['التقارير الإرشادية',0],['برامج الوزارة',1],['المبادرات',1],['الحضور والاستبانات',1],['تقرير التنفيذ',1],['البرامج والأعمال',1],
- ['سجل الانضباط',2],['الغياب والتأخر',2],['المخالفات السلوكية',2],['السلوك الإيجابي',2],['المواظبة',2],['سجل الانضباط المدرسي',2],['سجل حصر الغياب والتأخير',2],
+ ['جلسة فردية',3],['سجل الانضباط',2],['الغياب والتأخر',2],['المخالفات السلوكية',2],['السلوك الإيجابي',2],['المواظبة',2],['سجل الانضباط المدرسي',2],['سجل حصر الغياب والتأخير',2],
  ['فتح الحالة الفردية',3],['الجلسات الفردية',3],['الجلسات الجماعية',3],['الخطة العلاجية',3],['الإغلاق والمتابعة',3],['الإحالات',3],['الحالات الطارئة',3],['الحالات والمتابعة',3],['المقابلات والاستشارات',3],
  ['تحليل النتائج',4],['الضعف الدراسي',4],['خطة الدعم',4],['لجنة التوجيه الطلابي',5],['مجلس الطلاب',5],['المراسلات',5],['الشواهد والتوثيق',6]]);
 
@@ -44,7 +44,7 @@ export function buildProfessionalHighlights(rows,{selectedKeys=[],max=8}={}){
  };
  return rows.filter(row=>keysOf(row).some(key=>selected.has(key))||selected.has(String(row?.id||''))).slice(0,max).map(row=>{
   const linked=Boolean(row?.studentKey||row?.student_key||row?.studentName||row?.student_name||row?.linked);
-  const title=linked?(row?.kind||row?.title||'عمل موثق'):String(row?.title||row?.kind||'عمل موثق').slice(0,160);
+  const title=linked?(professionalTypes.has(row?.kind)?row.kind:'عمل موثق'):String(row?.title||row?.kind||'عمل موثق').slice(0,160);
   return {title,kind:String(row?.kind||row?.accountSourceTable||'عمل توجيهي').slice(0,100),date:String(row?.hijriDate||row?.date_hijri||row?.date_text||'غير محدد').slice(0,60),status:String(row?.status||'غير محدد').slice(0,40),evidence:evidenceCount(row),linked};
  });
 }
@@ -71,12 +71,13 @@ export function termPortfolioDetails(row,plan={}){
   const value=keys.map(key=>fields[key]).find(item=>typeof item==='string'&&item.trim());
   return value?.trim().slice(0,420)||'';
  };
+ const observation=read('وش لاحظت','الملاحظة','الملاحظات','الوضع قبل التدخل','وصف الحاجة','سبب التنفيذ','سبب اختيار البرنامج','needs','observation');
  const goal=read('الهدف','الهدف التربوي','أهداف البرنامج','الأهداف','goals','goal')||String(plan.goal||'').trim().slice(0,420);
  const action=read('الإجراء','الإجراءات','ما تم تنفيذه','العمل المنفذ','آلية التنفيذ','خطوات التنفيذ','الأعمال المنفذة','تفاصيل البرنامج','action','actions','implementation')||
   (plan.status==='approved'?String(plan.action||'').trim().slice(0,420):'');
  const result=read('النتيجة','النتائج','النتائج الفعلية','المخرجات','نتيجة المتابعة','result','results')||
   (plan.status==='approved'?String(plan.result||'').trim().slice(0,420):'');
- return {goal,action,result,evidence:termPortfolioEvidence(row)};
+ return {observation,goal,action,result,evidence:termPortfolioEvidence(row)};
 }
 
 export function buildTermPortfolio(rows,{period,normalizeDate,classify,followups,linkKey,indexReady=false,measurementReady=true}){
@@ -109,8 +110,8 @@ export function buildTermPortfolio(rows,{period,normalizeDate,classify,followups
  const evidence=entries.filter(entry=>entry.details.evidence===true);
  const measured=entries.filter(entry=>entry.measurement);
  const plan=entries.filter(entry=>entry.planTask&&!['unknown','archived'].includes(entry.status));
- const highlights=completed.slice().sort((a,b)=>Number(b.details.evidence===true)-Number(a.details.evidence===true)||
-  Number(Boolean(b.measurement))-Number(Boolean(a.measurement))||b.date.localeCompare(a.date)).slice(0,6);
+ const rank=entry=>Number(Boolean(entry.measurement))*4+Number(entry.details.evidence===true)*2+Number(Boolean(entry.details.action));
+ const highlights=completed.slice().sort((a,b)=>rank(b)-rank(a)||b.date.localeCompare(a.date)).slice(0,3);
  return {period,indexReady,measurementReady,entries,groups,undated,completed,evidence,measured,plan,highlights,review:entries.filter(entry=>entry.review.length)};
 }
 
@@ -122,10 +123,15 @@ export function buildTermPortfolioShare(model){
  const periodKey=['1447-2','1448-1','custom','all'].includes(model.period.key)?model.period.key:'all';
  const groups=model.groups.map(({entries},index)=>{
   const documentedCount=entries.filter(entry=>entry.completed&&entry.details.evidence===true).length;
-  return {label:professionalDomains[index],total:safe(entries.length),completed:safe(entries.filter(entry=>entry.completed).length),documented:safe(documentedCount),documentedCount};
+  const measuredCount=entries.filter(entry=>entry.completed&&entry.measurement).length;
+  return {label:professionalDomains[index],total:safe(entries.length),completed:safe(entries.filter(entry=>entry.completed).length),
+   documented:safe(documentedCount),documentedCount,measuredCount};
  });
- const highlights=groups.filter(group=>group.documentedCount>=5).sort((a,b)=>b.documentedCount-a.documentedCount)
-  .slice(0,3).map(group=>({label:group.label,documented:group.documented}));
+ // Only publish enough aggregated works to avoid implying the outcome of an individual.
+ const highlights=groups.filter(group=>group.documentedCount>=5)
+  .sort((a,b)=>Number(b.measuredCount>=5)-Number(a.measuredCount>=5)||b.documentedCount-a.documentedCount)
+  .slice(0,3).map(group=>({label:group.label,documented:group.documented,
+   measured:model.measurementReady&&group.measuredCount>=5?safe(group.measuredCount):null}));
  return {
   period:{key:periodKey,start:'',end:''},
   indexReady:model.indexReady===true,
@@ -138,4 +144,28 @@ export function buildTermPortfolioShare(model){
   groups:groups.map(({label,total,completed,documented})=>({label,total,completed,documented})),
   highlights
  };
+}
+
+// Local, non-student images are only candidates; none are part of the public summary.
+export function termPortfolioPublicEvidence(entry){
+ if(!entry?.completed||![0,1,5,6].includes(entry.domain))return [];
+ const row=entry.row||{};
+ const records=[row,row.localRecord].filter(Boolean);
+ if(entry.plan?.studentKey||entry.plan?.studentName||records.some(value=>
+  value.student_key||value.studentKey||value.student_name||value.studentName||value.source_student_name||
+  value.linked||value.source_student_id||value.studentId||value.student_no||value.payload?.student_id||value.payload?.studentId||value.payload?.student_key||
+  value.payload?.student_name||value.payload?.student_no||value.payload?.student||(value.studentKeys?.length>0)||(value.student_keys?.length>0)||(value.payload?.students?.length>0)))return [];
+ if(records.some(value=>[value.fields,value.payload?.form_fields].some(fields=>Object.entries(fields||{}).some(([k,v])=>
+  /(?:اسم|رقم|هوية|معرف)\s*(?:الطالب|الطالبة|ولي الأمر)|^student(?:_|[A-Z])|^guardian(?:_|[A-Z])/u.test(k)&&typeof v!=='object'&&String(v??'').trim()!==''))))return [];
+ const formats=/^data:image\/(?:png|jpeg|webp);base64,[a-z\d+/]+={0,2}$/i;
+ const seen=new Set(),items=[];
+ for(const item of records){
+  for(const candidate of [...(Array.isArray(item.photos)?item.photos:[]),...(Array.isArray(item.attachments)?item.attachments:[])]){
+   const value=typeof candidate==='string'?candidate:candidate?.data_url||candidate?.dataUrl||candidate?.url||'';
+   if(typeof value!=='string'||value.length>7000000||!formats.test(value)||seen.has(value))continue;
+   seen.add(value);items.push({domain:professionalDomains[entry.domain],image:value});
+   if(items.length>=3)return items;
+  }
+ }
+ return items;
 }
