@@ -1,0 +1,96 @@
+/* One compact scale for the app shell. Official sheets are not part of app chrome. */
+@media screen and (max-width: 760px) {
+  html body { --docs-m-1: 4px; --docs-m-2: 6px; --docs-m-3: 9px; --docs-m-4: 12px; --docs-m-radius: 10px; --docs-m-tap: 44px; }
+  html body[data-docs-theme] header.top,
+  html body[data-docs-theme]:has(#appMain:not([hidden])) header.top {
+    padding-inline: max(10px, env(safe-area-inset-right), env(safe-area-inset-left)) !important;
+    padding-block: 0 !important;
+  }
+  html body[data-docs-theme]:has(#appMain:not([hidden])) header.top .brand .logo {
+    inline-size: 100px !important;
+    block-size: 100px !important;
+    min-inline-size: 0 !important;
+    min-block-size: 0 !important;
+    margin-block: 2px !important;
+    padding: 0 !important;
+  }
+  html body #docsFixedMenu > summary { width: 44px; height: 44px; border-radius: var(--docs-m-radius); }
+  html body #docsFixedMenu > .docs-account-menu-content {
+    gap: var(--docs-m-1); padding: var(--docs-m-2); max-height: min(72dvh, 560px);
+  }
+  html body #docsFixedMenu :is(nav button, [data-menu-home], #docsThemeButton, #docsThemeMenu button, #docsInstallApp, #docsGoAdmin, #docsAdminBell, #docsContactMenuButton, #logoutDocs) {
+    min-block-size: var(--docs-m-tap); padding: 5px 9px !important; font-size: 13px !important; line-height: 1.42;
+  }
+  html body[data-docs-theme] #appMain {
+    padding-inline: max(9px, env(safe-area-inset-right), env(safe-area-inset-left)) !important;
+    padding-block-start: var(--docs-m-2) !important;
+  }
+  html body[data-docs-theme] #authGate { padding: 10px 9px 16px !important; }
+  html body #authGate :is(.auth-card, .auth-feature-grid article) { padding: 10px 12px !important; border-radius: var(--docs-m-radius); }
+  html body #authGate .auth-layout { gap: var(--docs-m-3); }
+  html body #authGate .auth-value-panel h1 { font-size: clamp(22px, 6vw, 29px); margin-block: 4px 8px; }
+  html body #docsMobileHealth > summary {
+    padding: 5px 7px !important; min-height: 32px; font-size: 12px !important; line-height: 1.5;
+  }
+  html body #docsMobileHealth :is(.docs-live-indicators,.docs-live-indicator) { gap: 4px; padding: 4px 6px; }
+  html body[data-docs-theme] #appMain :where(.workspace-page, .workspace-home, .docs-workday-list, .docs-workday-controls) { gap: var(--docs-m-3); }
+  html body[data-docs-theme] #appMain :is(.panel, .docs-section-frame, .docs-section-hero, .docs-workday-hero, .docs-workday-row, .docs-orange-page-intro, .docs-centered-intro, .docs-blog-intro, .docs-editorial-masthead, .s360-hero, .s360-card, .s360-sync-hero, .docs-completeness, .docs-audit-panel, .docs-audit-stat, .docs-guidance-panel, .docs-professional-actions, .msg-head, .msg-compose-ai, .ds-card, .ds-pane, .ds-welcome, .admin-hero, .admin-pane):not(:where(.paper, .paper *, .doc-a4, .doc-a4 *, .s360-a4-paper, .s360-a4-paper *, .docs-canonical-host, .docs-canonical-host *, .official-sheet, .official-sheet *)) {
+    padding: var(--docs-m-3) !important; border-radius: var(--docs-m-radius) !important;
+  }
+  html body[data-docs-theme] #appMain :is(#docsPrimaryHomeFrame, #docsProfessionalQuick, .docs-section-group, .docs-section-hero, .docs-workday-hero, .docs-completeness, .docs-audit-panel) {
+    margin-block: var(--docs-m-2) var(--docs-m-3) !important;
+  }
+  html body[data-docs-theme] #appMain :is(#docsCompactHomeGrid,#docsProfessionalQuick .docs-professional-grid,.docs-section-grid,.docs-centered-links,.docs-command-grid,.docs-audit-stats,.ds-layout,.admin-quick) {
+    gap: var(--docs-m-2) !important;
+  }
+  html body[data-docs-theme] #appMain :is(#workspace-home #docsCompactHomeGrid button[data-home-group],#docsProfessionalQuick .docs-professional-grid button,#workspace-section .docs-section-card,.docs-centered-links button,.docs-command-tile,.docs-mobile-recent-row,.ds-shortcut,#docsAdminPanel .admin-quick button) {
+    min-height: 58px !important; padding: 6px 8px !important; border-radius: var(--docs-m-radius) !important; gap: 4px !important;
+    min-width: 0; overflow-wrap: anywhere;
+  }
+  html body[data-docs-theme] #appMain :is(#workspace-home #docsCompactHomeGrid button strong,#workspace-section .docs-section-card strong,.docs-command-tile strong,.docs-mobile-recent-row strong) {
+    font-size: 14px !important; line-height: 1.42 !important;
+  }
+  html body[data-docs-theme] #appMain :is(#docsCompactHomeGrid small,#workspace-section .docs-section-card small,.docs-command-tile small,.docs-mobile-recent-row small) {
+    font-size: 12px !important; line-height: 1.45 !important;
+  }
+  html body[data-docs-theme] #appMain :is(.docs-primary-icon,.docs-section-arrow,.docs-orange-tile>svg:first-child) {
+    inline-size: 23px !important; block-size: 23px !important; padding: 2px !important; font-size: 19px !important;
+  }
+  html body[data-docs-theme] #appMain :is(.docs-section-hero h1,.docs-workday-hero h1,#docsEditorialHome .docs-editorial-masthead h1,.s360-hero h2,.docs-forms-header h2,.docs-centered-intro h2,.docs-orange-page-intro h2,.ds-welcome h2,.admin-hero h2,#editorHeading,#docsWorkArticleTitle) {
+    font-size: clamp(17px, 4.7vw, 20px) !important; line-height: 1.43 !important; margin-block: 2px var(--docs-m-1) !important;
+  }
+  html body[data-docs-theme] #appMain :is(.docs-section-hero,.docs-workday-hero,#docsEditorialHome .docs-editorial-masthead,.s360-hero,.docs-centered-intro,.docs-orange-page-intro,.ds-welcome,.admin-hero)>p {
+    font-size: 13px !important; line-height: 1.55 !important; margin-block: 2px var(--docs-m-1) !important;
+  }
+  html body[data-docs-theme] #appMain :is(#workspace-home,#workspace-section) .docs-section-frame>.docs-frame-title {
+    padding: 4px 7px !important; margin-block: 0 6px !important; font-size: 15px !important; line-height: 1.4 !important;
+  }
+  html body :is(#appMain,#authGate,dialog) :is(button.btn,button.primary,.ds-nav-btn,.admin-tab,.docs-section-return):not(:where(.paper *, .doc-a4 *, .s360-a4-paper *, .docs-canonical-host *, .official-sheet *)) {
+    min-block-size: var(--docs-m-tap); padding-block: 5px !important; padding-inline: 8px !important;
+    font-size: 13px !important; line-height: 1.4 !important; border-radius: var(--docs-m-radius) !important; white-space: normal; overflow-wrap: anywhere;
+  }
+  /* 16px prevents Safari focus zoom; compactness comes from the padding, not tiny inputs. */
+  html body :is(#appMain,#authGate,dialog) :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=hidden]),select,textarea):not(:where(.paper *, .doc-a4 *, .s360-a4-paper *, .docs-canonical-host *, .official-sheet *, .official-fields *)) {
+    min-width: 0; max-width: 100%; min-height: var(--docs-m-tap); font-size: 16px !important; line-height: 1.4;
+  }
+  html body :is(#appMain,#authGate,dialog) :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=hidden]),select):not(:where(.paper *, .doc-a4 *, .s360-a4-paper *, .docs-canonical-host *, .official-sheet *, .official-fields *)) {
+    padding-block: 6px !important; padding-inline: 8px !important;
+  }
+  html body #appMain #editor .docs-editor-header,
+  html body #appMain #editor .docs-editor-header>.row,
+  html body #appMain :is(#dsPanelStorage,#workspace-messages,#student360Detail) .row { gap: var(--docs-m-2) !important; }
+  html body[data-docs-theme] #appMain #editor :is(#docsProgramExecution,#docsEditorSaveStatus) {
+    padding: 7px 8px !important; margin-block: 5px 7px !important; border-radius: var(--docs-m-radius) !important;
+  }
+  html body #appMain #docsProgramExecution h3 { font-size: 16px; line-height: 1.45; margin: 0 0 4px; }
+  html body #appMain #docsProgramExecution :is([data-program-help],[data-program-notice]) { font-size: 12px; line-height: 1.55; margin: 4px 0 6px; }
+  html body #appMain #docsProgramExecution :is([data-program-steps],[data-program-actions]) {
+    display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 5px; margin-block: 5px 0;
+  }
+  html body #appMain #docsProgramExecution :is([data-program-steps],[data-program-actions])>button { width: 100%; min-width: 0; margin: 0; }
+  html body #appMain #docsProgramExecution [data-program-actions]>button:last-child:nth-child(odd) { grid-column: 1/-1; }
+  html body #appMain #docsProgramExecution [data-program-help]:empty,
+  html body #appMain #docsProgramExecution [data-program-notice]:empty { display: none; }
+  html body :is(#docsContactDialog,#docsWorkdaySchedule,dialog.docs-ai-dialog,.docs-pdf-modal-panel,.docs-guidance-dialog) { max-width: calc(100vw - 12px); }
+  html body :is(#docsContactDialog,#docsWorkdaySchedule) { padding: var(--docs-m-3); border-radius: var(--docs-m-radius); }
+}
