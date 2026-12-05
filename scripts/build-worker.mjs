@@ -40,7 +40,7 @@ if(screenLockBundle.includes('</script'))throw Error('Unsafe screen lock bundle'
 const page = insertWorkday(docsDarkScreen(pageSource)).replace(marker,()=>'<script>'+bundle+'</script><script>'+recoveryBundle+'</script><script>'+accountExcelBundle+'</script><script>'+screenLockBundle+'</script>');
 const brandFiles = ['brand','icon-192','icon-512','mask-192','mask-512'];
 const brandAssets = Object.fromEntries(await Promise.all(brandFiles.map(async name =>
-  [name,(await readFile(new URL('assets/hulul/'+name+'.png',root))).toString('base64')])));
+  [name,(await readFile(new URL('assets/copper/'+name+'.png',root))).toString('base64')])));
 const brandMarker = '/* DOCS_HULUL_BRAND_ASSETS */{}';
 const runtimeSource = await readFile(new URL('src/worker-runtime.js', root), 'utf8');
 if(runtimeSource.split(brandMarker).length!==2)throw Error('Missing amber brand assets marker');
