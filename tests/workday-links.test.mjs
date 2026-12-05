@@ -1,0 +1,45 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {workdayMetadata,workdayTiming} from '../src/workday-links.mjs';
+test('workday index projects only relationship and scheduling data',()=>{
+ assert.deepEqual(workdayMetadata({'مرجع مهمة الخطة':'2-1','الأُسبوع':'الأسبوع الأول',
+   dueDate:'1448/05/20', notes:'must remain private',student_name:'private',
+   year:{} }),{link:'2-1',week:'الأسبوع الأول',date:'1448/05/20'});
+ assert.deepEqual(workdayMetadata({plan_task_id:'a','مرجع مهمة الخطة':'b'}),{link:'!'});
+});
+test('explicit timing preserves separate weeks or periods and rejects contradictions',()=>{
+ assert.deepEqual(workdayTiming({week:'أسبوع ١٠',period:'الأولى'},'04 برنامج رفق: الأسبوع العاشر'),{week:'10',period:'1'});
+ assert.deepEqual(workdayTiming({week:'1'},'04 برنامج رفق: الأسبوع العاشر'),{week:'!'});
+ assert.deepEqual(workdayTiming({},'04 برنامج رفق'),{});
+ assert.deepEqual(workdayTiming({},'برنامج رفق (الفترة الثانية)'),{period:'2'});
+});
+test('hijri week range is a period, not an execution deadline',()=>{
+ const fields={'بداية الأسبوع الهجري':'١٤٤٨/٤/٩','نهاية الأسبوع الهجري':'1448-04-11'};
+ assert.deepEqual(workdayTiming(workdayMetadata(fields),'برنامج رفق'),{weekStart:'1448/04/09',weekEnd:'1448/04/11'});
+ assert.equal(workdayMetadata(fields).date,undefined);
+});
+test('account work index returns safe work metadata only to signed-in requests',async()=>{
+ const {default:worker}=await import('../worker.js');
+ const user={id:'usr_workday_index_fixture'};
+ let dbReads=0;
+ const env={DOCS_AUTH_KV:{get:async()=>({user})},DOCS_DB:{prepare:sql=>({bind:(uid,student)=>({all:async()=>{
+  dbReads++;assert.equal(uid,user.id);assert.match(sql,/e.user_id=\?1/);
+  const row={source_table:'programs',source_record_id:'p1'};
+  if(student){assert.doesNotMatch(sql,/workday_fields/);return {results:[row]};}
+  assert.match(sql,/CASE WHEN e.source_table IN \('programs','plan_tasks'\) THEN e.fields_json END workday_fields/);
+  return {results:[{...row,workday_fields:JSON.stringify({plan_task_id:'plan-1',week:'10',notes:'private note'})},
+   {source_table:'attendance',source_record_id:'a1',workday_fields:null}]};
+ }})})}};
+ const url='https://docs.athat.app/api/guidance/records';
+ assert.equal((await worker.fetch(new Request(url),env)).status,401);
+ assert.equal(dbReads,0);
+ const headers={cookie:'__Host-athat_docs_session=dsk_'+'a'.repeat(64)};
+ const response=await worker.fetch(new Request(url,{headers}),env);
+ assert.deepEqual((await response.json()).records,[
+  {source_table:'programs',source_record_id:'p1',workday:{link:'plan-1',week:'10'}},
+  {source_table:'attendance',source_record_id:'a1'}
+ ]);
+ const studentResponse=await worker.fetch(new Request(url+'?student=anonymous',{headers}),env);
+ assert.equal((await studentResponse.json()).records[0].workday,undefined);
+ assert.equal(dbReads,2);
+});

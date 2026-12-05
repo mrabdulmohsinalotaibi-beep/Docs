@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {chromium} from 'playwright-core';
 import worker from '../worker.js';
+import {workdayMetadata} from '../src/workday-links.mjs';
 test('work management opens the workday directly, separates explicit deadlines and opens existing records', {timeout:50000},async()=>{
  const user={id:'usr_workday_browser_fixture',name:'حساب تجريبي',loginIdentifier:'workday@example.invalid'};
  const server=createServer(async(req,res)=>{
@@ -19,7 +20,7 @@ test('work management opens the workday directly, separates explicit deadlines a
  try{
   browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage']});
   for(const viewport of [{width:390,height:800},{width:800,height:1280}]){
-   const page=await browser.newPage({viewport});
+   const page=await browser.newPage({viewport,serviceWorkers:'block'});
    try{
     const origin='http://127.0.0.1:'+server.address().port;
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -67,6 +68,55 @@ test('work management opens the workday directly, separates explicit deadlines a
     await list.getByRole('button',{name:'إضافة شاهد',exact:true}).click();
     await page.locator('#editor').waitFor({state:'visible'});
     assert.equal(await page.locator('#docTitle').inputValue(),'برنامج اليوم');
+    await page.locator('#closeEditor').click();
+    const fixtures=[
+     ['plan_tasks','plan1','04 برنامج رفق',{'رقم الأسبوع':'الأسبوع الأول'}],
+     ['programs','program1','04 - برنامج رفق',{'مرجع مهمة الخطة':'plan1','week':'١'}],
+     ['programs','program10','04 برنامج رفق',{'plan_task_id':'plan1','week_number':'١٠'}],
+     ['programs','program9','04 برنامج رفق: الأسبوع التاسع',{'plan_task_id':'plan1'}],
+     ['plan_tasks','plan2','05 حصر المتأخرين',{}],
+     ['programs','program2','05 - حصر المتأخرين',{}],
+     ['plan_tasks','plan3','خطة برنامج فترتين',{}],
+     ['programs','semester1','برنامج فترتين',{'plan_task_id':'plan3','الفترة':'الأولى'}],
+     ['programs','semester2','برنامج فترتين',{'plan_task_id':'plan3','الفترة':'الثانية'}]
+    ].map(([source_table,source_record_id,title,fields])=>({
+     source_table,source_record_id,title,fields,workday:workdayMetadata(fields),
+     kind:source_table==='programs'?'البرامج والأعمال':'مهام الخطة',status:'مسودة'
+    }));
+    await page.route('**/api/guidance/records',r=>r.fulfill({json:{ok:true,records:fixtures.map(({fields,...row})=>row)}}));
+    await page.route('**/api/guidance/record?*',r=>{
+     const id=new URL(r.request().url()).searchParams.get('id');
+     return r.fulfill({json:{ok:true,record:fixtures.find(row=>row.source_record_id===id)}});
+    });
+    await page.locator('#docsFixedMenu>summary').click();
+    await page.locator('#docsFixedMenu [data-primary-group="management"]').click();
+    await board.getByRole('button',{name:'تحديث',exact:true}).click();
+    await board.locator('[data-workday-filter="all"]').click();
+    await list.getByRole('heading',{name:'04 - برنامج رفق',exact:true}).waitFor();
+    assert.equal(await list.locator('article').count(),11);
+    assert.equal(await board.locator('[data-workday-filter="all"] strong').textContent(),'11');
+    await board.getByRole('searchbox').fill('رفق');
+    assert.equal(await list.locator('article').count(),3);
+    const linked=list.locator('article').filter({has:page.getByRole('button',{name:'فتح مهمة الخطة',exact:true})});
+    assert.equal(await linked.count(),1);
+    assert.match(await linked.textContent(),/الأسبوع 1(?!0)/);
+    assert.match(await list.textContent(),/الأسبوع 10/);
+    assert.match(await list.textContent(),/الأسبوع 9/);
+    await linked.getByRole('button',{name:'فتح مهمة الخطة',exact:true}).click();
+    await page.locator('#docsWorkArticle').waitFor({state:'visible'});
+    await page.locator('#docsWorkArticle [data-close]').click();
+    await linked.getByRole('button',{name:'فتح سجل التنفيذ',exact:true}).click();
+    await page.locator('#docsWorkArticle').waitFor({state:'visible'});
+    await page.locator('#docsWorkArticle [data-close]').click();
+    await board.getByRole('searchbox').fill('المتأخرين');
+    assert.equal(await list.locator('article').count(),2);
+    assert.equal(await list.getByText(/اسم مشابه في سجل آخر؛ لم يُدمج/).count(),2);
+    await board.getByRole('searchbox').fill('فترتين');
+    assert.equal(await list.locator('article').count(),2);
+    assert.match(await list.textContent(),/الفترة 1/);
+    assert.match(await list.textContent(),/الفترة 2/);
+    assert.doesNotMatch(await list.textContent(),/لم يُدمج/);
+    assert.ok(await board.evaluate(e=>e.scrollWidth<=e.clientWidth+2));
     assert.deepEqual(errors,[]);
    }finally{await page.close();}
   }
