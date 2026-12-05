@@ -113,6 +113,7 @@ test("regional plans and local import work in browser without network upload", {
   });
   await page.getByRole('button',{name:'المساعد الذكي',exact:true}).click();
   await page.locator('#aiGenerate').click();
+  await page.getByRole('dialog',{name:'راجع النص قبل الإرسال'}).getByRole('button',{name:'أوافق، أرسل النص الظاهر'}).click();
   await page.locator('#aiUndoFill').waitFor();
   assert.match(aiRequest.brief,/برنامج تنظيم وقت المراجعة/);
   assert.equal(await goal.inputValue(),'مساعدة الطلاب على تنظيم وقت المراجعة');
@@ -124,6 +125,7 @@ test("regional plans and local import work in browser without network upload", {
 
   await page.locator('#docTitle').fill('برنامج تجريبي مختصر');
   await page.getByRole('button',{name:'بحث وكتابة المستند',exact:true}).click();
+  await page.getByRole('dialog',{name:'راجع النص قبل الإرسال'}).getByRole('button',{name:'أوافق، أرسل النص الظاهر'}).click();
   await page.locator('#officialFields [data-field="المصادر والمراجع"]').waitFor();
   assert.equal(aiRequest.mode,'research');
   assert.equal(aiRequest.brief,'برنامج تجريبي مختصر');
