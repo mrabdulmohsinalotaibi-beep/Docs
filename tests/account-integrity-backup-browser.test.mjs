@@ -59,7 +59,7 @@ async function seedDevice(page,includeCompleteEvidence){
    const localEvidence=portableBytes?{blobBytes:new TextEncoder().encode('fixture').buffer,type:'text/plain'}:{blob:new Blob(['fixture'])};
    await write(m,'files',[{id:'/api/account/evidence-export?id='+evidenceId,...localEvidence}]);
   }finally{d.close();m.close();}
- },{owner,evidenceId,missingEvidenceId,includeCompleteEvidence,portableBytes});
+ },{owner,evidenceId,missingEvidenceId,includeCompleteEvidence,portableBytes:process.env.DOCS_BROWSER_ENGINE==='webkit'});
 }
 async function localDocs(page){
  return page.evaluate(id=>new Promise((ok,no)=>{
