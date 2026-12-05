@@ -26,6 +26,17 @@ test('Copper dark branding keeps the mobile and tablet home, menu and theme pref
    const context=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block'});
    const page=await context.newPage();
    page.setDefaultTimeout(7500);
+   const frameStyle=async frame=>{
+    const style=await frame.evaluate(el=>{
+     const shell=getComputedStyle(el),title=el.querySelector(':scope > h2'),heading=getComputedStyle(title);
+     return {background:shell.backgroundColor,outline:shell.borderTopWidth,band:heading.backgroundColor,trim:heading.borderInlineStartWidth,text:heading.color,weight:Number(heading.fontWeight)};
+    });
+    assert.equal(style.outline,'1px');
+    assert.equal(style.trim,'4px');
+    assert.ok(style.weight>=750);
+    return {background:style.background,band:style.band,text:style.text};
+   };
+   const copperFrame={background:'rgb(29, 21, 16)',band:'rgb(53, 37, 25)',text:'rgb(255, 241, 223)'};
    const errors=[];page.on('pageerror',err=>errors.push(err.message));
    await page.goto(origin);
    await page.locator('#appMain').waitFor({state:'visible'});
@@ -52,6 +63,10 @@ test('Copper dark branding keeps the mobile and tablet home, menu and theme pref
     };
    });
    assert.deepEqual(styles,{bg:'rgb(18, 14, 10)',card:'rgb(37, 27, 19)',primary:'rgb(207, 138, 64)',overflow:false},'viewport '+width);
+   const homeFrame=page.getByRole('region',{name:'الأقسام الرئيسية',exact:true});
+   assert.equal(await homeFrame.locator('button[data-home-group]').count(),6);
+   assert.deepEqual(await frameStyle(homeFrame),copperFrame);
+   assert.deepEqual(await frameStyle(page.getByRole('region',{name:'إجراءات سريعة',exact:true})),copperFrame);
    if(process.env.DOCS_BRAND_SCREENSHOTS)await page.screenshot({path:process.env.DOCS_BRAND_SCREENSHOTS+'/home-'+width+'.png'});
    await menu.locator('summary').first().click();
    await content.waitFor();
@@ -62,6 +77,7 @@ test('Copper dark branding keeps the mobile and tablet home, menu and theme pref
    await content.locator('#docsThemeButton').click();
    await content.locator('[data-theme-choice=mono]').click();
    assert.equal(await page.locator('body').getAttribute('data-docs-theme'),'mono');
+   assert.deepEqual(await frameStyle(homeFrame),{background:'rgb(247, 247, 247)',band:'rgb(232, 232, 232)',text:'rgb(36, 36, 36)'});
    // Open the saved choice in the same browser context without canceling background account reads.
    const reopened=await page.context().newPage();
    await reopened.goto(origin);
@@ -76,12 +92,28 @@ test('Copper dark branding keeps the mobile and tablet home, menu and theme pref
    await page.locator('#docsCompactHomeGrid button[data-home-group=student-affairs]').click();
    await page.locator('#workspace-section').waitFor({state:'visible'});
    assert.equal(await page.locator('#workspace-section .docs-section-hero').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(37, 27, 19)');
+   const primaryGroup=page.getByRole('region',{name:'أقسام شؤون الطلاب',exact:true});
+   assert.deepEqual(await frameStyle(primaryGroup),copperFrame);
+   const search=page.locator('.docs-section-search');
+   await search.fill('لا عنوان مطابق إطلاقاً');
+   assert.equal(await primaryGroup.locator('.docs-section-card:visible').count(),0);
+   await primaryGroup.getByText('لا توجد نتائج مطابقة.').waitFor();
+   await search.fill('');
+   await primaryGroup.locator('[data-subsection=behavior]').click();
+   await page.getByRole('heading',{name:'استعراض القسم',exact:true}).waitFor();
+   const groups=page.locator('#workspace-section .docs-section-group:visible');
+   assert.ok(await groups.count()>=2);
+   for(const group of await groups.all())assert.deepEqual(await frameStyle(group),copperFrame);
+   if(process.env.DOCS_BRAND_SCREENSHOTS)await page.screenshot({path:process.env.DOCS_BRAND_SCREENSHOTS+'/section-'+width+'.png'});
    await page.locator('#workspace-section .docs-section-crumb').getByRole('button',{name:'الرئيسية',exact:true}).click();
    const manage=page.locator('#docsCompactHomeGrid button[data-home-group=management]');
    await manage.click();
    const workday=page.locator('#docsWorkdayBoard');
    const home=workday.getByRole('button',{name:'الرئيسية',exact:true});
    await home.waitFor({state:'visible'});
+   await workday.locator('#docsWorkdayResultsTitle').waitFor();
+   assert.deepEqual(await frameStyle(workday.getByRole('region',{name:'البحث وتصفية الأعمال',exact:true})),copperFrame);
+   assert.deepEqual(await frameStyle(workday.locator('[data-workday-list]')),copperFrame);
    const classes=await workday.evaluate(el=>{
     const css=s=>getComputedStyle(el.querySelector(s));
     return {
@@ -117,6 +149,7 @@ test('Copper dark branding keeps the mobile and tablet home, menu and theme pref
    if(process.env.DOCS_BRAND_SCREENSHOTS)await page.screenshot({path:process.env.DOCS_BRAND_SCREENSHOTS+'/settings-'+width+'.png'});
    await page.emulateMedia({media:'print'});
    assert.equal(await page.locator('html').evaluate(el=>getComputedStyle(el).getPropertyValue('--hulul-bg').trim()),'','dark palette must not affect print');
+   assert.equal(await page.locator('#appMain').evaluate(el=>getComputedStyle(el).getPropertyValue('--docs-frame-bg').trim()),'','section frames must not affect print');
    assert.deepEqual(errors,[]);
    await context.close();
   }
