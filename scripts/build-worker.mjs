@@ -37,7 +37,13 @@ const screenLockBundle='window.docsScreenLock=(()=>{'+lockSources.join('\n')+';r
 new Script(screenLockBundle,{filename:'screen-lock-bundle.js'});
 if(screenLockBundle.includes('</script'))throw Error('Unsafe screen lock bundle');
 const page = insertWorkday(pageSource).replace(marker,()=>'<script>'+bundle+'</script><script>'+recoveryBundle+'</script><script>'+accountExcelBundle+'</script><script>'+screenLockBundle+'</script>');
-const runtime = insertWorkday(await readFile(new URL('src/worker-runtime.js', root), 'utf8'));
+const brandFiles = ['brand','icon-192','icon-512','mask-192','mask-512'];
+const brandAssets = Object.fromEntries(await Promise.all(brandFiles.map(async name =>
+  [name,(await readFile(new URL('assets/amber/'+name+'.png',root))).toString('base64')])));
+const brandMarker = '/* DOCS_AMBER_BRAND_ASSETS */{}';
+const runtimeSource = await readFile(new URL('src/worker-runtime.js', root), 'utf8');
+if(runtimeSource.split(brandMarker).length!==2)throw Error('Missing amber brand assets marker');
+const runtime = insertWorkday(runtimeSource).replace(brandMarker,()=>JSON.stringify(brandAssets));
 for (const [index, match] of [...page.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].entries()) {
   new Script(match[1], {filename: `page-inline-${index + 1}.js`});
 }
