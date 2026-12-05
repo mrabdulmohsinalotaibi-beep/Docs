@@ -9,7 +9,7 @@ assert.ok(match,'Embedded Service Worker source exists');
 const sw=JSON.parse(match[1]);
 const page=JSON.parse(worker.match(/^const PAGE=("(?:\\.|[^"\\])*");/)[1]);
 test('offline shell installs only when all executable assets are cached',()=>{
- assert.match(sw,/const CACHE_NAME='athat-docs-shell-v59';/);
+ assert.match(sw,/const CACHE_NAME='athat-docs-shell-v60';/);
  assert.doesNotMatch(sw,/const CACHE_NAME='athat-docs-shell-v47';/);
  for(const asset of ['/brand.svg?v=24','/brand-copper.png?v=27','/app-icon.svg?v=27','/pwa-icon-192.png?v=27','/pwa-icon-512.png?v=27','/icon.png?v=27','/share-logo.png?v=27']) assert.ok(sw.includes(asset), 'Offline brand asset missing: '+asset);
  assert.match(sw,/OFFLINE_CORE_MISSING/);
@@ -89,6 +89,8 @@ test('the original uploaded copper logo is served verbatim, independently of the
  const footer=await (await app.fetch(new Request(base+'/brand.svg?v=24'),{})).text();
  assert.match(footer,/linearGradient/);assert.match(footer,/fill-rule="evenodd"/);assert.doesNotMatch(footer,/<rect/);
  assert.match(page,/const ORIGINAL_ATHAT_A4_FOOTER_LOGO="\/brand\.svg\?v=24"/);
+ assert.match(page,/const DOCS_COPPER_A4_FOOTER_LOGO="\/brand-copper\.png\?v=27"/);
+ assert.match(page,/siteLogo\.src=location\.origin\+DOCS_COPPER_A4_FOOTER_LOGO/);
 });
 
 test('explicit PWA update accepts the deployed manifest theme',()=>{assert.match(page,/manifest\.theme_color!==['"]#120e0a['"]/);assert.doesNotMatch(page,/manifest\.theme_color!==['"]#484443['"]/);});
