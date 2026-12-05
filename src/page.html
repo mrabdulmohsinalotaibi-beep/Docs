@@ -1564,7 +1564,7 @@ function docsRenderAiAccess(access){
  const el=$('docsAiTrialStatus');if(!el)return;
  if(!access){el.textContent='';el.hidden=true;return;}
  el.hidden=false;
- el.textContent=access.unlimited?'بلس مفعّل · جميع أعمال الذكاء متاحة':access.remaining?
+ el.textContent=access.status==='scheduled'&&access.startsAt?'بلس مجدول من '+new Intl.DateTimeFormat('ar-SA',{calendar:'gregory',timeZone:'Asia/Riyadh',dateStyle:'medium'}).format(new Date(access.startsAt))+' · باقي '+access.remaining+' من '+access.limit+' أعمال مجانية':access.unlimited?'بلس مفعّل · جميع أعمال الذكاء متاحة':access.remaining?
   'باقي '+access.remaining+' من '+access.limit+' أعمال مجانية بالذكاء':
   'استخدمت الأعمال التجريبية العشرة. لتفعيل بلس تواصل مع إدارة الموقع، أو أكمل يدويًا مجانًا.';
 }
@@ -7219,6 +7219,11 @@ adminUIStyle.textContent=`
 #docsAdminPanel .admin-tools input{min-width:0;flex:1 1 230px;padding:12px;border:1px solid #D5D1C8;border-radius:10px;background:#fff}
 #docsAdminPanel #docsAdminResults{display:grid;gap:10px}
 #docsAdminPanel .admin-user-card{border:1px solid #D5D1C8;padding:13px;border-radius:12px;overflow-wrap:anywhere;background:#fff}
+.docs-plan-directory{margin-block-start:20px}
+#docsPlanRoster{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:10px;margin:12px 0;padding:0}
+.docs-plan-start{display:grid;gap:6px;margin-block:10px}
+.docs-plan-start[hidden]{display:none}
+.docs-plan-start input{width:min(100%,270px);padding:10px;border-radius:9px;color:var(--hulul-text,#262626);background:var(--hulul-input,#fff);border:1px solid var(--hulul-border,#aaa)}
 #docsPlanDetails h4{margin-block:14px 6px}
 #docsPlanDetails .row{display:flex;gap:8px;flex-wrap:wrap;margin-block:12px}
 #docsPlanDetails ol{padding-inline-start:1.4rem}
@@ -7254,41 +7259,100 @@ function docsAdminOpenTab(tab){
  for(const button of adminTabs.querySelectorAll('[data-admin-tab]')){const chosen=button.dataset.adminTab===tab;button.setAttribute('aria-selected',String(chosen));button.tabIndex=chosen?0:-1}
  for(const [key,pane] of Object.entries(adminPanes))pane.hidden=key!==tab;
  if(tab==='users'&&!adminResults.children.length)refreshAdminUsers();
+ if(tab==='subscriptions')void loadPlanRoster();
  if(tab==='alerts'&&!adminNotificationsPanel.querySelector('#docsAdminAlertsList').children.length)refreshAdminNotifications();
 }
 function filterAdminUsers(){const term=adminUserSearch.value.trim().toLocaleLowerCase();let visible=0;for(const card of adminResults.querySelectorAll('.admin-user-card')){const show=!term||card.textContent.toLocaleLowerCase().includes(term);card.hidden=!show;if(show)visible++}const empty=adminResults.querySelector('.admin-empty');if(empty)empty.remove();if(term&&!visible){const msg=document.createElement('p');msg.className='admin-empty';msg.textContent='لا توجد حسابات تطابق البحث.';adminResults.append(msg)}}
 const adminPlans=adminPanes.subscriptions;
-adminPlans.innerHTML='<h3>إدارة اشتراك بلس</h3><p class="muted">ابحث ببريد الحساب المُفعّل. التجربة عشرة أعمال ناجحة لكل حساب، وإدارة الاشتراك لا تعرض أي سجل أو محتوى شخصي.</p><form class="admin-tools" id="docsPlanSearch"><label for="docsPlanEmail">بريد الحساب</label><input id="docsPlanEmail" type="email" maxlength="254" dir="ltr" required><button class="primary" type="submit">عرض الاشتراك</button></form><p id="docsPlanNotice" role="status"></p><section id="docsPlanDetails" class="admin-user-card" hidden></section>';
+adminPlans.innerHTML='<h3>إدارة اشتراك بلس</h3><p class="muted">اختر حسابًا مسجّلًا بالأسفل أو اكتب بريده مباشرة. إدارة الاشتراك لا تعرض أي سجل أو محتوى شخصي.</p><form class="admin-tools" id="docsPlanSearch"><label for="docsPlanEmail">بريد الحساب</label><input id="docsPlanEmail" type="email" maxlength="254" dir="ltr" required><button class="primary" type="submit">عرض الاشتراك</button></form><p id="docsPlanNotice" role="status"></p><section id="docsPlanDetails" class="admin-user-card" hidden></section><section class="panel docs-plan-directory"><h4>الحسابات المسجّلة</h4><div class="admin-tools"><input id="docsPlanFilter" type="search" aria-label="بحث بالاسم أو البريد في قائمة الحسابات" placeholder="ابحث بالاسم أو البريد"><button id="docsPlanRefresh" type="button" class="btn">تحديث الحسابات</button></div><p id="docsPlanRosterStatus" role="status"></p><ul id="docsPlanRoster"></ul><button id="docsPlanMore" class="btn" type="button" hidden>عرض المزيد من الحسابات</button></section>';
 const planForm=adminPlans.querySelector('form'),planEmail=$('docsPlanEmail'),planNotice=$('docsPlanNotice'),planDetails=$('docsPlanDetails');
-const planLabels={owner:'مالك الموقع',free:'مجاني',plus:'بلس فعّال',frozen:'بلس مجمّد',expired:'بلس منتهٍ',cancelled:'بلس ملغى'};
+const planLabels={owner:'مالك الموقع',free:'مجاني',scheduled:'بلس مجدول',plus:'بلس فعّال',frozen:'بلس مجمّد',expired:'بلس منتهٍ',cancelled:'بلس ملغى'};
 const planActions={month:'إضافة شهر',year:'إضافة سنة',freeze:'تجميد الاشتراك',resume:'استئناف الاشتراك',cancel:'إلغاء بلس'};
 const planDate=value=>new Intl.DateTimeFormat('ar-SA',{calendar:'gregory',timeZone:'Asia/Riyadh',dateStyle:'medium',timeStyle:'short'}).format(new Date(value));
+const planRoster=$('docsPlanRoster'),planRosterStatus=$('docsPlanRosterStatus'),planFilter=$('docsPlanFilter'),planMore=$('docsPlanMore');
+let planAccounts=[],planCursor='',planRosterEpoch=0;
+function renderPlanRoster(){
+ const term=planFilter.value.trim().toLocaleLowerCase();
+ const rows=planAccounts.filter(account=>[account.name,account.email].some(v=>String(v||'').toLocaleLowerCase().includes(term)));
+ planRoster.replaceChildren();
+ for(const account of rows){
+  const card=document.createElement('li'),name=document.createElement('strong'),sub=document.createElement('p'),go=document.createElement('button');
+  card.className='admin-user-card';name.textContent=account.name||account.email;sub.className='muted';
+  const state=account.role==='owner'?'مالك الموقع':account.status==='active'?'حساب مفعّل':account.status==='pending_approval'?'بانتظار الاعتماد':'غير مفعّل';
+  sub.textContent=account.email+' · '+state;card.append(name,sub);
+  if(account.role!=='owner'&&['active','pending_approval'].includes(account.status)){
+   go.type='button';go.className='btn';go.textContent=account.status==='active'?'عرض وتعديل الاشتراك':'عرض طلب الحساب';
+   go.onclick=()=>{
+    if(account.status==='pending_approval'){adminUserSearch.value=account.email;filterAdminUsers();docsAdminOpenTab('users');return}
+    planEmail.value=account.email;
+    planNotice.scrollIntoView({block:'start'});
+    void manageDocsPlan(account.email);
+   };
+   card.append(go);
+  }
+  planRoster.append(card);
+ }
+ planMore.hidden=!planCursor;
+ planRosterStatus.textContent=rows.length?'الحسابات المعروضة: '+rows.length:term?'ما فيه حساب مطابق في القائمة المعروضة.':'لا توجد حسابات مسجّلة في القائمة.';
+}
+async function loadPlanRoster(append=false){
+ if(adminHeaderTools.hidden)return;
+ const epoch=++planRosterEpoch,cursor=append?planCursor:'';
+ planRosterStatus.textContent='جارٍ تحميل الحسابات…';planMore.disabled=true;
+ try{
+  const response=await fetch('/api/admin/users'+(cursor?'?cursor='+encodeURIComponent(cursor):''),{credentials:'same-origin',cache:'no-store'});
+  const data=await response.json();
+  if(epoch!==planRosterEpoch||adminHeaderTools.hidden)return;
+  if(!response.ok||!data.ok)throw Error(data.message||'تعذّر جلب الحسابات المسجّلة.');
+  const map=new Map((append?planAccounts:[]).map(row=>[row.email,row]));
+  for(const row of data.users||[])if(typeof row.email==='string')map.set(row.email,row);
+  planAccounts=[...map.values()].sort((a,b)=>String(a.name||a.email).localeCompare(String(b.name||b.email),'ar'));
+  planCursor=typeof data.nextCursor==='string'&&data.nextCursor!==cursor?data.nextCursor:'';
+  renderPlanRoster();
+ }catch(e){if(epoch===planRosterEpoch&&!adminHeaderTools.hidden)planRosterStatus.textContent=e.message}
+ finally{if(epoch===planRosterEpoch)planMore.disabled=false}
+}
+planMore.onclick=()=>void loadPlanRoster(true);
+$('docsPlanRefresh').onclick=()=>void loadPlanRoster();
+planFilter.addEventListener('input',renderPlanRoster);
+
 let planEpoch=0;
 function renderAdminPlan(result){
- const access=result.access,info=document.createElement('h4'),summary=document.createElement('p'),timing=document.createElement('p');
+ const access=result.access,info=document.createElement('h4'),summary=document.createElement('p'),timing=document.createElement('p'),begins=document.createElement('p');
+ begins.hidden=!access.startsAt;begins.textContent=access.startsAt?'تاريخ البداية: '+planDate(access.startsAt):'';
  info.textContent=result.account.name+' · '+result.account.email;
  summary.textContent=planLabels[access.status]+' · المجاني المستخدم: '+access.used+' من '+access.limit+' · المتبقي: '+access.remaining;
  timing.textContent=access.expiresAt?'تاريخ الانتهاء: '+planDate(access.expiresAt):access.frozenMs?'المدة المحفوظة أثناء التجميد: '+Math.ceil(access.frozenMs/86400000)+' يومًا (تقريبًا).':'لا يوجد تاريخ انتهاء حالي.';
  const actions=document.createElement('div');actions.className='row';
- const choices=access.status==='owner'?[]:['month','year',...(access.status==='plus'?['freeze','cancel']:access.status==='frozen'?['resume','cancel']:[])];
+ const term=document.createElement('div');term.className='docs-plan-start';
+ const startLabel=document.createElement('label'),start=document.createElement('input'),tip=document.createElement('p');
+ start.id='docsPlanStart';start.type='date';start.min='2000-01-01';start.max='2099-12-31';start.dir='ltr';
+ startLabel.htmlFor=start.id;startLabel.textContent='تاريخ البداية (اختياري، ميلادي)';
+ tip.className='muted';tip.textContent='إذا تركته فارغًا يبدأ الاشتراك الآن أو يُمدّد من نهاية مدته. تحديد تاريخ يختار فترة جديدة بتوقيت الرياض.';
+ term.append(startLabel,start,tip);term.hidden=access.status==='owner';
+ const choices=access.status==='owner'?[]:['month','year',...(access.status==='plus'?['freeze','cancel']:access.status==='frozen'?['resume','cancel']:access.status==='scheduled'?['cancel']:[])];
  for(const key of choices){
   const button=document.createElement('button');button.type='button';button.className='btn';button.textContent=planActions[key];
   button.onclick=()=>{
-   if(!confirm(planActions[key]+' للحساب '+result.account.email+'؟ لن يُعدّل هذا الإجراء سجلات الحساب.'))return;
-   manageDocsPlan(result.account.email,key,result.version);
+   const custom=['month','year'].includes(key)?start.value:'';
+   if(custom&&!start.reportValidity())return;
+   const replacing=Boolean(custom&&['plus','frozen','scheduled'].includes(access.status));
+   const text=planActions[key]+' للحساب '+result.account.email+(custom?' بدءًا من '+custom:'')+'؟';
+   if(!confirm(text+(replacing?' هذه العملية تستبدل الفترة الحالية.':' لن يُعدّل هذا الإجراء سجلات الحساب.')))return;
+   manageDocsPlan(result.account.email,key,result.version,custom,replacing);
   };actions.append(button);
  }
  const h=document.createElement('h4');h.textContent='آخر تعديلات الاشتراك';
  const log=document.createElement('ol');
  for(const entry of result.history||[]){const li=document.createElement('li');li.textContent=(planActions[entry.action]||'تعديل الاشتراك')+' · '+planDate(entry.changed_at);log.append(li)}
  if(!log.childElementCount){const li=document.createElement('li');li.textContent='لا توجد تعديلات مسجلة بعد.';log.append(li)}
- planDetails.replaceChildren(info,summary,timing,actions,h,log);planDetails.hidden=false;
+ planDetails.replaceChildren(info,summary,begins,timing,term,actions,h,log);planDetails.hidden=false;
 }
-async function manageDocsPlan(email,action='inspect',version=''){
+async function manageDocsPlan(email,action='inspect',version='',startDate='',replaceConfirmed=false){
  if(adminHeaderTools.hidden)return;
  const seq=++planEpoch;planDetails.hidden=true;planDetails.replaceChildren();planNotice.textContent='جارٍ تحميل الاشتراك…';
  try{
-  const reply=await fetch('/api/admin/subscriptions',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'content-type':'application/json'},body:JSON.stringify({email,action,version,confirmed:action!=='inspect'})});
+  const reply=await fetch('/api/admin/subscriptions',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'content-type':'application/json'},body:JSON.stringify({email,action,version,confirmed:action!=='inspect',...(startDate?{startDate,replaceConfirmed}:{})})});
   const result=await reply.json();
   if(seq!==planEpoch||adminHeaderTools.hidden)return;
   if(!reply.ok||!result.ok)throw Error(result.message||'تعذّر جلب الاشتراك.');
@@ -7297,7 +7361,7 @@ async function manageDocsPlan(email,action='inspect',version=''){
 }
 planForm.onsubmit=e=>{e.preventDefault();void manageDocsPlan(planEmail.value.trim())};
 planEmail.addEventListener('input',()=>{planEpoch++;planDetails.hidden=true;planDetails.replaceChildren();planNotice.textContent=''});
-document.addEventListener('athat-docs-logout',()=>{adminHeaderTools.hidden=true;planEpoch++;planEmail.value='';planNotice.textContent='';planDetails.hidden=true;planDetails.replaceChildren();adminResults.replaceChildren()});
+document.addEventListener('athat-docs-logout',()=>{adminHeaderTools.hidden=true;planEpoch++;planRosterEpoch++;planAccounts=[];planCursor='';planFilter.value='';planRoster.replaceChildren();planRosterStatus.textContent='';planMore.hidden=true;planEmail.value='';planNotice.textContent='';planDetails.hidden=true;planDetails.replaceChildren();adminResults.replaceChildren()});
 
 adminUserSearch.addEventListener('input',filterAdminUsers);
 docsAdminOpenTab('overview');
