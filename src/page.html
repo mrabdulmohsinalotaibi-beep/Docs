@@ -61,6 +61,12 @@ header.top small{color:#EDF5F9}
 .docs-storage-summary p,.docs-storage-summary details{font-size:13px;line-height:1.9;overflow-wrap:anywhere}.docs-storage-summary summary{cursor:pointer;margin-top:12px;font-weight:650}
 .docs-editor-save-status{padding:11px 13px;border:1px solid #D8E5EB;border-radius:10px;background:#EDF5F9;font-size:13px;line-height:1.8;overflow-wrap:anywhere}
 .docs-editor-save-status[data-state=saved]{color:#24553b;border-color:#8eb39a;background:#f0f7f1}.docs-editor-save-status[data-state=error]{color:#8a2920;border-color:#c78e87;background:#fff1ef}
+#docsAiOutboundReview{width:min(92vw,42rem);max-height:87dvh;overflow:auto;box-sizing:border-box;border:1px solid #d4d0c8;border-radius:14px;padding:1rem;background:#fff;color:#484443}
+#docsAiOutboundReview::backdrop{background:#211d1bcc}
+#docsAiOutboundReview [data-ai-outbound-fields]{display:grid;gap:.6rem;margin-block:.75rem}
+#docsAiOutboundReview textarea{display:block;width:100%;box-sizing:border-box;resize:vertical;margin-top:.25rem}
+#docsAiOutboundReview [data-ai-exact]{white-space:pre-wrap;overflow-wrap:anywhere;direction:ltr;unicode-bidi:plaintext;font-size:.8rem}
+#docsAiOutboundReview [data-ai-outbound-status]{color:#8f2e21}
 .ai-panel{border:1px solid #D8E5EB;background:#FFFFFF;border-radius:12px;padding:12px;margin:12px 0;display:grid;gap:9px}
 .ai-panel h3{margin:0;color:#155B88;font-size:17px}
 .ai-panel p{font-size:12px;line-height:1.9;color:#155B88;margin:0}
@@ -1274,7 +1280,7 @@ html[data-docs-screen-locked] body{overflow:hidden;background:#484443!important}
 </section><section class="ai-panel" id="athatAi" aria-label="مساعد مستندات الذات الذكي">
 <h3>الموجّه الذكي</h3><p class="muted">ابدأ بعنوان عام، ثم اختر البحث وكتابة المستند أو التعبئة من المعلومات المتاحة. النص المقترح يحتاج مراجعتك قبل الحفظ؛ لا يُعدّ إثباتًا للتنفيذ.</p>
 <select id="aiMode" aria-label="خيارات تعبئة المستند"><option value="fill">تعبئة من المعلومات التي أدخلتها</option><option value="ideas">مسودة مقترحة بالأفكار</option><option value="rewrite">تحسين صياغة الحقول النصية</option><option value="summary">تلخيص محتوى المستند</option></select>
-<p class="muted">تستخدم التعبئة الذكية نص الحقول المناسبة والملاحظة الإضافية عبر DeepSeek. احذف أي بيانات شخصية من النص قبل التوليد.</p><textarea id="aiBrief" rows="3" placeholder="ملاحظة إضافية اختيارية، دون أسماء أو بيانات شخصية…"  aria-label="وصف المستند أو المطلوب"></textarea>
+<p class="muted">تراجع النص الذي سيُرسل إلى DeepSeek وتقدر تنقّحه قبل الموافقة، دون تغيير المستند.</p><textarea id="aiBrief" rows="3" placeholder="ملاحظة إضافية اختيارية، دون أسماء أو بيانات شخصية…"  aria-label="وصف المستند أو المطلوب"></textarea>
 <p class="muted">للبحث والكتابة، استخدم عنوانًا عامًا. يُرسل العنوان إلى خدمات البحث، وتُرسل النصوص المناسبة من التقرير إلى DeepSeek عند صياغته. احذف الأسماء والبيانات الشخصية قبل المتابعة.</p>
 <div class="ai-controls"><button type="button" id="aiResearch">بحث وكتابة المستند</button><button type="button" id="aiGenerate">✦ تعبئة الخانات الفارغة</button><button type="button" id="aiUndoFill" hidden>تراجع عن التعبئة</button><button type="button" class="secondary hidden" id="aiApplyAll">تطبيق المقترحات المحددة</button></div>
 <p id="aiNotice" role="status" aria-live="polite"></p><div id="aiSuggestions" class="ai-suggestions"></div></section>
@@ -1560,6 +1566,56 @@ async function aiRequest(url,body,token){
   return payload;
  }finally{clearTimeout(timer)}
 }
+function docsAiEditorCurrent(){
+ const session=docsEditorSession,owner=activeUser;
+ return ()=>!!owner&&docsEditorSession===session&&activeUser===owner&&$('editor').classList.contains('visible')&&
+  !docsSessionLeaving&&!document.documentElement.hasAttribute('data-docs-screen-locked');
+}
+function docsReviewAiOutbound(requests,stillEditing){
+ if(!stillEditing()||!navigator.onLine||document.getElementById('docsAiOutboundReview'))return Promise.resolve(null);
+ const bodies=structuredClone(requests),research=bodies[0]?.mode==='research';
+ return new Promise(resolve=>{
+  const modal=document.createElement('dialog');modal.id='docsAiOutboundReview';modal.dir='rtl';
+  modal.setAttribute('aria-labelledby','docsAiOutboundHeading');
+  modal.innerHTML='<h3 id="docsAiOutboundHeading">راجع النص قبل الإرسال</h3><p data-ai-destination></p><p>تقدر تحذف أو تعدّل أي نص هنا دون تغيير السجل. لا تضع أسماء الطلاب أو تفاصيل حالاتهم. لا تُرسل المرفقات أو الصور.</p><div data-ai-outbound-fields></div><details><summary>الخانات والبيانات المرسلة كاملةً</summary><pre data-ai-exact></pre></details><p role="status" data-ai-outbound-status></p><div class="row"><button class="primary" type="button" data-ai-confirm-send>أوافق، أرسل النص الظاهر</button><button class="btn" type="button" data-ai-cancel-send autofocus>إلغاء</button></div>';
+  modal.querySelector('[data-ai-destination]').textContent=research?'يُرسل عنوان البحث إلى خدمات البحث، وتُرسل النصوص المعروضة إلى DeepSeek للصياغة.':'النصوص التالية ستُرسل إلى DeepSeek بعد موافقتك.';
+  const host=modal.querySelector('[data-ai-outbound-fields]'),exact=modal.querySelector('[data-ai-exact]');
+  const status=modal.querySelector('[data-ai-outbound-status]'),send=modal.querySelector('[data-ai-confirm-send]');
+  const entries=[],textForBody=()=>bodies.map(b=>JSON.stringify(b,null,2)).join('\n\n');
+  const sync=()=>{exact.textContent=textForBody();status.textContent='';};
+  const add=(label,value,max,update)=>{
+   const row=document.createElement('label'),title=document.createElement('span'),input=document.createElement('textarea');
+   title.textContent=label;input.value=value;input.maxLength=max;input.rows=value.length>250?5:2;
+   input.oninput=()=>{update(input.value);sync();};row.append(title,input);host.append(row);entries.push(input);
+  };
+  add(research?'عنوان البحث الذي سيُرسل':'النص الأساسي الذي سيُرسل',bodies[0].brief,research?240:4000,value=>{for(const body of bodies)body.brief=value;});
+  for(const body of bodies){
+   if(body.currentText)add('مقتطفات المستند',body.currentText,4000,value=>{body.currentText=value;});
+   for(const field of body.fields||[]){
+    if(body.values?.[field.name])add('محتوى خانة: '+field.label,body.values[field.name],research?140:450,value=>{body.values[field.name]=value;});
+   }
+  }
+  sync();
+  let approved=null;
+  const close=()=>{if(modal.open)modal.close();};
+  const watch=new MutationObserver(()=>{if(!stillEditing())close();});
+  document.addEventListener('athat-docs-logout',close);
+  modal.addEventListener('close',()=>{watch.disconnect();document.removeEventListener('athat-docs-logout',close);modal.remove();resolve(approved);},{once:true});
+  modal.querySelector('[data-ai-cancel-send]').onclick=close;
+  send.onclick=()=>{
+   if(!stillEditing()){close();return;}
+   if(!navigator.onLine){status.textContent='الاتصال غير متاح الآن. لم يُرسل شيء.';return;}
+   if(bodies[0].brief.trim().length<3){status.textContent=research?'أدخل عنوان بحث عامًا.':'اكتب وصفًا عامًا قصيرًا في النص الأساسي.';entries[0].focus();return;}
+   const privatePattern=/[\w.+-]+@[\w.-]+\.[\p{L}]{2,}|(?:[0-9٠-٩۰-۹][ .-]*){8,}/iu;
+   const suspect=entries.find(input=>privatePattern.test(input.value));
+   if(suspect){status.textContent='احذف البريد أو الرقم الطويل من النص المرسل؛ لم يُرسل شيء.';suspect.focus();return;}
+   if(bodies.some(body=>new TextEncoder().encode(JSON.stringify(body)).length>18000)){status.textContent='النص طويل. اختصر النصوص المعروضة قبل الإرسال.';return;}
+   approved=bodies;close();
+  };
+  document.body.append(modal);modal.showModal();
+  watch.observe(document.documentElement,{attributes:true,attributeFilter:['data-docs-screen-locked']});
+ });
+}
 function aiFields(){
  const title=$('docTitle'),label=activeTemplate?.title==='البرامج والأعمال'?'اسم البرنامج':'عنوان السجل';
  return [{el:title,label,value:title.value.trim()},...[...$('officialFields').querySelectorAll('[data-field]')]
@@ -1602,12 +1658,15 @@ $('aiResearch').onclick=async()=>{
  const requestFields=batch.map(({el,label},i)=>({name:'f'+i,label,type:el.tagName==='TEXTAREA'?'textarea':'text',
   options:el.tagName==='SELECT'?[...el.options].map(option=>option.value).filter(value=>value&&value.length<=100).slice(0,8):[]}));
  const values=Object.fromEntries(batch.map(({value},i)=>['f'+i,value.slice(0,140)]));
- const session=docsEditorSession,owner=activeUser;
- const stillEditing=()=>docsEditorSession===session&&activeUser===owner;
+ const stillEditing=docsAiEditorCurrent();
+ if(!navigator.onLine)return aiStatus('البحث يحتاج اتصالًا بالإنترنت. لم يُرسل شيء.',true);
  aiBusy=true;$('aiResearch').disabled=true;$('aiGenerate').disabled=true;
- aiResetSuggestions();aiStatus('جارٍ البحث عن المصادر وكتابة المستند…');
  try{
-  const payload=await aiRequest('/api/ai/deepseek',{mode:'research',brief:title,recordType:$('docKind').value,execution,fields:requestFields,values},aiAuthToken);
+  const approved=await docsReviewAiOutbound([{mode:'research',brief:title,recordType:$('docKind').value,execution,fields:requestFields,values}],stillEditing);
+  if(!stillEditing())return;
+  if(!approved)return aiStatus('أُلغي الإرسال. لم يُرسل شيء.');
+  aiResetSuggestions();aiStatus('جارٍ البحث عن المصادر وكتابة المستند…');
+  const payload=await aiRequest('/api/ai/deepseek',approved[0],aiAuthToken);
   if(!stillEditing())return;
   if($('docTitle').value.trim()!==title)return aiStatus('تغيّر العنوان أثناء البحث. أعد تشغيل البحث للعنوان الجديد.',true);
   const content=Object.create(null);
@@ -1636,27 +1695,41 @@ $('aiResearch').onclick=async()=>{
 };
 $('aiGenerate').onclick=async()=>{
  if(aiBusy)return;
-
- const mode=$('aiMode').value,fields=aiFields();
+ const mode=$('aiMode').value,fields=aiFields(),note=$('aiBrief').value.trim();
  const context=fields.filter(f=>f.value&&f.el.tagName!=='SELECT').map(f=>f.label+': '+f.value.slice(0,450)).join('\n');
- const brief=[ $('aiBrief').value.trim(),context ].filter(Boolean).join('\n').slice(0,4000);
- if(mode!=='ideas'&&brief.length<3)return aiStatus('أدخل معلومة واقعية في النموذج أو في الملاحظة الإضافية.',true);
- const session=docsEditorSession,owner=activeUser;
- const stillEditing=()=>docsEditorSession===session&&activeUser===owner;
- aiBusy=true;$('aiResearch').disabled=true;$('aiGenerate').disabled=true;aiResetSuggestions();aiStatus('جارٍ إعداد المقترحات بواسطة DeepSeek…');
+ if(mode!=='ideas'&&[note,context].filter(Boolean).join('\n').length<3)return aiStatus('أدخل معلومة واقعية في النموذج أو في الملاحظة الإضافية.',true);
+ if(!navigator.onLine)return aiStatus('التوليد يحتاج اتصالًا بالإنترنت. لم يُرسل شيء.',true);
+ const recordType=$('docKind').value,stillEditing=docsAiEditorCurrent(),plan=[];
+ const fieldMode=['fill','rewrite','ideas'].includes(mode);
+ if(fieldMode){
+  const eligible=fields.filter(f=>mode==='rewrite'?!!f.value:!f.value);
+  if(!eligible.length)return aiStatus('لا توجد حقول مناسبة لهذا الخيار.',true);
+  const brief=(mode==='fill'?[note,context].filter(Boolean).join('\n'):note).slice(0,4000)||
+   (mode==='rewrite'?'أعد صياغة النصوص المعروضة دون إضافة وقائع.':'اقترح مسودة مهنية لهذا النوع من السجلات.');
+  for(let start=0;start<eligible.length;start+=12){
+   const batch=eligible.slice(start,start+12);
+   const requestFields=batch.map(({el,label},i)=>({name:'f'+i,label,type:el.tagName==='TEXTAREA'?'textarea':'text',options:el.tagName==='SELECT'?[...el.options].map(option=>option.value).filter(Boolean).slice(0,12).map(value=>value.slice(0,100)):[]}));
+   const values=Object.fromEntries(batch.map((f,i)=>['f'+i,mode==='rewrite'?f.value.slice(0,450):'']));
+   plan.push({body:{recordType,brief,mode,fields:requestFields,values},batch});
+  }
+ }else{
+  const currentText=fields.filter(f=>f.value&&f.el.tagName!=='SELECT').map(f=>f.label+': '+f.value.slice(0,1000)).join('\n').slice(0,4000);
+  plan.push({body:{task:'summary',brief:note.slice(0,4000)||'لخّص المعلومات المعروضة دون إضافة وقائع.',context:'النموذج: '+recordType+'. لا تخترع حقائق أو أسماء أو أعداد أو تواريخ.',currentText}});
+ }
+ aiBusy=true;$('aiResearch').disabled=true;$('aiGenerate').disabled=true;
  try{
-  if(mode==='fill'||mode==='rewrite'||mode==='ideas'){
-   const eligible=fields.filter(f=>mode==='rewrite'?!!f.value:!f.value);
-   if(!eligible.length)throw Error('لا توجد حقول مناسبة لهذا الخيار.');
+  const approved=await docsReviewAiOutbound(plan.map(item=>item.body),stillEditing);
+  if(!stillEditing())return;
+  if(!approved)return aiStatus('أُلغي الإرسال. لم يُرسل شيء.');
+  aiResetSuggestions();aiStatus('جارٍ إعداد المقترحات بواسطة DeepSeek…');
+  if(fieldMode){
    const proposals=Object.create(null);
-   for(let start=0;start<eligible.length;start+=12){
-    const batch=eligible.slice(start,start+12);
-    const requestFields=batch.map(({el,label},i)=>({name:'f'+i,label,type:el.tagName==='TEXTAREA'?'textarea':'text',options:el.tagName==='SELECT'?[...el.options].map(option=>option.value).filter(Boolean).slice(0,12).map(value=>value.slice(0,100)):[]}));
-    const values=Object.fromEntries(batch.map((f,i)=>['f'+i,mode==='rewrite'?f.value.slice(0,450):'']));
-    const r=await aiRequest('/api/ai/deepseek',{recordType:$('docKind').value,brief:brief||'اقترح مسودة مهنية لهذا النوع من السجلات.',mode,fields:requestFields,values},aiAuthToken);
+   for(const [i,{batch}] of plan.entries()){
     if(!stillEditing())return;
-    for(const [i,f] of batch.entries()){
-     const value=r.suggestions?.['f'+i];
+    const r=await aiRequest('/api/ai/deepseek',approved[i],aiAuthToken);
+    if(!stillEditing())return;
+    for(const [j,f] of batch.entries()){
+     const value=r.suggestions?.['f'+j];
      if(typeof value==='string'&&value.trim()&&!/^\s*\[يُ?ستكمل\]\s*$/.test(value)&&f.el.value.trim()===f.value)proposals[f.label]=value;
     }
    }
@@ -1666,8 +1739,7 @@ $('aiGenerate').onclick=async()=>{
     return;
    }
   }else{
-   const currentText=fields.filter(f=>f.value).map(f=>f.label+': '+f.value.slice(0,1000)).join('\n').slice(0,4000);
-   const r=await aiRequest('/api/ai/deepseek',{task:mode==='summary'?'summary':'document',audience:'الموجّه الطلابي',brief,context:'النموذج: '+$('docKind').value+'. لا تخترع حقائق أو أسماء أو أعداد أو تواريخ. ضع المعلومات الناقصة بصيغة [يُستكمل].',currentText,userNote:'صياغة عربية رسمية واضحة؛ لا تفترض اكتمال أي إجراء.'},aiAuthToken);
+   const r=await aiRequest('/api/ai/deepseek',approved[0],aiAuthToken);
    if(!stillEditing())return;
    const suggestion=String(r.answer|| (Array.isArray(r.bullets)?r.bullets.join('\n'):'')).trim();
    if(suggestion){
