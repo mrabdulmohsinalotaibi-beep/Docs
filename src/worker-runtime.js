@@ -1,3 +1,4 @@
+/* DOCS_WORKDAY_LINK_HELPERS */
 function docsNativeRecordFields(fields){
  const out={},meta={};
  const cleanKey=k=>String(k).trim().replace(/[ـ]/g,'').replace(/\s+/g,' ');
@@ -615,9 +616,12 @@ export default {async fetch(request,env){
      if(student.length>170)return json({ok:false,code:"BAD_STUDENT"},400);
      const sql=student?
        "SELECT e.source_table,e.source_record_id,e.kind,e.title,e.student_name,e.student_key,e.date_hijri,e.status,e.link_status,e.updated_at,CASE WHEN EXISTS (SELECT 1 FROM docs_guidance_review_audit a WHERE a.user_id=e.user_id AND a.source_table=e.source_table AND a.source_record_id=e.source_record_id AND a.new_status='مكتمل') THEN 1 ELSE 0 END reviewed_completion FROM docs_guidance_entries e WHERE e.user_id=?1 AND EXISTS (SELECT 1 FROM docs_guidance_links l WHERE l.user_id=e.user_id AND l.source_table=e.source_table AND l.source_record_id=e.source_record_id AND l.student_key=?2) ORDER BY e.date_hijri DESC,e.source_table,e.source_record_id LIMIT 1000":
-       "SELECT e.source_table,e.source_record_id,e.kind,e.title,e.student_name,e.student_key,e.date_hijri,e.status,e.link_status,e.updated_at,CASE WHEN EXISTS (SELECT 1 FROM docs_guidance_review_audit a WHERE a.user_id=e.user_id AND a.source_table=e.source_table AND a.source_record_id=e.source_record_id AND a.new_status='مكتمل') THEN 1 ELSE 0 END reviewed_completion FROM docs_guidance_entries e WHERE e.user_id=?1 ORDER BY e.date_hijri DESC,e.source_table,e.source_record_id LIMIT 1000";
+       "SELECT e.source_table,e.source_record_id,e.kind,e.title,e.student_name,e.student_key,e.date_hijri,e.status,e.link_status,e.updated_at,CASE WHEN e.source_table IN ('programs','plan_tasks') THEN e.fields_json END workday_fields,CASE WHEN EXISTS (SELECT 1 FROM docs_guidance_review_audit a WHERE a.user_id=e.user_id AND a.source_table=e.source_table AND a.source_record_id=e.source_record_id AND a.new_status='مكتمل') THEN 1 ELSE 0 END reviewed_completion FROM docs_guidance_entries e WHERE e.user_id=?1 ORDER BY e.date_hijri DESC,e.source_table,e.source_record_id LIMIT 1000";
      const query=env.DOCS_DB.prepare(sql),rows=await (student?query.bind(uid,student):query.bind(uid)).all();
-     return json({ok:true,records:rows.results||[]});
+     return json({ok:true,records:(rows.results||[]).map(({workday_fields,...row})=>{
+       if(!workday_fields)return row;
+       try{return {...row,workday:workdayMetadata(JSON.parse(workday_fields))};}catch{return row;}
+     })});
    }
    if(request.method==="GET"){
      const type=String(url.searchParams.get('type')||''),id=String(url.searchParams.get('id')||'');

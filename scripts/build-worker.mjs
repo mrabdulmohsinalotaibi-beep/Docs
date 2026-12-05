@@ -26,8 +26,13 @@ const accountExcelSource=await readFile(new URL('src/account-excel-export.mjs',r
 const accountExcelBundle='window.docsAccountExcel=(()=>{'+accountExcelSource.replace(/^export /gm,'')+';return Object.freeze({buildAccountXlsx});})();';
 new Script(accountExcelBundle,{filename:'account-excel-bundle.js'});
 if(accountExcelBundle.includes('</script'))throw Error('Unsafe account Excel bundle');
-const page = pageSource.replace(marker,()=>'<script>'+bundle+'</script><script>'+recoveryBundle+'</script><script>'+accountExcelBundle+'</script>');
-const runtime = await readFile(new URL('src/worker-runtime.js', root), 'utf8');
+const workdayModule=(await readFile(new URL('src/workday-links.mjs',root),'utf8')).replace(/^export /gm,'');
+const insertWorkday=source=>{
+  if(source.split('/* DOCS_WORKDAY_LINK_HELPERS */').length!==2)throw Error('Missing workday helper marker');
+  return source.replace('/* DOCS_WORKDAY_LINK_HELPERS */',()=>workdayModule);
+};
+const page = insertWorkday(pageSource).replace(marker,()=>'<script>'+bundle+'</script><script>'+recoveryBundle+'</script><script>'+accountExcelBundle+'</script>');
+const runtime = insertWorkday(await readFile(new URL('src/worker-runtime.js', root), 'utf8'));
 for (const [index, match] of [...page.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].entries()) {
   new Script(match[1], {filename: `page-inline-${index + 1}.js`});
 }
