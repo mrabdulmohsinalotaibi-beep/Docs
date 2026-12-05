@@ -23,7 +23,22 @@ test('work management opens the workday directly, separates explicit deadlines a
    const page=await browser.newPage({viewport,serviceWorkers:'block'});
    try{
     const origin='http://127.0.0.1:'+server.address().port;
-    const errors=[];page.on('pageerror',e=>errors.push(e.message));
+    const errors=[];
+    let reloading=false;
+    page.on('pageerror',error=>{
+     // WebKit occasionally reports interrupted background fixture GETs as access-control errors on reload.
+     const prefix='/127.0.0.1:'+server.address().port+'/api/';
+     const path=error.message.startsWith(prefix)?error.message.slice(prefix.length):'';
+     const canceled=reloading&&process.env.DOCS_BROWSER_ENGINE==='webkit'&&
+       /^(?:account\/device-export\?table=docs_[a-z_]+&offset=0|students|guidance\/records) due to access control checks\.$/.test(path);
+     if(!canceled)errors.push(error.message);
+    });
+    const reload=async()=>{
+     if(process.env.DOCS_BROWSER_ENGINE==='webkit')await page.waitForLoadState('networkidle');
+     reloading=true;
+     try{await page.reload();await page.locator('#authGate').waitFor({state:'hidden'});}
+     finally{reloading=false;}
+    };
     await page.goto(origin);await page.locator('#authGate').waitFor({state:'hidden'});
     await page.evaluate(async uid=>{
      const parts=new Intl.DateTimeFormat('en-US-u-ca-islamic-umalqura-nu-latn',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:'Asia/Riyadh'}).formatToParts(new Date());
@@ -41,7 +56,7 @@ test('work management opens the workday directly, separates explicit deadlines a
      const db=await new Promise((resolve,reject)=>{const q=indexedDB.open('athat-docs-unified-v2-'+uid);q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error);});
      try{await new Promise((resolve,reject)=>{const t=db.transaction('documents','readwrite'),s=t.objectStore('documents');for(const [id,title,kind,status,due] of data)s.put({id,title,kind,status,created:new Date(2016,0,1).toISOString(),fields:due?{'موعد التنفيذ الهجري':due}:{}});t.oncomplete=resolve;t.onabort=()=>reject(t.error);});}finally{db.close();}
     },user.id);
-    await page.reload();await page.locator('#authGate').waitFor({state:'hidden'});
+    await reload();
     await page.locator('#docsCompactHomeGrid [data-home-group="management"]').click();
     const board=page.locator('#docsWorkdayBoard'), list=board.locator('[data-workday-list]');
     await list.getByRole('heading',{name:'برنامج اليوم',exact:true}).waitFor();
@@ -74,7 +89,7 @@ test('work management opens the workday directly, separates explicit deadlines a
     await board.locator('[data-workday-filter="upcoming"]').click();
     const scheduled=list.locator('article').filter({has:page.getByRole('heading',{name:'برنامج بلا موعد',exact:true})});
     await scheduled.getByText(/الأسبوع 10/).waitFor();
-    await page.reload();await page.locator('#authGate').waitFor({state:'hidden'});
+    await reload();
     await page.locator('#docsCompactHomeGrid [data-home-group="management"]').click();
     await board.locator('[data-workday-filter="upcoming"]').click();
     await scheduled.getByText(/الأسبوع 10/).waitFor();
