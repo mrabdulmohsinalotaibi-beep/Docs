@@ -1280,7 +1280,7 @@ html[data-docs-screen-locked] body{overflow:hidden;background:#484443!important}
 <button type="button" id="saveLocalPrograms">مراجعة واعتماد البرامج في جهازي</button>
 <button type="button" id="clearLocalPrograms">مسح البرامج المحلية لهذا الحساب والإدارة</button>
 </section><section class="ai-panel" id="athatAi" aria-label="مساعد مستندات الذات الذكي">
-<h3>الموجّه الذكي</h3><p class="muted">ابدأ بعنوان عام، ثم اختر البحث وكتابة المستند أو التعبئة من المعلومات المتاحة. النص المقترح يحتاج مراجعتك قبل الحفظ؛ لا يُعدّ إثباتًا للتنفيذ.</p>
+<h3>الموجّه الذكي</h3><p id="docsAiTrialStatus" class="muted" role="status" hidden></p><p class="muted">ابدأ بعنوان عام، ثم اختر البحث وكتابة المستند أو التعبئة من المعلومات المتاحة. النص المقترح يحتاج مراجعتك قبل الحفظ؛ لا يُعدّ إثباتًا للتنفيذ.</p>
 <select id="aiMode" aria-label="خيارات تعبئة المستند"><option value="fill">تعبئة من المعلومات التي أدخلتها</option><option value="ideas">مسودة مقترحة بالأفكار</option><option value="rewrite">تحسين صياغة الحقول النصية</option><option value="summary">تلخيص محتوى المستند</option></select>
 <p class="muted">تراجع النص الذي سيُرسل إلى DeepSeek وتقدر تنقّحه قبل الموافقة، دون تغيير المستند.</p><textarea id="aiBrief" rows="3" placeholder="ملاحظة إضافية اختيارية، دون أسماء أو بيانات شخصية…"  aria-label="وصف المستند أو المطلوب"></textarea>
 <p class="muted">للبحث والكتابة، استخدم عنوانًا عامًا. يُرسل العنوان إلى خدمات البحث، وتُرسل النصوص المناسبة من التقرير إلى DeepSeek عند صياغته. احذف الأسماء والبيانات الشخصية قبل المتابعة.</p>
@@ -1559,11 +1559,29 @@ function aiStatus(message,bad=false){const node=$('aiNotice');node.textContent=m
 function aiClearUndo(){aiUndo=[];$('aiUndoFill').hidden=true}
 function aiResetSuggestions(){aiSuggested={};aiSuggestedSource={};$('aiSuggestions').replaceChildren();$('aiApplyAll').classList.add('hidden')}
 function aiSession(active){if(!active){aiResetSuggestions();aiStatus('')}}
+let docsAiAccessEpoch=0;
+function docsRenderAiAccess(access){
+ const el=$('docsAiTrialStatus');if(!el)return;
+ if(!access){el.textContent='';el.hidden=true;return;}
+ el.hidden=false;
+ el.textContent=access.unlimited?'بلس مفعّل · جميع أعمال الذكاء متاحة':access.remaining?
+  'باقي '+access.remaining+' من '+access.limit+' أعمال مجانية بالذكاء':
+  'استخدمت الأعمال التجريبية العشرة. لتفعيل بلس تواصل مع إدارة الموقع، أو أكمل يدويًا مجانًا.';
+}
+async function docsRefreshAiAccess(){
+ const owner=activeUser,seq=++docsAiAccessEpoch;
+ try{const r=await fetch('/api/ai/access',{credentials:'same-origin',cache:'no-store'}),d=await r.json();
+  if(seq===docsAiAccessEpoch&&owner===activeUser&&r.ok&&d.access)docsRenderAiAccess(d.access);
+ }catch{}
+}
+document.addEventListener('athat-docs-logout',()=>{docsAiAccessEpoch++;docsRenderAiAccess(null)});
 async function aiRequest(url,body,token){
+ const owner=activeUser;
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),60000);
  try{
   const response=await fetch(url,{method:'POST',headers:{'content-type':'application/json',...(token?{'authorization':'Bearer '+token}:{})},body:JSON.stringify(body),signal:controller.signal,cache:'no-store',credentials:'same-origin'});
   const payload=await response.json().catch(()=>({}));
+  if(owner===activeUser&&payload.access){docsAiAccessEpoch++;docsRenderAiAccess(payload.access);}
   if(!response.ok||payload.ok===false)throw Error(payload.message||payload.code||('فشل الطلب ('+response.status+')'));
   return payload;
  }finally{clearTimeout(timer)}
@@ -1799,8 +1817,8 @@ $('aiGenerate').onclick=async()=>{
   if(!eligible.length)return aiStatus('لا توجد حقول مناسبة لهذا الخيار.',true);
   const brief=(mode==='fill'?[note,context].filter(Boolean).join('\n'):note).slice(0,4000)||
    (mode==='rewrite'?'أعد صياغة النصوص المعروضة دون إضافة وقائع.':'اقترح مسودة مهنية لهذا النوع من السجلات.');
-  for(let start=0;start<eligible.length;start+=12){
-   const batch=eligible.slice(start,start+12);
+  {
+   const batch=eligible.slice(0,45);
    const requestFields=batch.map(({el,label},i)=>({name:'f'+i,label,type:el.tagName==='TEXTAREA'?'textarea':'text',options:el.tagName==='SELECT'?[...el.options].map(option=>option.value).filter(Boolean).slice(0,12).map(value=>value.slice(0,100)):[]}));
    const values=Object.fromEntries(batch.map((f,i)=>['f'+i,mode==='rewrite'?f.value.slice(0,450):'']));
    plan.push({body:{recordType,brief,mode,fields:requestFields,values},batch});
@@ -2040,6 +2058,7 @@ function docsOpenExecutionDraft(field,isCurrent,onApply){
   try{
    const response=await fetch('/api/ai/deepseek',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},signal:controller.signal,cache:'no-store',body:JSON.stringify({mode:'execution-draft',notes:reviewed})});
    const data=await response.json().catch(()=>({}));
+   if(open()&&data.access){docsAiAccessEpoch++;docsRenderAiAccess(data.access)}
    if(!response.ok||typeof data.draft!=='string'||!data.draft.trim())throw Error(data.message||'تعذّرت الصياغة. بقي نص السجل كما هو.');
    if(!open())return;
    output.value=data.draft;result.hidden=false;apply.hidden=false;send.hidden=true;
@@ -6099,6 +6118,10 @@ refreshAdminUsers=async function(){
      };actions.append(btn)
     }c.append(actions);
    }
+   if(user.status==='active'&&user.role!=='owner'){
+    const plan=document.createElement('button');plan.type='button';plan.className='btn';plan.textContent='إدارة اشتراك بلس';
+    plan.onclick=()=>{docsAdminOpenTab('subscriptions');planEmail.value=user.email;void manageDocsPlan(user.email);};c.append(plan);
+   }
    adminResults.append(c)
   }
   filterAdminUsers();
@@ -7196,6 +7219,9 @@ adminUIStyle.textContent=`
 #docsAdminPanel .admin-tools input{min-width:0;flex:1 1 230px;padding:12px;border:1px solid #D5D1C8;border-radius:10px;background:#fff}
 #docsAdminPanel #docsAdminResults{display:grid;gap:10px}
 #docsAdminPanel .admin-user-card{border:1px solid #D5D1C8;padding:13px;border-radius:12px;overflow-wrap:anywhere;background:#fff}
+#docsPlanDetails h4{margin-block:14px 6px}
+#docsPlanDetails .row{display:flex;gap:8px;flex-wrap:wrap;margin-block:12px}
+#docsPlanDetails ol{padding-inline-start:1.4rem}
 #docsAdminPanel .admin-empty{padding:18px;border-radius:12px;background:#ECE9E0;color:#625E5B}
 #docsAdminPanel button:focus-visible{outline:3px solid #484443;outline-offset:2px}
 #docsSettingsHub .ds-modern{max-width:1200px;margin-inline:auto}
@@ -7207,13 +7233,13 @@ workspacePages.admin.prepend(adminUIStyle);
 const adminHero=document.createElement('header');adminHero.className='admin-hero';adminHero.append(adminHeading,adminCaption);
 const adminTabs=document.createElement('nav');adminTabs.className='admin-tabs';adminTabs.setAttribute('role','tablist');adminTabs.setAttribute('aria-label','أقسام إدارة الموقع');
 const adminPanes={};
-for(const [key,label] of [['overview','نظرة عامة'],['alerts','التنبيهات'],['users','الحسابات']]){
+for(const [key,label] of [['overview','نظرة عامة'],['alerts','التنبيهات'],['users','الحسابات'],['subscriptions','اشتراكات بلس']]){
  const tab=document.createElement('button');tab.type='button';tab.className='admin-tab';tab.dataset.adminTab=key;tab.setAttribute('role','tab');tab.textContent=label;adminTabs.append(tab);
  const pane=document.createElement('section');pane.className='admin-pane';pane.dataset.adminPane=key;pane.setAttribute('role','tabpanel');pane.hidden=true;adminPanes[key]=pane;adminPanel.append(pane);
  tab.onclick=()=>docsAdminOpenTab(key);
 }
 adminPanel.prepend(adminHero,adminTabs);
-const adminOverview=document.createElement('div');adminOverview.innerHTML='<h3>مركز إدارة الموقع</h3><p class="muted">اختر القسم المطلوب. طلبات التسجيل لا تُعتمد تلقائيًا.</p><div class="admin-quick"><button type="button" data-admin-open="alerts"><strong>التنبيهات</strong><small>طلبات وتحديثات تحتاج مراجعتك</small></button><button type="button" data-admin-open="users"><strong>حسابات المستخدمين</strong><small>المراجعة والاعتماد وإدارة الطلبات</small></button></div>';
+const adminOverview=document.createElement('div');adminOverview.innerHTML='<h3>مركز إدارة الموقع</h3><p class="muted">اختر القسم المطلوب. طلبات التسجيل لا تُعتمد تلقائيًا.</p><div class="admin-quick"><button type="button" data-admin-open="alerts"><strong>التنبيهات</strong><small>طلبات وتحديثات تحتاج مراجعتك</small></button><button type="button" data-admin-open="users"><strong>حسابات المستخدمين</strong><small>المراجعة والاعتماد وإدارة الطلبات</small></button><button type="button" data-admin-open="subscriptions"><strong>اشتراكات بلس</strong><small>التفعيل والتمديد والتجميد ومراجعة المحاولات</small></button></div>';
 adminPanes.overview.append(adminOverview);
 adminOverview.querySelectorAll('[data-admin-open]').forEach(button=>button.onclick=()=>docsAdminOpenTab(button.dataset.adminOpen));
 adminPanes.alerts.append(adminNotificationsPanel);
@@ -7231,6 +7257,48 @@ function docsAdminOpenTab(tab){
  if(tab==='alerts'&&!adminNotificationsPanel.querySelector('#docsAdminAlertsList').children.length)refreshAdminNotifications();
 }
 function filterAdminUsers(){const term=adminUserSearch.value.trim().toLocaleLowerCase();let visible=0;for(const card of adminResults.querySelectorAll('.admin-user-card')){const show=!term||card.textContent.toLocaleLowerCase().includes(term);card.hidden=!show;if(show)visible++}const empty=adminResults.querySelector('.admin-empty');if(empty)empty.remove();if(term&&!visible){const msg=document.createElement('p');msg.className='admin-empty';msg.textContent='لا توجد حسابات تطابق البحث.';adminResults.append(msg)}}
+const adminPlans=adminPanes.subscriptions;
+adminPlans.innerHTML='<h3>إدارة اشتراك بلس</h3><p class="muted">ابحث ببريد الحساب المُفعّل. التجربة عشرة أعمال ناجحة لكل حساب، وإدارة الاشتراك لا تعرض أي سجل أو محتوى شخصي.</p><form class="admin-tools" id="docsPlanSearch"><label for="docsPlanEmail">بريد الحساب</label><input id="docsPlanEmail" type="email" maxlength="254" dir="ltr" required><button class="primary" type="submit">عرض الاشتراك</button></form><p id="docsPlanNotice" role="status"></p><section id="docsPlanDetails" class="admin-user-card" hidden></section>';
+const planForm=adminPlans.querySelector('form'),planEmail=$('docsPlanEmail'),planNotice=$('docsPlanNotice'),planDetails=$('docsPlanDetails');
+const planLabels={owner:'مالك الموقع',free:'مجاني',plus:'بلس فعّال',frozen:'بلس مجمّد',expired:'بلس منتهٍ',cancelled:'بلس ملغى'};
+const planActions={month:'إضافة شهر',year:'إضافة سنة',freeze:'تجميد الاشتراك',resume:'استئناف الاشتراك',cancel:'إلغاء بلس'};
+const planDate=value=>new Intl.DateTimeFormat('ar-SA',{calendar:'gregory',timeZone:'Asia/Riyadh',dateStyle:'medium',timeStyle:'short'}).format(new Date(value));
+let planEpoch=0;
+function renderAdminPlan(result){
+ const access=result.access,info=document.createElement('h4'),summary=document.createElement('p'),timing=document.createElement('p');
+ info.textContent=result.account.name+' · '+result.account.email;
+ summary.textContent=planLabels[access.status]+' · المجاني المستخدم: '+access.used+' من '+access.limit+' · المتبقي: '+access.remaining;
+ timing.textContent=access.expiresAt?'تاريخ الانتهاء: '+planDate(access.expiresAt):access.frozenMs?'المدة المحفوظة أثناء التجميد: '+Math.ceil(access.frozenMs/86400000)+' يومًا (تقريبًا).':'لا يوجد تاريخ انتهاء حالي.';
+ const actions=document.createElement('div');actions.className='row';
+ const choices=access.status==='owner'?[]:['month','year',...(access.status==='plus'?['freeze','cancel']:access.status==='frozen'?['resume','cancel']:[])];
+ for(const key of choices){
+  const button=document.createElement('button');button.type='button';button.className='btn';button.textContent=planActions[key];
+  button.onclick=()=>{
+   if(!confirm(planActions[key]+' للحساب '+result.account.email+'؟ لن يُعدّل هذا الإجراء سجلات الحساب.'))return;
+   manageDocsPlan(result.account.email,key,result.version);
+  };actions.append(button);
+ }
+ const h=document.createElement('h4');h.textContent='آخر تعديلات الاشتراك';
+ const log=document.createElement('ol');
+ for(const entry of result.history||[]){const li=document.createElement('li');li.textContent=(planActions[entry.action]||'تعديل الاشتراك')+' · '+planDate(entry.changed_at);log.append(li)}
+ if(!log.childElementCount){const li=document.createElement('li');li.textContent='لا توجد تعديلات مسجلة بعد.';log.append(li)}
+ planDetails.replaceChildren(info,summary,timing,actions,h,log);planDetails.hidden=false;
+}
+async function manageDocsPlan(email,action='inspect',version=''){
+ if(adminHeaderTools.hidden)return;
+ const seq=++planEpoch;planDetails.hidden=true;planDetails.replaceChildren();planNotice.textContent='جارٍ تحميل الاشتراك…';
+ try{
+  const reply=await fetch('/api/admin/subscriptions',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'content-type':'application/json'},body:JSON.stringify({email,action,version,confirmed:action!=='inspect'})});
+  const result=await reply.json();
+  if(seq!==planEpoch||adminHeaderTools.hidden)return;
+  if(!reply.ok||!result.ok)throw Error(result.message||'تعذّر جلب الاشتراك.');
+  renderAdminPlan(result);planNotice.textContent=action==='inspect'?'':'حُفظ تعديل الاشتراك.';
+ }catch(e){if(seq===planEpoch&&!adminHeaderTools.hidden)planNotice.textContent=e.message}
+}
+planForm.onsubmit=e=>{e.preventDefault();void manageDocsPlan(planEmail.value.trim())};
+planEmail.addEventListener('input',()=>{planEpoch++;planDetails.hidden=true;planDetails.replaceChildren();planNotice.textContent=''});
+document.addEventListener('athat-docs-logout',()=>{adminHeaderTools.hidden=true;planEpoch++;planEmail.value='';planNotice.textContent='';planDetails.hidden=true;planDetails.replaceChildren();adminResults.replaceChildren()});
+
 adminUserSearch.addEventListener('input',filterAdminUsers);
 docsAdminOpenTab('overview');
 
@@ -7452,9 +7520,9 @@ document.body.append($('s360A4Preview'));
  }
  const assistantToggle=document.createElement('button');assistantToggle.type='button';assistantToggle.className='btn docs-program-disclosure';assistantToggle.textContent='المساعد الذكي';assistantToggle.hidden=true;
  if(aiPanel)aiPanel.before(assistantToggle);
- assistantToggle.onclick=()=>{aiPanel.hidden=!aiPanel.hidden;assistantToggle.setAttribute('aria-expanded',String(!aiPanel.hidden))};
+ assistantToggle.onclick=()=>{aiPanel.hidden=!aiPanel.hidden;assistantToggle.setAttribute('aria-expanded',String(!aiPanel.hidden));if(!aiPanel.hidden)void docsRefreshAiAccess()};
  const aiEntry=document.createElement('button');aiEntry.type='button';aiEntry.id='docsAiEntry';aiEntry.className='btn';aiEntry.textContent='✦ البحث والكتابة بالموجّه الذكي';basic.after(aiEntry);
- aiEntry.onclick=()=>{if(!aiPanel)return;if(editor.hasAttribute('data-compact-program')){aiPanel.hidden=false;assistantToggle.setAttribute('aria-expanded','true')}else setStep(1);aiPanel.scrollIntoView({block:'start',behavior:'auto'});$('aiResearch').focus({preventScroll:true})};
+ aiEntry.onclick=()=>{if(!aiPanel)return;if(editor.hasAttribute('data-compact-program')){aiPanel.hidden=false;assistantToggle.setAttribute('aria-expanded','true')}else setStep(1);void docsRefreshAiAccess();aiPanel.scrollIntoView({block:'start',behavior:'auto'});$('aiResearch').focus({preventScroll:true})};
  let active=0;
  function setStep(index){
   const compact=editor.hasAttribute('data-compact-program');

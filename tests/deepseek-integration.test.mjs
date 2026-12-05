@@ -63,7 +63,7 @@ test('research searches the public topic, passes sources to the writer, and retu
   return Response.json({choices:[{message:{content:JSON.stringify({suggestions:{f0:'ستُراجع سجلات التأخر أسبوعيًا.'},sourceIds:[1,2,999]})}}]});
  };
  const run=vm.runInNewContext(code.slice(start,stop)+'\n(async(request,env)=>{const url=new URL(request.url),path=url.pathname;'+code.slice(routeStart,routeEnd)+'})',{
-  URL,URLSearchParams,AbortSignal,fetch,docsIdent:async()=>({id:'test'}),json:(body,status=200)=>Response.json(body,{status})
+  URL,URLSearchParams,AbortSignal,fetch,docsAiWithAccess:(_env,_user,generate)=>generate(),docsIdent:async()=>({id:'test'}),json:(body,status=200)=>Response.json(body,{status})
  });
  const topic='خفض التأخر الصباحي';
  const origin='https://docs.athat.app';
@@ -89,7 +89,7 @@ test('execution drafting sends only approved notes to the provider and guards da
  const routeStart=code.indexOf('if(path==="/api/ai/deepseek")'),routeEnd=code.indexOf('if(path==="/api/ai/smart-fill"',routeStart);
  let signedIn=true,answer='',calls=[];
  const run=vm.runInNewContext('(async(request,env)=>{const url=new URL(request.url),path=url.pathname;'+code.slice(routeStart,routeEnd)+'})',{
-  URL,AbortSignal,docsIdent:async()=>signedIn?{id:'fixture'}:null,json:(body,status=200)=>Response.json(body,{status}),
+  URL,AbortSignal,docsAiWithAccess:(_env,_user,generate)=>generate(),docsIdent:async()=>signedIn?{id:'fixture'}:null,json:(body,status=200)=>Response.json(body,{status}),
   fetch:async(url,opts)=>{calls.push({url,body:JSON.parse(opts.body)});return Response.json({choices:[{message:{content:JSON.stringify({draft:answer})}}]})}
  });
  const origin='https://docs.athat.app',notes='نفّذنا ورشة مع ١٢ مشاركًا، وناقشنا أمثلة عامة.';
@@ -113,7 +113,7 @@ test('minutes and report drafts send only reviewed points and do not invent date
  const routeStart=code.indexOf('if(path==="/api/ai/deepseek")'),routeEnd=code.indexOf('if(path==="/api/ai/smart-fill"',routeStart);
  let response={},bodies=[];
  const run=vm.runInNewContext('(async(request,env)=>{const url=new URL(request.url),path=url.pathname;'+code.slice(routeStart,routeEnd)+'})',{
-  URL,AbortSignal,docsIdent:async()=>({id:'fixture'}),json:(body,status=200)=>Response.json(body,{status}),
+  URL,AbortSignal,docsAiWithAccess:(_env,_user,generate)=>generate(),docsIdent:async()=>({id:'fixture'}),json:(body,status=200)=>Response.json(body,{status}),
   fetch:async(url,opts)=>{bodies.push(JSON.parse(opts.body));return Response.json({choices:[{message:{content:JSON.stringify(response)}}]})}
  });
  const origin='https://docs.athat.app';
