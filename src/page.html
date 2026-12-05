@@ -2993,7 +2993,7 @@ const docsPortfolioTerms=[
  {key:'1448-1',label:'الفصل الأول ١٤٤٨ هـ',start:'1448-03-10',end:'1448-07-29'}
 ];
 const docsPortfolioAll={key:'all',label:'جميع الفترات',start:'',end:''};
-let docsPortfolioPeriod=null,docsPortfolioRenderToken=0;
+let docsPortfolioPeriod=null,docsPortfolioDraft=null,docsPortfolioRenderToken=0;
 function docsPortfolioActivePeriod(){
  const today=docsChronologyKey(hijriToday());
  return docsPortfolioPeriod||docsPortfolioTerms.find(term=>term.start<=today&&today<=term.end)||docsPortfolioAll;
@@ -3066,6 +3066,9 @@ function docsPortfolioHighlight(entry,isCurrent){
 function docsRenderProfessionalPortfolio(rows){
  const host=$('docs'),owner=activeUser,ownerDb=db;
  const token=++docsPortfolioRenderToken,period=docsPortfolioActivePeriod();
+ const deskFocus=host.contains(document.activeElement)?document.activeElement:null;
+ const focusedDate=deskFocus?.getAttribute('aria-label');
+ const cursor=deskFocus instanceof HTMLInputElement?[deskFocus.selectionStart,deskFocus.selectionEnd]:null;
  host.replaceChildren();
  const share=$('printPortfolio');
  if(!owner||!ownerDb){share.disabled=true;return}
@@ -3075,11 +3078,16 @@ function docsRenderProfessionalPortfolio(rows){
  intro.querySelector('[data-period-summary]').textContent=docsPortfolioPeriodLabel(period);
  const select=intro.querySelector('select'),dates=intro.querySelector('.portfolio-dates'),[start,end]=dates.querySelectorAll('input');
  for(const term of [...docsPortfolioTerms].reverse())select.add(new Option(term.label,term.key));
- select.add(new Option('جميع الفترات','all'));select.add(new Option('فترة هجرية مخصصة','custom'));select.value=period.key;
- start.value=docsPortfolioDate(period.start);end.value=docsPortfolioDate(period.end);dates.hidden=period.key!=='custom';
+ select.add(new Option('جميع الفترات','all'));select.add(new Option('فترة هجرية مخصصة','custom'));select.value=docsPortfolioDraft?'custom':period.key;
+ start.value=docsPortfolioDraft?.start??docsPortfolioDate(period.start);
+ end.value=docsPortfolioDraft?.end??docsPortfolioDate(period.end);
+ dates.hidden=select.value!=='custom';
+ const rememberDraft=()=>{docsPortfolioDraft={start:start.value,end:end.value};};
+ start.oninput=rememberDraft;end.oninput=rememberDraft;
  select.onchange=()=>{
   intro.querySelector('[data-date-status]').textContent='';dates.hidden=select.value!=='custom';
-  if(!dates.hidden){start.focus();return}
+  if(!dates.hidden){rememberDraft();start.focus();return}
+  docsPortfolioDraft=null;
   docsPortfolioPeriod=docsPortfolioTerms.find(term=>term.key===select.value)||docsPortfolioAll;draw();
  };
  dates.querySelector('[data-apply]').onclick=()=>{
@@ -3087,10 +3095,17 @@ function docsRenderProfessionalPortfolio(rows){
   if(first.length!==10||last.length!==10||first>last||!/^14/.test(docsLatinDigits(start.value))||!/^14/.test(docsLatinDigits(end.value))){
    intro.querySelector('[data-date-status]').textContent='أدخل تاريخين هجريين بالترتيب بصيغة سنة/شهر/يوم.';return;
   }
-  docsPortfolioPeriod={key:'custom',start:first,end:last};draw();
+  docsPortfolioDraft=null;docsPortfolioPeriod={key:'custom',start:first,end:last};draw();
  };
  const main=document.createElement('div');main.className='portfolio-term-content';
  host.append(intro,main);
+ if(docsPortfolioDraft&&!dates.hidden){
+  const dateField=[start,end].find(input=>input.getAttribute('aria-label')===focusedDate);
+  if(dateField){
+   dateField.focus({preventScroll:true});
+   if(cursor&&cursor.every(Number.isInteger))dateField.setSelectionRange(...cursor);
+  }
+ }
  $('nativeDocsNotice').textContent='تُجمع بيانات الملف تلقائيًا من الأعمال الأصلية والمتابعات المتاحة.';
  $('nativeDocsCount').textContent=guidanceLoadInFlight?'جارٍ استرجاع أعمال حسابك لملف الإنجاز…':'';
  $('portfolioActions').classList.remove('hidden');share.disabled=true;
@@ -3145,7 +3160,7 @@ function docsRenderProfessionalPortfolio(rows){
  }
 }
 document.addEventListener('athat-docs-logout',()=>{
- docsPortfolioRenderToken++;docsPortfolioPeriod=null;$('docsPortfolioShare')?.remove();
+ docsPortfolioRenderToken++;docsPortfolioPeriod=null;docsPortfolioDraft=null;$('docsPortfolioShare')?.remove();
  if(tab==='portfolio')$('docs').replaceChildren();
 });
 

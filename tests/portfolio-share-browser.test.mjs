@@ -14,7 +14,11 @@ test('the actual portfolio preview and A4 print carry aggregates, not private re
     res.writeHead(200,{'content-type':'application/json','cache-control':'no-store'}).end(JSON.stringify(reply));return;
    }
    const response=await worker.fetch(new Request(url),{});
-   res.writeHead(response.status,Object.fromEntries(response.headers)).end(Buffer.from(await response.arrayBuffer()));
+   const body=url.searchParams.has('fixture-redraw')?(await response.text()).replace(
+    'function docsRenderProfessionalPortfolio(rows){',
+    'window.testPortfolioRedraw=()=>draw();function docsRenderProfessionalPortfolio(rows){'
+   ):Buffer.from(await response.arrayBuffer());
+   res.writeHead(response.status,Object.fromEntries(response.headers)).end(body);
   }catch{res.writeHead(500).end();}
  });
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
@@ -25,7 +29,7 @@ test('the actual portfolio preview and A4 print carry aggregates, not private re
   for(const viewport of [{width:390,height:820},{width:820,height:1180}]){
    const page=await browser.newPage({viewport,serviceWorkers:'block'});
    try{
-    await page.goto(origin);await page.locator('#appMain').waitFor({state:'visible'});
+    await page.goto(origin+'/?fixture-redraw=1');await page.locator('#appMain').waitFor({state:'visible'});
     await page.evaluate(async id=>{
      const db=await new Promise((resolve,reject)=>{const q=indexedDB.open('athat-docs-unified-v2-'+id);q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error);});
      try{await new Promise((resolve,reject)=>{
@@ -40,6 +44,9 @@ test('the actual portfolio preview and A4 print carry aggregates, not private re
     await page.locator('#workspace-section [data-section-action="main"]').click();
     await page.getByLabel('فترة ملف الإنجاز').selectOption('custom');
     await page.getByLabel('بداية الفترة').fill('1448/05/08');
+    await page.evaluate(()=>window.testPortfolioRedraw());
+    assert.equal(await page.getByLabel('فترة ملف الإنجاز').inputValue(),'custom');
+    assert.equal(await page.getByLabel('بداية الفترة').inputValue(),'1448/05/08');
     await page.getByLabel('نهاية الفترة').fill('1448/05/10');
     await page.getByRole('button',{name:'عرض الفترة',exact:true}).click();
     await page.locator('#docs').getByText('PRIVATE_TITLE_MARK',{exact:true}).waitFor();
