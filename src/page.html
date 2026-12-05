@@ -61,10 +61,10 @@ header.top small{color:#EDF5F9}
 .docs-storage-summary p,.docs-storage-summary details{font-size:13px;line-height:1.9;overflow-wrap:anywhere}.docs-storage-summary summary{cursor:pointer;margin-top:12px;font-weight:650}
 .docs-editor-save-status{padding:11px 13px;border:1px solid #D8E5EB;border-radius:10px;background:#EDF5F9;font-size:13px;line-height:1.8;overflow-wrap:anywhere}
 .docs-editor-save-status[data-state=saved]{color:#24553b;border-color:#8eb39a;background:#f0f7f1}.docs-editor-save-status[data-state=error]{color:#8a2920;border-color:#c78e87;background:#fff1ef}
-#docsAiOutboundReview{width:min(92vw,42rem);max-height:87dvh;overflow:auto;box-sizing:border-box;border:1px solid #d4d0c8;border-radius:14px;padding:1rem;background:#fff;color:#484443}
-#docsAiOutboundReview::backdrop{background:#211d1bcc}
+#docsContextAiResult,#docsAiOutboundReview{width:min(92vw,42rem);max-height:87dvh;overflow:auto;box-sizing:border-box;border:1px solid #d4d0c8;border-radius:14px;padding:1rem;background:#fff;color:#484443}
+#docsContextAiResult::backdrop,#docsAiOutboundReview::backdrop{background:#211d1bcc}
 #docsAiOutboundReview [data-ai-outbound-fields]{display:grid;gap:.6rem;margin-block:.75rem}
-#docsAiOutboundReview textarea{display:block;width:100%;box-sizing:border-box;resize:vertical;margin-top:.25rem}
+#docsContextAiResult textarea,#docsAiOutboundReview textarea{display:block;width:100%;box-sizing:border-box;resize:vertical;margin-top:.25rem}
 #docsAiOutboundReview [data-ai-exact]{white-space:pre-wrap;overflow-wrap:anywhere;direction:ltr;unicode-bidi:plaintext;font-size:.8rem}
 #docsAiOutboundReview [data-ai-outbound-status]{color:#8f2e21}
 .ai-panel{border:1px solid #D8E5EB;background:#FFFFFF;border-radius:12px;padding:12px;margin:12px 0;display:grid;gap:9px}
@@ -1571,7 +1571,7 @@ function docsAiEditorCurrent(){
  return ()=>!!owner&&docsEditorSession===session&&activeUser===owner&&$('editor').classList.contains('visible')&&
   !docsSessionLeaving&&!document.documentElement.hasAttribute('data-docs-screen-locked');
 }
-function docsReviewAiOutbound(requests,stillEditing){
+function docsReviewAiOutbound(requests,stillEditing,options={}){
  if(!stillEditing()||!navigator.onLine||document.getElementById('docsAiOutboundReview'))return Promise.resolve(null);
  const bodies=structuredClone(requests),research=bodies[0]?.mode==='research';
  return new Promise(resolve=>{
@@ -1588,7 +1588,12 @@ function docsReviewAiOutbound(requests,stillEditing){
    title.textContent=label;input.value=value;input.maxLength=max;input.rows=value.length>250?5:2;
    input.oninput=()=>{update(input.value);sync();};row.append(title,input);host.append(row);entries.push(input);
   };
-  add(research?'عنوان البحث الذي سيُرسل':'النص الأساسي الذي سيُرسل',bodies[0].brief,research?240:4000,value=>{for(const body of bodies)body.brief=value;});
+  add(options.inputLabel||(research?'عنوان البحث الذي سيُرسل':'النص الأساسي الذي سيُرسل'),bodies[0].brief,options.inputMax||(research?240:4000),value=>{for(const body of bodies)body.brief=value;});
+  let localMeasure='';
+  if(options.onLocalMeasure){
+   add('قياس الأثر المؤكد (اختياري، لا يُرسل إلى DeepSeek)','',600,value=>{localMeasure=value;});
+   entries.pop();
+  }
   for(const body of bodies){
    if(body.currentText)add('مقتطفات المستند',body.currentText,4000,value=>{body.currentText=value;});
    for(const field of body.fields||[]){
@@ -1610,11 +1615,97 @@ function docsReviewAiOutbound(requests,stillEditing){
    const suspect=entries.find(input=>privatePattern.test(input.value));
    if(suspect){status.textContent='احذف البريد أو الرقم الطويل من النص المرسل؛ لم يُرسل شيء.';suspect.focus();return;}
    if(bodies.some(body=>new TextEncoder().encode(JSON.stringify(body)).length>18000)){status.textContent='النص طويل. اختصر النصوص المعروضة قبل الإرسال.';return;}
-   approved=bodies;close();
+   options.onLocalMeasure?.(localMeasure.trim());approved=bodies;close();
   };
   document.body.append(modal);modal.showModal();
   watch.observe(document.documentElement,{attributes:true,attributeFilter:['data-docs-screen-locked']});
  });
+}
+const DOCS_CONTEXT_AI={
+ committee:{mode:'committee-tasks',button:'حوّل القرارات إلى مهام',field:'مسودة متابعة القرارات',input:'اكتب القرارات المعتمدة بعبارات عامة، ومسؤول التنفيذ (بصفته) والموعد إن كانا محددين.'},
+ report:{mode:'report-summary',button:'صِغ ملخص التقرير',field:'مسودة ملخص التقرير',input:'اكتب الأعمال المنفذة والأعداد المؤكدة فقط، دون أسماء أو بيانات فردية.'}
+};
+function docsContextAiSpec(labels,source=''){
+ if(labels.some(x=>/متابعة حالة|إجراء توجيه طلابي|الحالة الفردية|الحالة الاجتماعية|حالة فردية/.test(x)))return null;
+ if(source==='committees'||labels.some(x=>/^(?:محضر |سجل )?(?:لجنة التوجيه(?: الطلابي)?|محاضر اللجنة|مجالس الحوار(?: الطلابي)?|مجلس الطلاب)$/.test(x)))return DOCS_CONTEXT_AI.committee;
+ if(labels.some(x=>/^(?:التقارير الإرشادية|التقرير الأسبوعي|التقرير الفصلي|تقرير الإنجاز الأسبوعي|تقرير تنفيذ برنامج|تقرير الخدمات خلال فترة الاختبارات|تقرير توثيق التوجيه الجمعي|تقارير التحصيل الدراسي|ملخص التحصيل الدراسي)$/.test(x)))return DOCS_CONTEXT_AI.report;
+ return null;
+}
+function docsContextAiPanel(spec,current,locate,ensure,onApply){
+ const box=document.createElement('section');box.className='panel docs-context-ai';
+ const title=document.createElement('h3');title.textContent='مساعدة في صياغة السجل';
+ const detail=document.createElement('p');detail.className='muted';detail.textContent='اكتب النقاط التي تريد مشاركتها فقط. لا يسحب المساعد الحقول أو المرفقات من السجل.';
+ const button=document.createElement('button');button.type='button';button.className='btn';button.textContent=spec.button;
+ const notice=document.createElement('p');notice.setAttribute('role','status');
+ const alive=()=>box.isConnected&&current()&&!document.documentElement.hasAttribute('data-docs-screen-locked');
+ button.onclick=async()=>{
+  if(!alive()||button.disabled)return;
+  if(!navigator.onLine){notice.textContent='تحتاج الصياغة إلى اتصال؛ تقدر تكتب المسودة يدويًا.';return;}
+  const previous=locate()?.value??null;
+  button.disabled=true;notice.textContent='';
+  try{
+   const seed={mode:spec.mode,brief:''};
+   let measurement='';
+   const approved=await docsReviewAiOutbound([seed],alive,{inputLabel:spec.input,inputMax:1200,
+    ...(spec.mode==='report-summary'?{onLocalMeasure:value=>{measurement=value;}}:{})});
+   if(!alive())return;
+   if(!approved){notice.textContent='أُلغي الإرسال. لم تُرسل أي بيانات.';return;}
+   notice.textContent='جارٍ إعداد المسودة…';
+   const data=await aiRequest('/api/ai/deepseek',approved[0]);
+   if(!alive())return;
+   if(typeof data.draft!=='string'||!data.draft.trim())throw Error('لم ترجع صياغة قابلة للمراجعة.');
+   notice.textContent='';
+   const modal=document.createElement('dialog');modal.id='docsContextAiResult';modal.dir='rtl';
+   modal.setAttribute('aria-labelledby','docsContextAiResultHeading');
+   modal.innerHTML='<h3 id="docsContextAiResultHeading"></h3><label>مسودة قابلة للتعديل<textarea rows="9" maxlength="5500"></textarea></label><p>راجع المسودة. إضافتها لا تغيّر حالة السجل ولا تحفظه أو تنشئ مهامًا تلقائيًا.</p><p role="status"></p><div class="row"><button type="button" class="primary" data-context-apply></button><button type="button" class="btn" data-context-dismiss>إغلاق</button></div>';
+   modal.querySelector('h3').textContent=spec.field;
+   const output=modal.querySelector('textarea'),status=modal.querySelector('[role=status]'),apply=modal.querySelector('[data-context-apply]');
+   output.value=data.draft+(spec.mode==='report-summary'?'\n\nالأثر: '+(measurement||'لم يُذكر قياس للأثر.'):'');apply.textContent=previous?.trim()?'استبدال المسودة السابقة':'إضافة المسودة إلى السجل';
+   const close=()=>{if(modal.open)modal.close()};
+   const watch=new MutationObserver(()=>{if(!alive())close()});
+   document.addEventListener('athat-docs-logout',close);
+   await new Promise(resolve=>{
+    modal.addEventListener('close',()=>{watch.disconnect();document.removeEventListener('athat-docs-logout',close);modal.remove();resolve();},{once:true});
+    modal.querySelector('[data-context-dismiss]').onclick=close;
+    apply.onclick=()=>{
+     if(!alive()){close();return;}
+     if(!output.value.trim()){status.textContent='المسودة فارغة.';return;}
+     if((locate()?.value??null)!==previous){status.textContent='تغيّرت خانة المسودة. أغلق النافذة وأعد المحاولة.';return;}
+     const field=ensure();if(!field){status.textContent='انتظر انتهاء الحفظ ثم أعد المحاولة.';return;}
+     onApply(field,output.value.trim());
+     notice.textContent='أُضيفت المسودة إلى خانتها. احفظ بعد المراجعة.';
+     close();field.scrollIntoView({block:'center'});field.focus({preventScroll:true});
+    };
+    document.body.append(modal);modal.showModal();
+    watch.observe(document.documentElement,{attributes:true,attributeFilter:['data-docs-screen-locked']});
+   });
+  }catch(e){if(alive())notice.textContent='تعذّرت الصياغة: '+(e.name==='AbortError'?'انتهت مهلة الاتصال.':e.message);}
+  finally{button.disabled=false;}
+ };
+ box.append(title,detail,button,notice);return box;
+}
+function docsMountContextAiLocal(editor,doc){
+ editor.querySelector('.docs-context-ai')?.remove();
+ if(doc?.studentKey||doc?.studentName)return;
+ const t=activeTemplate,spec=docsContextAiSpec([t?.title||'',t?.canonicalTitle||'']);
+ if(!spec)return;
+ const current=docsAiEditorCurrent(),host=$('officialFields');
+ const locate=()=>Array.from(host.querySelectorAll('[data-field]')).find(x=>x.dataset.field===spec.field);
+ const ensure=()=>{
+  if(docsSaveInFlight)return null;
+  const old=locate();if(old)return old;
+  const label=document.createElement('label');label.className='wide';label.textContent=spec.field;
+  const field=document.createElement('textarea');field.dataset.field=spec.field;field.rows=5;field.maxLength=5500;
+  label.append(field);host.append(label);
+  if(!activeTemplate.fields.some(x=>x.split('|')[0]===spec.field))activeTemplate.fields.push(spec.field+'|multi');
+  return field;
+ };
+ const box=docsContextAiPanel(spec,()=>current()&&!$('docStudentSelect')?.value,locate,ensure,(field,value)=>{
+  aiManualSave=true;clearTimeout(docsAutoSaveTimer);docsAutoSaveTimer=null;docsAutoSavePending=false;
+  field.value=value;field.dispatchEvent(new Event('input',{bubbles:true}));
+  editor.querySelector('[data-jump=officialFields]')?.click();
+ });
+ $('editorHeading')?.closest('.docs-editor-header')?.after(box);
 }
 function aiFields(){
  const title=$('docTitle'),label=activeTemplate?.title==='البرامج والأعمال'?'اسم البرنامج':'عنوان السجل';
@@ -1881,6 +1972,7 @@ function edit(d,t){
  if($('editorHeading'))$('editorHeading').textContent=d?'تحرير: '+(d.title||'المستند'):'إنشاء '+activeTemplate.title;
  showPhotos();editor.classList.add('visible');
  docsProgramExecutionPane(editor);
+ docsMountContextAiLocal(editor,d);
  if($('docsCompletenessSummary'))docsReviewCompleteness();
  renderOriginalA4Live();
  requestAnimationFrame(()=>editor.scrollIntoView({behavior:'smooth',block:'start'}));
@@ -5830,6 +5922,18 @@ async function openGuidanceRecord(type,id,options={}){
    field.dataset.field=name;fieldInputs.push(field);label.append(field);form.append(label);
   }
   const save=document.getElementById('docsGuidanceSave'),notice=document.getElementById('docsGuidanceNotice');
+  const assist=!r.student_key&&!r.student_name?docsContextAiSpec([r.kind||''],r.source_table):null;
+  if(assist){
+   const locate=()=>fieldInputs.find(field=>field.dataset.field===assist.field);
+   const ensure=()=>{
+    if(save.disabled)return null;
+    if(locate())return locate();
+    const label=document.createElement('label');label.textContent=assist.field;
+    const field=document.createElement('textarea');field.dataset.field=assist.field;field.rows=5;field.maxLength=5500;
+    label.append(field);form.append(label);fieldInputs.push(field);return field;
+   };
+   form.prepend(docsContextAiPanel(assist,()=>sameRecord()&&!docsSessionLeaving,locate,ensure,(field,value)=>{field.value=value;}));
+  }
   const execution=options.programExecution===true&&type==='programs'&&r.source_table==='programs';
   let validExecution=()=>true,markExecutionSaved=()=>{},savedProgramStatus=current;
   if(execution){

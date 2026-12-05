@@ -108,3 +108,31 @@ test('execution drafting sends only approved notes to the provider and guards da
  answer='شارك 90 طالبًا.';
  assert.equal((await submit(payload)).status,502);
 });
+
+test('minutes and report drafts send only reviewed points and do not invent dates or numbers',async()=>{
+ const routeStart=code.indexOf('if(path==="/api/ai/deepseek")'),routeEnd=code.indexOf('if(path==="/api/ai/smart-fill"',routeStart);
+ let response={},bodies=[];
+ const run=vm.runInNewContext('(async(request,env)=>{const url=new URL(request.url),path=url.pathname;'+code.slice(routeStart,routeEnd)+'})',{
+  URL,AbortSignal,docsIdent:async()=>({id:'fixture'}),json:(body,status=200)=>Response.json(body,{status}),
+  fetch:async(url,opts)=>{bodies.push(JSON.parse(opts.body));return Response.json({choices:[{message:{content:JSON.stringify(response)}}]})}
+ });
+ const origin='https://docs.athat.app';
+ const submit=(mode,brief,extra={})=>run(new Request(origin+'/api/ai/deepseek',{method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify({mode,brief,...extra})}),{DEEPSEEK_API_KEY:'fixture'});
+ const minutes='قررت اللجنة مراجعة الخطة. المسؤول: منسق اللجنة. الموعد: الأسبوع الثالث.';
+ response={tasks:[{action:'مراجعة الخطة',owner:'منسق اللجنة',due:'الأسبوع الثالث'},{action:'توثيق المراجعة',owner:'قائد المدرسة',due:'الأسبوع الرابع'}]};
+ assert.equal((await submit('committee-tasks',minutes,{recordId:'unapproved'})).status,400);
+ assert.equal((await submit('committee-tasks','بيانات اتصال ٠٥٥١٢٣٤٥٦٧')).status,400);
+ assert.equal(bodies.length,0);
+ const result=await (await submit('committee-tasks',minutes)).json();
+ assert.equal(bodies[0].messages[1].content,minutes);
+ assert.match(result.draft,/المسؤول: منسق اللجنة · الموعد: الأسبوع الثالث/);
+ assert.match(result.draft,/المسؤول: غير محدد · الموعد: غير محدد/);
+ assert.doesNotMatch(result.draft,/قائد المدرسة|الأسبوع الرابع/);
+ const report='عقد لقاءان إرشاديان ومراجعة ١٢ استبانة.';
+ response={draft:'عقد لقاءان إرشاديان، ورُوجعت 12 استبانة.'};
+ assert.equal((await submit('report-summary',report,{measurement:'local only'})).status,400);
+ assert.deepEqual(await (await submit('report-summary',report)).json(),{ok:true,draft:response.draft});
+ assert.equal(bodies[1].messages[1].content,report);
+ response={draft:'نتج تحسن بنسبة 25 بالمئة'};
+ assert.equal((await submit('report-summary',report)).status,502);
+});
