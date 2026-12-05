@@ -6,11 +6,12 @@ import worker from '../worker.js';
 
 test('Copper dark branding keeps the mobile and tablet home, menu and theme preference usable',{timeout:55000},async()=>{
  const user={id:'usr_hulul_fixture',name:'حساب تجربة',loginIdentifier:'fixture@example.invalid'};
+ const student={key:'brand-test-student',name:'طالب تجريبي للألوان',student_no:'01821',grade:'الأول المتوسط',classroom:'1'};
  const server=createServer(async(req,res)=>{
   try{
    const url=new URL(req.url,'https://docs.athat.app');
    if(url.pathname.startsWith('/api/')){
-    const payload=url.pathname==='/api/auth/me'?{ok:true,user}:{ok:true,students:[],records:[],rows:[],peers:[],index:[],categories:[],hasMore:false};
+    const payload=url.pathname==='/api/auth/me'?{ok:true,user}:{ok:true,students:url.pathname==='/api/students'?[student]:[],records:[],rows:[],peers:[],index:[],categories:[],hasMore:false};
     res.writeHead(200,{'content-type':'application/json','cache-control':'no-store'}).end(JSON.stringify(payload));return;
    }
    const response=await worker.fetch(new Request(url),{});
@@ -147,6 +148,29 @@ test('Copper dark branding keeps the mobile and tablet home, menu and theme pref
    const settingsPanel=settings.locator('.ds-nav').first();
    assert.equal(await settingsPanel.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(37, 27, 19)');
    if(process.env.DOCS_BRAND_SCREENSHOTS)await page.screenshot({path:process.env.DOCS_BRAND_SCREENSHOTS+'/settings-'+width+'.png'});
+   await page.locator('#docsFixedHome').click();
+   await page.locator('#docsCompactHomeGrid [data-home-group=student-affairs]').click();
+   await page.locator('#workspace-section [data-subsection=students]').click();
+   await page.locator('#workspace-section [data-section-action=main]').click();
+   await page.locator('#studentRoster button').filter({hasText:student.name}).click();
+   const profile=page.locator('#student360Detail');
+   await profile.waitFor();
+   const profileStyle=await profile.evaluate(root=>{
+    const skin=el=>{const css=getComputedStyle(el);return [css.backgroundColor,css.color,css.backgroundImage]};
+    const action=root.querySelector('[data-professional-action=absence]')||root.querySelector('[data-professional-action]:not([data-professional-action=emergency])');
+    const upload=document.querySelector('#studentImportFile')||document.querySelector('#students360Page input[type=file]');
+    const fileButton=getComputedStyle(upload,'::file-selector-button');
+    return {surface:skin(root)[0],gradient:skin(root)[2],title:skin(root.querySelector('#student360Title'))[1],action:skin(action).slice(0,2),emergency:skin(root.querySelector('[data-professional-action=emergency]')).slice(0,2),file:[fileButton.backgroundColor,fileButton.color]};
+   });
+   assert.deepEqual(profileStyle,{surface:'rgb(37, 27, 19)',gradient:'none',title:'rgb(245, 238, 229)',action:['rgb(60, 44, 29)','rgb(245, 238, 229)'],emergency:['rgb(54, 28, 33)','rgb(255, 211, 211)'],file:['rgb(60, 44, 29)','rgb(245, 238, 229)']},'student profile at '+width);
+   const vault=profile.getByRole('button',{name:'فتح التشفير',exact:true});
+   assert.equal(await vault.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(60, 44, 29)');
+   if(process.env.DOCS_BRAND_SCREENSHOTS)await page.screenshot({path:process.env.DOCS_BRAND_SCREENSHOTS+'/profile-'+width+'.png'});
+   for(const tab of await profile.locator('#studentProfileTabs [data-s360page]').all()){
+    await tab.click();
+    assert.equal(await tab.getAttribute('aria-current'),'page');
+    assert.equal(await profile.evaluate(el=>getComputedStyle(el).backgroundImage),'none');
+   }
    await page.emulateMedia({media:'print'});
    assert.equal(await page.locator('html').evaluate(el=>getComputedStyle(el).getPropertyValue('--hulul-bg').trim()),'','dark palette must not affect print');
    assert.equal(await page.locator('#appMain').evaluate(el=>getComputedStyle(el).getPropertyValue('--docs-frame-bg').trim()),'','section frames must not affect print');
