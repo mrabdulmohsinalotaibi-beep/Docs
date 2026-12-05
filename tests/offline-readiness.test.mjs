@@ -9,9 +9,9 @@ assert.ok(match,'Embedded Service Worker source exists');
 const sw=JSON.parse(match[1]);
 const page=JSON.parse(worker.match(/^const PAGE=("(?:\\.|[^"\\])*");/)[1]);
 test('offline shell installs only when all executable assets are cached',()=>{
- assert.match(sw,/const CACHE_NAME='athat-docs-shell-v55';/);
+ assert.match(sw,/const CACHE_NAME='athat-docs-shell-v56';/);
  assert.doesNotMatch(sw,/const CACHE_NAME='athat-docs-shell-v47';/);
- for(const asset of ['/brand.svg?v=24','/brand-hulul.png?v=26','/app-icon.svg?v=26','/pwa-icon-192.png?v=26','/pwa-icon-512.png?v=26','/icon.png?v=26','/share-logo.png?v=26']) assert.ok(sw.includes(asset), 'Offline brand asset missing: '+asset);
+ for(const asset of ['/brand.svg?v=24','/brand-copper.png?v=27','/app-icon.svg?v=27','/pwa-icon-192.png?v=27','/pwa-icon-512.png?v=27','/icon.png?v=27','/share-logo.png?v=27']) assert.ok(sw.includes(asset), 'Offline brand asset missing: '+asset);
  assert.match(sw,/OFFLINE_CORE_MISSING/);
  assert.match(sw,/Promise\.all\(\['\/', '\/peer-sync\.js', '\/auto-sync\.js'\]/);
  assert.match(sw,/url\.pathname\.startsWith\('\/api\/'\)/);
@@ -34,7 +34,7 @@ test('home counts persisted original and local derived record only once',()=>{
 
 test('explicit update link checks service worker without clearing local data or forcing reload',()=>{assert.match(page,/searchParams\.get\('update'\)==='1'/);assert.match(page,/await registration\.update\(\)/);assert.match(page,/addEventListener\('online',\(\)=>check\(true\)\)/);assert.match(page,/pending\.state==='activated'/);});
 
-test('PWA manifest and service worker are permitted by restrictive application CSP',async()=>{const {default:app}=await import('data:text/javascript;base64,'+Buffer.from(worker).toString('base64'));const base='https://docs.athat.app';const home=await app.fetch(new Request(base+'/'),{});assert.equal(home.status,200);const csp=home.headers.get('content-security-policy');assert.match(csp,/default-src 'none'/);assert.match(csp,/manifest-src 'self'/);assert.match(csp,/worker-src 'self'/);const manifest=await app.fetch(new Request(base+'/manifest.webmanifest?v=19'),{});assert.equal(manifest.status,200);assert.match(manifest.headers.get('content-type'),/application\/manifest\+json/);const data=await manifest.json();assert.equal(data.theme_color,'#050d0f');assert.equal(data.id,'/');assert.equal(data.start_url,'/');assert.equal(data.display,'standalone');for(const size of [192,512]){const icon=data.icons.find(i=>i.sizes===size+'x'+size);assert.ok(icon);const response=await app.fetch(new Request(base+icon.src),{});assert.equal(response.status,200);assert.equal(response.headers.get('content-type'),'image/png');const png=Buffer.from(await response.arrayBuffer());assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a');assert.equal(png.readUInt32BE(16),size);assert.equal(png.readUInt32BE(20),size);}});
+test('PWA manifest and service worker are permitted by restrictive application CSP',async()=>{const {default:app}=await import('data:text/javascript;base64,'+Buffer.from(worker).toString('base64'));const base='https://docs.athat.app';const home=await app.fetch(new Request(base+'/'),{});assert.equal(home.status,200);const csp=home.headers.get('content-security-policy');assert.match(csp,/default-src 'none'/);assert.match(csp,/manifest-src 'self'/);assert.match(csp,/worker-src 'self'/);const manifest=await app.fetch(new Request(base+'/manifest.webmanifest?v=19'),{});assert.equal(manifest.status,200);assert.match(manifest.headers.get('content-type'),/application\/manifest\+json/);const data=await manifest.json();assert.equal(data.theme_color,'#120e0a');assert.equal(data.id,'/');assert.equal(data.start_url,'/');assert.equal(data.display,'standalone');for(const size of [192,512]){const icon=data.icons.find(i=>i.sizes===size+'x'+size);assert.ok(icon);const response=await app.fetch(new Request(base+icon.src),{});assert.equal(response.status,200);assert.equal(response.headers.get('content-type'),'image/png');const png=Buffer.from(await response.arrayBuffer());assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a');assert.equal(png.readUInt32BE(16),size);assert.equal(png.readUInt32BE(20),size);}});
 
 test('legacy manifest URLs serve the same updated metadata and maskable icons keep all artwork safe',async()=>{
  const {default:app}=await import('data:text/javascript;base64,'+Buffer.from(worker).toString('base64'));
@@ -75,25 +75,25 @@ test('offline manifest is served from the local cache without attempting a netwo
  assert.equal((await response).status,200);assert.equal(network,0);assert.equal((await (await response).json()).name,'Fixture');
 });
 
-test('the original uploaded teal logo is served verbatim, independently of the A4 footer',async()=>{
+test('the original uploaded copper logo is served verbatim, independently of the A4 footer',async()=>{
  const {default:app}=await import('data:text/javascript;base64,'+Buffer.from(worker).toString('base64'));
  const base='https://docs.athat.app';
- const original=readFileSync(new URL('../assets/hulul/brand.png',import.meta.url));
- const brand=await app.fetch(new Request(base+'/brand-hulul.png?v=26'),{});
+ const original=readFileSync(new URL('../assets/copper/brand.png',import.meta.url));
+ const brand=await app.fetch(new Request(base+'/brand-copper.png?v=27'),{});
  assert.equal(brand.headers.get('content-type'),'image/png');
  assert.deepEqual(Buffer.from(await brand.arrayBuffer()),original);
- assert.match(page,/<img src="\/brand-hulul\.png\?v=26"/);
- const icon=await (await app.fetch(new Request(base+'/app-icon.svg?v=26'),{})).text();
+ assert.match(page,/<img src="\/brand-copper\.png\?v=27"/);
+ const icon=await (await app.fetch(new Request(base+'/app-icon.svg?v=27'),{})).text();
  const linked=icon.match(/data:image\/png;base64,([^"]+)/);
- assert.ok(linked);assert.deepEqual(Buffer.from(linked[1],'base64'),readFileSync(new URL('../assets/hulul/icon-192.png',import.meta.url)));
+ assert.ok(linked);assert.deepEqual(Buffer.from(linked[1],'base64'),readFileSync(new URL('../assets/copper/icon-192.png',import.meta.url)));
  const footer=await (await app.fetch(new Request(base+'/brand.svg?v=24'),{})).text();
  assert.match(footer,/linearGradient/);assert.match(footer,/fill-rule="evenodd"/);assert.doesNotMatch(footer,/<rect/);
  assert.match(page,/const ORIGINAL_ATHAT_A4_FOOTER_LOGO="\/brand\.svg\?v=24"/);
 });
 
-test('explicit PWA update accepts the deployed manifest theme',()=>{assert.match(page,/manifest\.theme_color!==['"]#050d0f['"]/);assert.doesNotMatch(page,/manifest\.theme_color!==['"]#484443['"]/);});
+test('explicit PWA update accepts the deployed manifest theme',()=>{assert.match(page,/manifest\.theme_color!==['"]#120e0a['"]/);assert.doesNotMatch(page,/manifest\.theme_color!==['"]#484443['"]/);});
 
  test('install and update keep the same app identity and expose a user-driven installation control',()=>{assert.ok(page.includes('docsInstallApp'));assert.ok(page.includes('beforeinstallprompt'));assert.ok(page.includes('docsInstallConfirm'));assert.ok(page.includes('href="/?update=1"'));assert.ok(page.includes('docs-complete-brand'));});
 
- test('public link preview uses the same square brand artwork, without any account-specific data',async()=>{const {default:app}=await import('data:text/javascript;base64,'+Buffer.from(worker).toString('base64'));const base='https://docs.athat.app';const html=await (await app.fetch(new Request(base+'/'),{})).text();assert.ok(html.includes('property="og:image" content="'+base+'/share-logo.png?v=26"'));assert.ok(html.includes('name="twitter:image" content="'+base+'/share-logo.png?v=26"'));const png=Buffer.from(await (await app.fetch(new Request(base+'/share-logo.png?v=26'),{})).arrayBuffer());const icon=Buffer.from(await (await app.fetch(new Request(base+'/pwa-icon-512.png?v=26'),{})).arrayBuffer());assert.equal(png.readUInt32BE(16),512);assert.equal(png.readUInt32BE(20),512);assert.deepEqual(png,icon);});
+ test('public link preview uses the same square brand artwork, without any account-specific data',async()=>{const {default:app}=await import('data:text/javascript;base64,'+Buffer.from(worker).toString('base64'));const base='https://docs.athat.app';const html=await (await app.fetch(new Request(base+'/'),{})).text();assert.ok(html.includes('property="og:image" content="'+base+'/share-logo.png?v=27"'));assert.ok(html.includes('name="twitter:image" content="'+base+'/share-logo.png?v=27"'));const png=Buffer.from(await (await app.fetch(new Request(base+'/share-logo.png?v=27'),{})).arrayBuffer());const icon=Buffer.from(await (await app.fetch(new Request(base+'/pwa-icon-512.png?v=27'),{})).arrayBuffer());assert.equal(png.readUInt32BE(16),512);assert.equal(png.readUInt32BE(20),512);assert.deepEqual(png,icon);});
 test('article-first home uses real canonical records and retains all services',()=>{assert.ok(page.includes("editorialHome.append(orangeSearch,compactHomeGrid,docsProfessionalQuick)"));assert.ok(page.includes("workspacePages.followup.prepend(editorialSummary)"));assert.ok(page.includes("workspacePages.documents.append(mobileRecent)"));assert.ok(page.includes("docsWorkCenterCounts(originals)"));assert.ok(page.includes("docsOpenOriginalList(b.querySelector('span').textContent"));assert.ok(page.includes("['documents','سجلاتي']"));assert.ok(page.includes("['المتابعة اليومية','المواعيد والمهام والحالات'"));assert.ok(page.includes('docs-approved-editorial-brand-v24'));assert.ok(page.includes("if(owner!==activeUser)return;docsWorkOpen(row)"));assert.ok(page.includes("editorialSummary.querySelectorAll('strong')"));});
