@@ -9609,7 +9609,11 @@ html body[data-docs-theme="terracotta"]:has(#appMain:not([hidden])) header.top{
 html body[data-docs-theme="terracotta"] header.top .brand .logo,
 html body[data-docs-theme="terracotta"]:has(#appMain:not([hidden])) header.top .brand .logo,
 html body[data-docs-theme="terracotta"]:has(#authGate:not([hidden])) header.top .brand .logo{
- background:#ddebeb!important;border:1px solid #bad4d4!important;border-radius:14px!important;margin-block:6px!important
+ background:transparent!important;border:0!important;margin-block:6px!important
+}
+html body[data-docs-theme="terracotta"] header.top .brand .logo img{
+ /* Lighten only the artwork pixels; the original PNG alpha and dimensions stay intact. */
+ filter:brightness(1.45) saturate(.94)!important
 }
 html body[data-docs-theme="terracotta"] #workspace-home #docsEditorialHome .docs-editorial-masthead{
  background:linear-gradient(125deg,#103339,#071719 57%,#293120)!important;
