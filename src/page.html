@@ -950,7 +950,7 @@ body[data-docs-theme="terracotta"] #workspaceNav button[aria-current="page"],bod
  position:relative;isolation:isolate;overflow:hidden;border-radius:21px!important;
  border:1px solid var(--docs-screen-line,#D8E5EB)!important;
  background:linear-gradient(148deg,#fff 12%,#f9f5eb 100%)!important;
- box-shadow:0 3px 0 var(--docs-screen-wash,#EDF5F9),0 12px 25px var(--docs-screen-shadow,#155B8817),inset 0 1px 0 #fff!important;
+ box-shadow:0 3px 0 var(--docs-screen-wash,#EDF5F9),0 12px 25px var(--docs-screen-shadow,#155B8817),inset 0 1px 0 var(--docs-raised-glint,#fff)!important;
  padding:21px 19px!important;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease;
 }
 .workspace-home .metrics article:before{
@@ -963,7 +963,7 @@ body[data-docs-theme="terracotta"] #workspaceNav button[aria-current="page"],bod
  position:relative;isolation:isolate;overflow:hidden;min-width:0;
  border:1px solid var(--docs-screen-line,#D8E5EB)!important;border-radius:19px!important;
  background:linear-gradient(155deg,#fffdf8 0%,var(--docs-screen-wash,#EDF5F9) 100%)!important;
- box-shadow:0 3px 0 var(--docs-screen-wash,#EDF5F9),0 9px 20px var(--docs-screen-shadow,#155B8812),inset 0 1px 0 #fff!important;
+ box-shadow:0 3px 0 var(--docs-screen-wash,#EDF5F9),0 9px 20px var(--docs-screen-shadow,#155B8812),inset 0 1px 0 var(--docs-raised-glint,#fff)!important;
  padding:18px!important;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease;
 }
 .workspace-home .template:after{
@@ -1014,7 +1014,7 @@ body[data-docs-theme=mono] .workspace-home .metrics article:before{background:li
  position:relative!important;overflow:hidden!important;border:1px solid var(--docs-screen-line,#D8E5EB)!important;
  border-radius:21px!important;padding:20px 18px!important;
  background:linear-gradient(145deg,#fffefa 0%,var(--docs-screen-wash,#EDF5F9) 100%)!important;
- box-shadow:0 4px 0 var(--docs-screen-line,#D8E5EB),0 12px 23px rgba(66,51,30,.21),inset 0 2px 0 #fff!important;
+ box-shadow:0 4px 0 var(--docs-screen-line,#D8E5EB),0 12px 23px rgba(66,51,30,.21),inset 0 2px 0 var(--docs-raised-glint,#fff)!important;
 }
 .workspace-home .docs-premium-home-stats article:before{
  content:"";position:absolute;right:0;top:15px;bottom:15px;width:5px;border-radius:0 5px 5px 0;
@@ -1025,7 +1025,7 @@ body[data-docs-theme=mono] .workspace-home .metrics article:before{background:li
  border:1px solid var(--docs-screen-line,#D8E5EB)!important;border-radius:21px!important;
  padding:19px 17px!important;min-height:128px;
  background:linear-gradient(145deg,#fffefa 0%,var(--docs-screen-wash,#EDF5F9) 100%)!important;
- box-shadow:0 5px 0 var(--docs-screen-line,#D8E5EB),0 13px 24px rgba(66,51,30,.2),inset 0 2px 0 rgba(255,255,255,.96)!important;
+ box-shadow:0 5px 0 var(--docs-screen-line,#D8E5EB),0 13px 24px rgba(66,51,30,.2),inset 0 2px 0 var(--docs-raised-glint,rgba(255,255,255,.96))!important;
  transform:translateY(0);transition:transform .17s ease,box-shadow .17s ease!important;
 }
 .workspace-home .docs-quick-grid>button:before{
@@ -1066,7 +1066,7 @@ body[data-docs-theme="mono"] .workspace-home .docs-quick-grid>button small{color
 .workspace-page:not(.workspace-home) :is(.panel,.s360-filter-panel,.s360-kpi,.student-detail,.docs-records-table-wrap,.docs-records-preview,.docs-records-preview-content,.msg-center,.msg-recipients,.msg-dispatch,.msg-archive-item,.msg-compose-ai,.ai-panel,.settings-operations>*,.student-import-mapping){
  border:1px solid var(--docs-raised-edge)!important;border-radius:20px!important;
  background:var(--docs-raised-surface)!important;
- box-shadow:0 3px 0 var(--docs-raised-step),0 10px 22px var(--docs-raised-shadow),inset 0 1px 0 #fff!important;
+ box-shadow:0 3px 0 var(--docs-raised-step),0 10px 22px var(--docs-raised-shadow),inset 0 1px 0 var(--docs-raised-glint,#fff)!important;
  min-width:0;max-width:100%;
 }
 .workspace-page:not(.workspace-home) :is(.panel,.s360-filter-panel,.msg-center,.settings-operations>*){padding:clamp(13px,2vw,21px)}
@@ -5567,7 +5567,7 @@ const casePanel=document.createElement('div');casePanel.id='docsStudentFieldwork
  docsAssistRender(key).catch(e=>console.warn('assistant_render_failed',e?.name));
  renderStudentA4(key);docsRenderStudentFollowups(key);loadGuidanceStudentRecords(key).catch(()=>{});$('student360LocalDocs').hidden=true;loadStudentCareDetails(key);
  const metrics=$('student360Metrics');metrics.replaceChildren();const info360=studentInsights[key]||{};const metricDefs=[['غياب',info360.absence||0],['تأخر',info360.late||0],['سلوكيات',info360.behavior||0],['سلوك إيجابي',info360.positive||0],['حالات',info360.cases||0],['جلسات',info360.interviews||0],['إحالات',info360.referrals||0]];for(const [caption,value] of metricDefs){const item=document.createElement('div'),small=document.createElement('small'),bold=document.createElement('b');item.className='s360-kpi';small.textContent=caption;bold.textContent=value;item.append(bold,small);metrics.append(item)}
- gradeRenderPlansForStudent(key).catch(()=>{});const timeline=$('student360Timeline');timeline.textContent='جارٍ تحميل السجلات المساندة…';
+ const timeline=$('student360Timeline');timeline.textContent='جارٍ تحميل السجلات المساندة…';
  try{const result=await docsOfflineFetch('/api/students/360?key='+encodeURIComponent(key));if(!isCurrent())return;timeline.replaceChildren();
   const h=document.createElement('h4');h.textContent='السجلات القديمة المساندة ('+(result.records||[]).length+') · السجلات الجديدة المهيكلة تظهر في قسم مستقل'+(result.offline?' · نسخة الجهاز؛ قد تحتاج تحديثًا':'');timeline.append(h);
   const titles={attendance:'المواظبة',behavior:'السلوك',interviews:'المقابلات والجلسات',counseling_cases:'الحالات والمتابعة',referrals:'الإحالات',free_documents:'المستندات',reports:'التقارير',comprehensive_records:'السجلات الشاملة'};
@@ -9764,6 +9764,63 @@ html body #appMain #workspace-section #docsWorkdayBoard .docs-section-frame>.doc
 #docsWorkdayBoard .docs-workday-list{gap:10px}
 #docsWorkdayBoard :is(.docs-workday-controls,.docs-workday-list)>p{
  color:var(--docs-frame-muted)!important;margin-block:0;
+}
+}
+</style>
+<style id="docs-copper-coverage">
+@media screen{
+/* Theme the app chrome, not record data, attachments, or the official sheet. */
+body[data-docs-theme="terracotta"]{
+ --docs-raised-edge:var(--hulul-border);--docs-raised-step:var(--hulul-border);
+ --docs-raised-shadow:#120e0a40;--docs-raised-glint:var(--hulul-border);--docs-raised-surface:var(--hulul-surface);
+}
+html body[data-docs-theme="terracotta"] :is(#student360Detail,#docsProgramPdfModal>section,#s360A4Preview,#s360A4Preview>.row){
+ background:var(--hulul-surface)!important;color:var(--hulul-text)!important;border-color:var(--hulul-border)!important;
+}
+html body[data-docs-theme="terracotta"] #student360Detail{
+ border:1px solid var(--hulul-border)!important;
+}
+html body[data-docs-theme="terracotta"] #student360Detail #student360Title{
+ color:var(--hulul-text)!important;
+}
+html body[data-docs-theme="terracotta"] :is(.docs-professional-grid button,.docs-professional-actions>button):not([data-professional-action=emergency],[data-quick=emergency]){
+ background:var(--hulul-action)!important;color:var(--hulul-text)!important;border-color:var(--hulul-border)!important;
+}
+html body[data-docs-theme="terracotta"] :is(.docs-professional-grid button,.docs-professional-actions>button):not([data-professional-action=emergency],[data-quick=emergency]):hover{
+ background:var(--hulul-raised)!important;border-color:var(--hulul-accent)!important;
+}
+html body[data-docs-theme="terracotta"] .docs-professional-grid [data-professional-action=emergency]{
+ background:#361c21!important;color:#ffd3d3!important;border-color:#8f535a!important;
+}
+html body[data-docs-theme="terracotta"] :is(#appMain,dialog,#authGate) input[type=file]:not(.paper *,.doc-a4 *,.s360-a4-paper *){
+ background:var(--hulul-action)!important;color:var(--hulul-text)!important;
+ border-color:var(--hulul-border)!important;color-scheme:dark;
+}
+/* Keep WebKit's native picker button in the same palette even without the standard pseudo. */
+html body[data-docs-theme="terracotta"] :is(#appMain,dialog,#authGate) input[type=file]:not(.paper *,.doc-a4 *,.s360-a4-paper *)::-webkit-file-upload-button{
+ background:var(--hulul-action)!important;color:var(--hulul-text)!important;
+ border:1px solid var(--hulul-border);border-radius:8px;padding:7px 10px;font:inherit;
+ margin-inline-end:8px;cursor:pointer;
+}
+html body[data-docs-theme="terracotta"] :is(#appMain,dialog,#authGate) input[type=file]:not(.paper *,.doc-a4 *,.s360-a4-paper *)::file-selector-button,
+html body[data-docs-theme="terracotta"] #student360Detail button:where(:not([class],[style],[data-professional-action],[data-quick],[data-s360page],.docs-professional-actions *)){
+ background:var(--hulul-action);color:var(--hulul-text);border:1px solid var(--hulul-border);
+ border-radius:8px;padding:7px 10px;font:inherit;
+}
+html body[data-docs-theme="terracotta"] :is(#appMain,dialog,#authGate) input[type=file]:not(.paper *,.doc-a4 *,.s360-a4-paper *)::file-selector-button{
+ margin-inline-end:8px;cursor:pointer;
+}
+html body[data-docs-theme="terracotta"] :is(#docsMobileViews,#docsBlogCategories,#docsMobileHealth) > summary{
+ color:var(--hulul-text)!important;
+}
+html body[data-docs-theme="terracotta"] #docsProgramPdfModal :is(a,button){
+ background:var(--hulul-action);color:var(--hulul-text);border-color:var(--hulul-border);
+}
+html body[data-docs-theme="terracotta"] :is(#workspace-section,#docsCompactHomeGrid [data-home-group],#docsFixedMenu [data-primary-group]){
+ --section-accent:var(--hulul-accent)!important;--section-tint:var(--hulul-raised)!important;
+}
+body[data-docs-theme="mono"] :is(.docs-professional-grid button,.docs-professional-actions>button):not([data-professional-action=emergency],[data-quick=emergency]){
+ background:#f2f2f2!important;color:#242424!important;border-color:#aaa!important;
 }
 }
 </style>
