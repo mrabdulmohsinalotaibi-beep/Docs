@@ -9853,6 +9853,16 @@ html body #appMain #workspace-section #docsWorkdayBoard .docs-section-frame>.doc
 <style id="docs-copper-coverage">
 @media screen{
 /* Theme the app chrome, not record data, attachments, or the official sheet. */
+/* Keep each message legible against the dark editor, including under the theme compiler. */
+html body[data-docs-theme="terracotta"] #appMain #docsEditorSaveStatus{
+ background:var(--hulul-raised)!important;color:var(--hulul-text)!important;border-color:var(--hulul-border)!important;
+}
+html body[data-docs-theme="terracotta"] #appMain #docsEditorSaveStatus[data-state="saved"]{
+ color:#ffe5c6!important;border-color:#bb854f!important;
+}
+html body[data-docs-theme="terracotta"] #appMain #docsEditorSaveStatus[data-state="error"]{
+ background:#361c21!important;color:#ffd3d3!important;border-color:#bc7379!important;
+}
 body[data-docs-theme="terracotta"]{
  --docs-raised-edge:var(--hulul-border);--docs-raised-step:var(--hulul-border);
  --docs-raised-shadow:#120e0a40;--docs-raised-glint:var(--hulul-border);--docs-raised-surface:var(--hulul-surface);

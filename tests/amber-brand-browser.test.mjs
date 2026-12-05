@@ -39,6 +39,7 @@ test('Copper dark branding keeps the mobile and tablet home, menu and theme pref
    };
    const copperFrame={background:'rgb(29, 21, 16)',band:'rgb(53, 37, 25)',text:'rgb(255, 241, 223)'};
    const errors=[];page.on('pageerror',err=>errors.push(err.message));
+   await page.addInitScript(id=>localStorage.setItem('athat-docs-local-write-consent-v1-'+id,'yes'),user.id);
    await page.goto(origin);
    await page.locator('#appMain').waitFor({state:'visible'});
    const logo=page.locator('#docsFixedHome img'), menu=page.locator('#docsFixedMenu'),content=menu.locator('.docs-account-menu-content');
@@ -179,6 +180,40 @@ test('Copper dark branding keeps the mobile and tablet home, menu and theme pref
     await tab.click();
     assert.equal(await tab.getAttribute('aria-current'),'page');
     assert.equal(await profile.evaluate(el=>getComputedStyle(el).backgroundImage),'none');
+   }
+   if(width<=820){
+    await page.locator('#docsFixedHome').click();
+    await page.locator('#docsEditorialHome [data-editorial="forms"]').click();
+    await page.locator('#templates button').first().click();
+    const status=page.locator('#docsEditorSaveStatus');
+    await status.waitFor({state:'visible'});
+    assert.equal(await status.getAttribute('role'),'status');
+    for(const state of ['draft','saved','pending','saving','error']){
+     if(state==='saved'){
+      await page.locator('#docTitle').fill('اختبار تباين حالة الحفظ');
+      const saveStep=page.locator('#editor [data-jump="saveDoc"]');
+      if(await saveStep.isVisible())await saveStep.click();
+      await page.locator('#saveDoc').click();
+      await page.locator('#docsEditorSaveStatus[data-state=saved]').waitFor();
+      assert.match(await status.innerText(),/محفوظ على هذا الجهاز/);
+     }else if(state!=='draft'){
+      // Check the computed colors for transient and failure states without manipulating storage.
+      await status.evaluate((el,state)=>el.dataset.state=state,state);
+     }
+     assert.equal(await status.getAttribute('data-state'),state);
+     const measured=await status.evaluate(el=>{
+      const css=getComputedStyle(el);
+      const luminance=value=>value.match(/\d+/g).slice(0,3).map(ch=>Number(ch)/255)
+       .map(ch=>ch<=0.04045?ch/12.92:((ch+0.055)/1.055)**2.4)
+       .reduce((sum,ch,i)=>sum+ch*[0.2126,0.7152,0.0722][i],0);
+      const tones=[luminance(css.color),luminance(css.backgroundColor)].sort((a,b)=>b-a);
+      return {color:css.color,contrast:(tones[0]+0.05)/(tones[1]+0.05)};
+     });
+     assert.ok(measured.contrast>=4.5,state+' at '+width+'px: '+measured.contrast);
+     if(state==='saved')assert.equal(measured.color,'rgb(255, 229, 198)');
+     if(state==='error')assert.equal(measured.color,'rgb(255, 211, 211)');
+     if(state==='saved'&&process.env.DOCS_BRAND_SCREENSHOTS)await status.screenshot({path:process.env.DOCS_BRAND_SCREENSHOTS+'/save-'+width+'.png'});
+    }
    }
    await page.emulateMedia({media:'print'});
    assert.equal(await page.locator('html').evaluate(el=>getComputedStyle(el).getPropertyValue('--hulul-bg').trim()),'','dark palette must not affect print');
