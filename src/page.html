@@ -8784,7 +8784,7 @@ function docsIndicatorState(state,message){
 })();
 </script><script src="/peer-sync.js" defer></script><script src="/auto-sync.js" defer></script><script>
 (()=>{const url=new URL(location.href),explicit=url.searchParams.get('update')==='1';let registration=null,busy=false,last=0;
-function notice(message){if(!explicit)return;let el=document.getElementById('docsUpdateNotice');if(!el){el=document.createElement('div');el.id='docsUpdateNotice';el.setAttribute('role','status');el.style.cssText='position:fixed;bottom:calc(16px + env(safe-area-inset-bottom, 0px));inset-inline:12px;max-width:440px;margin:auto;z-index:99999;background:#252525;color:white;padding:12px 16px;border-radius:12px;font:14px system-ui;text-align:center';document.body.append(el);const close=document.createElement('button');close.type='button';close.textContent='إغلاق';close.style.cssText='margin-inline-start:10px;padding:5px;border-radius:6px';close.onclick=()=>el.remove();el.append(document.createElement('span'),close)}el.querySelector('span').textContent=message;}
+function notice(message){if(!explicit)return;let el=document.getElementById('docsUpdateNotice');if(!el){el=document.createElement('div');el.id='docsUpdateNotice';el.setAttribute('role','status');el.style.cssText='position:fixed;bottom:calc(16px + env(safe-area-inset-bottom, 0px));inset-inline:12px;max-width:440px;margin:auto;z-index:99999;background:#252525;color:white;padding:12px 16px;border-radius:12px;font:14px system-ui;text-align:center';document.body.append(el);const close=document.createElement('button');close.type='button';close.className='btn';close.textContent='إغلاق';close.style.cssText='margin-inline-start:10px';close.onclick=()=>el.remove();el.append(document.createElement('span'),close)}el.querySelector('span').textContent=message;}
 async function check(force=false){if(!registration||busy||(!force&&Date.now()-last<60000))return;if(!navigator.onLine){notice('لا يوجد اتصال بالإنترنت. ستتم إعادة المحاولة عند الاتصال.');return;}busy=true;last=Date.now();notice('جارٍ التحقق من تحديث التطبيق…');try{await registration.update();const pending=registration.installing||registration.waiting;if(pending&&pending.state!=='activated'){await new Promise((resolve,reject)=>{let timer=setTimeout(()=>{pending.removeEventListener('statechange',changed);reject(Error('timeout'))},45000);function changed(){if(pending.state==='activated'||pending.state==='redundant'){clearTimeout(timer);pending.removeEventListener('statechange',changed);pending.state==='activated'?resolve():reject(Error('install failed'))}}pending.addEventListener('statechange',changed);changed()})}const active=await navigator.serviceWorker.ready;if(!active.active)throw Error('inactive');const manifestResponse=await fetch('/manifest.webmanifest',{cache:'no-store'});if(!manifestResponse.ok)throw Error('manifest unavailable');const manifest=await manifestResponse.json();if(manifest.theme_color!=='#120e0a'||!manifest.icons?.some(icon=>icon.src==='/pwa-icon-maskable-512.png?v=27'&&String(icon.purpose||'').split(/\s+/).includes('maskable')))throw Error('manifest not updated');notice(/Android/i.test(navigator.userAgent)?'تم التحقق من أحدث واجهة وأيقونات الموقع. يتولى Chrome تحديث شاشة البدء وأيقونة التطبيق وألوان النظام عند تحديث حزمة التطبيق المثبتة.':'تم التحقق من أحدث واجهة وأيقونات الموقع. أغلق التطبيق وافتحه مجددًا إذا لزم.');}catch{notice('تعذر إكمال التحديث. حاول مجددًا مع اتصال مستقر.')}finally{busy=false}}
 addEventListener('load',async()=>{if(!('serviceWorker' in navigator)){notice('هذا المتصفح لا يدعم تحديث التطبيق المثبت. افتح الموقع مباشرة لتحديث الواجهة.');return;}try{registration=await navigator.serviceWorker.register('/sw.js',{scope:'/',updateViaCache:'none'});await check(explicit)}catch{notice('تعذر تجهيز التحديث. تحقق من الاتصال بالإنترنت.')}document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')check()});addEventListener('online',()=>check(true));});
 })();
@@ -9411,7 +9411,6 @@ body[data-docs-theme] #workspace-home #docsCompactHomeGrid button:focus-visible{
   font:inherit;font-size:14px!important;font-weight:600;line-height:1.4;white-space:normal;
 }
 #docsFixedMenu .docs-menu-tools :is(#docsThemeButton,#docsInstallApp,#docsGoAdmin,#docsAdminBell,#logoutDocs):hover{background:#ece9e0!important}
-#docsFixedMenu .docs-menu-tools #logoutDocs{color:#8b2d25!important;background:#fff8f6!important;border-color:#ecd6d0!important;}
 #docsFixedMenu .docs-menu-tools #accountName:empty{display:none!important;}
 #docsFixedMenu .docs-menu-session{padding-top:8px;border-top:1px solid #e6e2dc}
 #docsFixedMenu .docs-menu-session #accountName:not(:empty){font-size:12px;padding-inline:8px}
@@ -9666,7 +9665,7 @@ html body[data-docs-theme="terracotta"] #workspaceNav{
  background:var(--hulul-surface)!important;border-color:var(--hulul-border)!important;color:var(--hulul-text)!important
 }
 html body[data-docs-theme="terracotta"] #docsFixedMenu[open]>summary{box-shadow:inset 0 -3px var(--hulul-accent)}
-html body[data-docs-theme="terracotta"] #docsFixedMenu :is(nav button,[data-menu-home],#docsThemeButton,#docsInstallApp,#docsGoAdmin,#docsAdminBell,#docsScreenLockShortcut),
+html body[data-docs-theme="terracotta"] #docsFixedMenu :is(nav button,[data-menu-home],#docsThemeButton,#docsInstallApp,#docsGoAdmin,#docsAdminBell,#docsScreenLockShortcut,#logoutDocs),
 html body[data-docs-theme="terracotta"] #workspaceNav button[data-workspace]:not([aria-current=page]){
  background:var(--hulul-input)!important;border-color:var(--hulul-border)!important;color:var(--hulul-text)!important
 }
@@ -9695,8 +9694,17 @@ html body[data-docs-theme="terracotta"] #workspace-home #docsProfessionalQuick [
 html body[data-docs-theme="terracotta"] #workspace-home #docsProfessionalQuick [data-quick="student"]{
  background:var(--hulul-input)!important;color:var(--hulul-text)!important;border-color:var(--hulul-border)!important
 }
-html body[data-docs-theme="terracotta"] :is(#workspace-home #docsProfessionalQuick [data-quick="emergency"],#docsFixedMenu #logoutDocs){
+html body[data-docs-theme="terracotta"] #workspace-home #docsProfessionalQuick [data-quick="emergency"]{
  background:#361c21!important;color:#ffd3d3!important;border-color:#8f535a!important
+}
+html body[data-docs-theme="terracotta"] #docsFixedMenu .docs-menu-tools #logoutDocs:not(:disabled):is(:hover,:focus-visible,:active){
+ background:var(--hulul-raised)!important;color:var(--hulul-text)!important;border-color:var(--hulul-accent)!important;
+}
+html body[data-docs-theme="terracotta"] :is(#docsUpdateNotice>button,#docsInstallPanel .docs-install-actions :is(button,a)){
+ background:var(--hulul-action)!important;color:var(--hulul-text)!important;border:1px solid var(--hulul-border)!important;
+}
+html body[data-docs-theme="terracotta"] :is(#docsUpdateNotice>button,#docsInstallPanel .docs-install-actions :is(button,a)):is(:hover,:focus-visible){
+ background:var(--hulul-raised)!important;border-color:var(--hulul-accent)!important;
 }
 html body[data-docs-theme="terracotta"] #docsSettingsHub :is(.ds-pill,.ds-welcome){
  color:var(--hulul-muted)!important;background:var(--hulul-surface)!important;border-color:var(--hulul-border)!important

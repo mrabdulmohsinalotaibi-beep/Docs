@@ -74,6 +74,15 @@ test('Copper dark branding keeps the mobile and tablet home, menu and theme pref
    assert.equal(await content.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(37, 27, 19)');
    const bounds=await content.boundingBox();
    assert.ok(bounds.x>=0&&bounds.x+bounds.width<=width+1,'menu fits viewport '+width);
+   const logout=content.getByRole('button',{name:'تسجيل خروج',exact:true});
+   const actionTone=el=>{const c=getComputedStyle(el);return [c.backgroundColor,c.color,c.borderTopColor]};
+   // Account actions are neutral; only actual emergency actions keep the alert palette.
+   const neutral=['rgb(23, 18, 14)','rgb(245, 238, 229)','rgb(113, 81, 53)'];
+   assert.deepEqual(await logout.evaluate(actionTone),neutral);
+   assert.deepEqual(await content.locator('#docsInstallApp').evaluate(actionTone),neutral);
+   await logout.hover();
+   assert.deepEqual(await logout.evaluate(actionTone),['rgb(53, 39, 26)','rgb(245, 238, 229)','rgb(207, 138, 64)']);
+   await page.mouse.move(1,1);
    if(process.env.DOCS_BRAND_SCREENSHOTS)await page.screenshot({path:process.env.DOCS_BRAND_SCREENSHOTS+'/menu-'+width+'.png'});
    await content.locator('#docsThemeButton').click();
    await content.locator('[data-theme-choice=mono]').click();
