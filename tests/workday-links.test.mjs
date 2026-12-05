@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {workdayMetadata,workdayTiming} from '../src/workday-links.mjs';
+import {workdayMetadata,workdayTiming,parseWorkdaySchedule} from '../src/workday-links.mjs';
 test('workday index projects only relationship and scheduling data',()=>{
  assert.deepEqual(workdayMetadata({'مرجع مهمة الخطة':'2-1','الأُسبوع':'الأسبوع الأول',
    dueDate:'1448/05/20', notes:'must remain private',student_name:'private',
@@ -42,4 +42,11 @@ test('account work index returns safe work metadata only to signed-in requests',
  const studentResponse=await worker.fetch(new Request(url+'?student=anonymous',{headers}),env);
  assert.equal((await studentResponse.json()).records[0].workday,undefined);
  assert.equal(dbReads,2);
+});
+
+test('workday schedule recognizes Arabic digits and validates before saving',()=>{
+ assert.deepEqual(parseWorkdaySchedule({week:'١٠',due:'١٤٤٨/٦/٢'}),{week:'10',due:'1448/06/02'});
+ assert.deepEqual(parseWorkdaySchedule({week:'',due:''}),{week:'',due:''});
+ assert.throws(()=>parseWorkdaySchedule({week:'54',due:'1448/06/15'}),/رقم الأسبوع/);
+ assert.throws(()=>parseWorkdaySchedule({week:'9',due:'1448/13/15'}),/موعدًا هجريًا/);
 });

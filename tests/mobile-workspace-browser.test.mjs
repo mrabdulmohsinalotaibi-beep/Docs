@@ -59,7 +59,7 @@ test('mobile workspace preserves routes, recent originals, account isolation and
   await page.locator('#docsFixedHome').click();
   await page.locator('#docsCompactHomeGrid [data-home-group="management"]').click();
   await page.locator('#docsWorkdayBoard').waitFor({state:'visible'});
-  assert.equal(await page.locator('#docsWorkdayBoard [data-workday-filter]').count(),4);
+  assert.equal(await page.locator('#docsWorkdayBoard [data-workday-filter]').count(),5);
   assert.equal(await page.locator('#workspace-section [data-subsection="work"]').count(),0,'management must not require a second navigation layer');
   for(const id of ['students','plans','behavior','cases','achievement','committees','records','reports','portfolio','tools','settings']){
    await page.locator('#docsFixedHome').click();await page.locator('#docsCompactHomeGrid [data-home-group="'+{"work":"management","plans":"management","students":"student-affairs","behavior":"student-affairs","cases":"student-affairs","achievement":"student-affairs","committees":"communication","records":"documentation","reports":"documentation","portfolio":"documentation","tools":"education","settings":"configuration"}[id]+'"]').click();await page.locator('#workspace-section [data-subsection="'+id+'"]').click();

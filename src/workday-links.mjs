@@ -58,3 +58,15 @@ export function workdayTiming(metadata,title){
  }
  return out;
 }
+
+// Settings on the workday board are separate from original records and from follow-ups.
+export function parseWorkdaySchedule(input){
+ const value=workdayWords(input?.due);
+ const rawWeek=workdayWords(input?.week);
+ const parsed=value.match(/^(14\d{2})[/-](\d{1,2})[/-](\d{1,2})$/u);
+ if(value&&(!parsed||Number(parsed[2])<1||Number(parsed[2])>12||Number(parsed[3])<1||Number(parsed[3])>30))
+  throw Error('أدخل موعدًا هجريًا بصيغة 1448/06/15، أو اتركه فارغًا.');
+ if(rawWeek&&(!/^\d{1,2}$/u.test(rawWeek)||Number(rawWeek)<1||Number(rawWeek)>53))
+  throw Error('رقم الأسبوع من 1 إلى 53، أو اتركه فارغًا.');
+ return {due:parsed?[parsed[1],parsed[2].padStart(2,'0'),parsed[3].padStart(2,'0')].join('/'):'',week:rawWeek?String(Number(rawWeek)):''};
+}

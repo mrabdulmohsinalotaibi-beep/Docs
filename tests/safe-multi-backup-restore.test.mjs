@@ -13,9 +13,11 @@ const functionSource=page.slice(begin,end);
 async function preview({backups,documents=[],snapshots=[],responses=[],files=[],owner='account-one'}){
  const context={
   activeUser:owner,db:{},
-  docsMirrorGetAll:async name=>name==='dailyBackups'?backups:name==='responses'?responses:files,
   all:async()=>documents,
-  dsStoreItems:async()=>snapshots
+  docsRecoveryDeviceIO:{
+   docsMirrorGetAll:async name=>name==='dailyBackups'?backups:name==='responses'?responses:files,
+   dsStoreItems:async()=>snapshots
+  }
  };
  vm.createContext(context);
  return vm.runInContext(functionSource+';docsRestorePreviewRead()',context);

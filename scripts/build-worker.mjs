@@ -31,7 +31,12 @@ const insertWorkday=source=>{
   if(source.split('/* DOCS_WORKDAY_LINK_HELPERS */').length!==2)throw Error('Missing workday helper marker');
   return source.replace('/* DOCS_WORKDAY_LINK_HELPERS */',()=>workdayModule);
 };
-const page = insertWorkday(pageSource).replace(marker,()=>'<script>'+bundle+'</script><script>'+recoveryBundle+'</script><script>'+accountExcelBundle+'</script>');
+const lockSources=await Promise.all(['app-lock-verifier.mjs','app-lock-session.mjs','app-lock-view.mjs'].map(async name=>
+  (await readFile(new URL('src/'+name,root),'utf8')).replace(/^import .*;$/gm,'').replace(/^export /gm,'')));
+const screenLockBundle='window.docsScreenLock=(()=>{'+lockSources.join('\n')+';return Object.freeze({mountDocsScreenLock});})();';
+new Script(screenLockBundle,{filename:'screen-lock-bundle.js'});
+if(screenLockBundle.includes('</script'))throw Error('Unsafe screen lock bundle');
+const page = insertWorkday(pageSource).replace(marker,()=>'<script>'+bundle+'</script><script>'+recoveryBundle+'</script><script>'+accountExcelBundle+'</script><script>'+screenLockBundle+'</script>');
 const runtime = insertWorkday(await readFile(new URL('src/worker-runtime.js', root), 'utf8'));
 for (const [index, match] of [...page.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].entries()) {
   new Script(match[1], {filename: `page-inline-${index + 1}.js`});

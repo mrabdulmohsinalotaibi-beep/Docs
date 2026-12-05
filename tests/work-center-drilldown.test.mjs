@@ -14,7 +14,7 @@ test('counts and status lists share a classifier over original rows',()=>{
  assert.match(page,/docsRenderWorkCenter\(allOriginals\)/);
 });
 test('entries open read-only article routes and reset on logout',()=>{
- assert.match(page,/docsReadArticle\('local',doc\.id\);return/);
+ assert.match(page,/return docsReadArticle\('local',doc\.id\)/);
  assert.match(page,/docsReadArticle\('a4',sourceId\)/);
  assert.match(page,/docsReadArticle\('guidance',sourceId,type\)/);
  assert.match(page,/docsWorkSelected='';docsWorkSourceRows=\[\]/);

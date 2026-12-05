@@ -6,5 +6,7 @@ test('recovery timestamps do not silently become original execution dates',()=>{
  const model=buildTermPortfolio(rows,{period:{key:'custom',start:'1448-03-01',end:'1448-05-30'},normalizeDate:x=>String(x||''),classify:()=> 'unknown',followups:new Map(),linkKey:x=>x.id});
  assert.deepEqual(model.entries.map(x=>x.row.id),['native','dated']);
  assert.deepEqual(model.undated.map(x=>x.id),['recovered','linked']);
- assert.ok(!JSON.stringify(buildTermPortfolioShare(model)).includes('private student fixture'));
+ const share=buildTermPortfolioShare(model);
+ assert.deepEqual(share.period,{key:'custom',start:'',end:''});
+ assert.doesNotMatch(JSON.stringify(share),/private student fixture|1448-03-01|1448-05-30/);
 });

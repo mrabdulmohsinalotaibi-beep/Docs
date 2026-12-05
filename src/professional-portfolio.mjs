@@ -117,7 +117,9 @@ export function buildTermPortfolio(rows,{period,normalizeDate,classify,followups
 // The printable view receives fixed domain labels and aggregate ranges only.
 export function buildTermPortfolioShare(model){
  const safe=professionalSafeCount;
- const safeDate=value=>/^14\d{2}-\d{2}-\d{2}$/.test(value)?value:'';
+ // Exact filter dates can reveal details about a small group. Only a known term label
+ // or a generic range label reaches the share payload, never a private date or label.
+ const periodKey=['1447-2','1448-1','custom','all'].includes(model.period.key)?model.period.key:'all';
  const groups=model.groups.map(({entries},index)=>{
   const documentedCount=entries.filter(entry=>entry.completed&&entry.details.evidence===true).length;
   return {label:professionalDomains[index],total:safe(entries.length),completed:safe(entries.filter(entry=>entry.completed).length),documented:safe(documentedCount),documentedCount};
@@ -125,8 +127,8 @@ export function buildTermPortfolioShare(model){
  const highlights=groups.filter(group=>group.documentedCount>=5).sort((a,b)=>b.documentedCount-a.documentedCount)
   .slice(0,3).map(group=>({label:group.label,documented:group.documented}));
  return {
-  period:{key:/^(?:14\d{2}-[12]|custom|all)$/.test(model.period.key)?model.period.key:'all',start:safeDate(model.period.start),end:safeDate(model.period.end)},
-  indexReady:model.indexReady,
+  period:{key:periodKey,start:'',end:''},
+  indexReady:model.indexReady===true,
   total:safe(model.entries.length),
   completed:safe(model.completed.length),
   evidence:safe(model.evidence.length),
