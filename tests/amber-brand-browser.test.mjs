@@ -35,6 +35,15 @@ test('Hulul-inspired dark branding keeps the mobile and tablet home, menu and th
    assert.match(await logo.getAttribute('src'),/^\/brand-hulul\.png\?v=26$/);
    assert.equal(await logo.evaluate(el=>getComputedStyle(el).objectFit),'contain');
    const box=await logo.boundingBox();assert.ok(box.width>=64&&Math.abs(box.width-box.height)<=1);
+   const mark=await logo.evaluate(el=>{
+    const css=getComputedStyle(el.parentElement),canvas=document.createElement('canvas');
+    canvas.width=canvas.height=8;
+    const ctx=canvas.getContext('2d');ctx.drawImage(el,0,0,8,8);
+    return {fill:css.backgroundColor,border:css.borderTopWidth,filter:getComputedStyle(el).filter,alpha:ctx.getImageData(0,0,1,1).data[3]};
+   });
+   assert.deepEqual({fill:mark.fill,border:mark.border},{fill:'rgba(0, 0, 0, 0)',border:'0px'});
+   assert.ok(mark.alpha<=3,"source logo corner is at least 98 percent transparent");
+   assert.match(mark.filter,/brightness\(1\.45\)/);
    const styles=await page.evaluate(()=>{
     const css=sel=>getComputedStyle(document.querySelector(sel));
     return {
