@@ -15,4 +15,4 @@ jobs:
         with:
           node-version: '22'
       - run: node scripts/build-worker.mjs --check
-      - run: node --test tests/grade-analysis.test.mjs
+      - run: node --test tests/grade-analysis.test.mjs tests/counselor-grade.test.mjs

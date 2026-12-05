@@ -2382,6 +2382,7 @@ async function docsOpenFollowup(source){
  dialog.innerHTML='<h2>متابعة تربوية مرتبطة بالسجل</h2><p data-source></p><p data-state role="status" class="muted">جارٍ القراءة…</p><div data-form></div><div class="actions"><button type="button" data-save disabled>حفظ المتابعة</button><button type="button" data-approve disabled>اعتماد المتابعة</button><button type="button" data-print disabled>طباعة المعتمد A4</button><button type="button" data-close>إغلاق</button></div>';
  document.body.append(dialog);const q=sel=>dialog.querySelector(sel),notice=q('[data-state]'),form=q('[data-form]'),save=q('[data-save]'),approve=q('[data-approve]'),print=q('[data-print]'),close=q('[data-close]');
  q('[data-source]').textContent=source.title+(source.studentName?' · '+source.studentName:'');
+ if(source.intro)q('[data-source]').after(Object.assign(document.createElement('p'),{className:'muted',textContent:source.intro}));
  close.onclick=()=>dialog.close();dialog.addEventListener('close',()=>dialog.remove(),{once:true});
  const current=()=>dialog.open&&owner===activeUser&&ownerDb===db;
  try{
@@ -5138,6 +5139,7 @@ async function docsFieldworkRenderStudent(panel,key,isCurrent){
  for(const item of view.student.timeline){const p=document.createElement('p');p.textContent=item.date+' هـ · '+(labels[item.status]||'غير معروفة');panel.append(p)}
 }
 async function openStudent360(key){
+ $('docsCounselorReturn')?.remove();
  const owner=activeUser,ownerDb=db;
  const isCurrent=()=>activeUser===owner&&db===ownerDb&&studentActive===key;
  const student=studentIndex.find(s=>s.key===key);if(!student)return;studentActive=key;
@@ -7513,6 +7515,190 @@ function docsGradeSummarize(rows,header,columns,max,threshold){
  });
 }
 /* DOCS_LOCAL_GRADE_ANALYSIS_END */
+/* DOCS_COUNSELOR_GRADE_START */
+function docsCounselorText(x){
+ return String(x??'').normalize('NFKC').replace(/[٠-٩۰-۹]/gu,d=>String(d.charCodeAt(0)-(d<='٩'?0x660:0x6f0))).replace(/[\u064B-\u065F\u0670ـ]/gu,'').replace(/[أإآٱ]/gu,'ا').replace(/[ىي]/gu,'ي').trim().replace(/\s+/gu,' ').toLowerCase();
+}
+function docsCounselorIdentifier(x){
+ const value=docsCounselorText(x);
+ return /^[0-9]{1,20}$/u.test(value)?value:'';
+}
+function docsCounselorIdentifierKind(title){
+ const name=docsCounselorText(title);
+ if(/^(?:رقم )?(?:الهوية(?: الوطنية)?|السجل المدني|هوية الطالب|الاقامة|national[_ ]id)$/u.test(name))return 'national_id';
+ if(/^(?:رقم الطالب|معرف الطالب|student[_ ](?:number|no|id))$/u.test(name))return 'student_no';
+ return '';
+}
+function docsCounselorGradeSignals(current,previous,roster,{max,oldMax,threshold}){
+ const extract=({rows,header,columns,idIndex,idKind},scale)=>{
+  if(!['student_no','national_id'].includes(idKind)||!Number.isSafeInteger(idIndex)||idIndex<0)throw Error('اختر عمودًا واضحًا لرقم الطالب أو الهوية.');
+  const index=new Map();
+  for(const student of roster){
+   const value=docsCounselorIdentifier(student[idKind]);
+   if(!value||!student.key)continue;
+   const old=index.get(value);
+   index.set(value,index.has(value)&&old?.key!==student.key?null:student);
+  }
+  const found=new Map(),ambiguous=new Set();let unmatched=0;
+  for(const row of rows.slice(header+1)){
+   if(!Array.isArray(row)||!row.some(v=>String(v??'').trim()))continue;
+   const student=index.get(docsCounselorIdentifier(row[idIndex]));
+   if(!student){unmatched++;continue;}
+   if(found.has(student.key)||ambiguous.has(student.key)){
+    found.delete(student.key);ambiguous.add(student.key);continue;
+   }
+   const subjects=new Map();
+   for(const {index,label,key=docsCounselorText(label)} of columns){
+    if(!key||subjects.has(key)){
+     if(key)subjects.set(key,null);continue;
+    }
+    const value=docsGradeValue(row[index],scale);
+    subjects.set(key,Number.isFinite(value)?{value,label:String(label).slice(0,65)}:null);
+   }
+   found.set(student.key,{student,subjects});
+  }
+  return {found,unmatched,ambiguous:ambiguous.size};
+ };
+ const now=extract(current,max),then=previous?extract(previous,oldMax):null,items=[];
+ for(const [key,{student,subjects}] of now.found){
+  const low=[],declined=[];const prior=then?.found.get(key)?.subjects;
+  for(const [subject,cell] of subjects){
+   if(!cell)continue;
+   if(cell.value<threshold)low.push(cell.label);
+   const old=prior?.get(subject);
+   if(old&&old.value-cell.value>=10-1e-9)declined.push(cell.label);
+  }
+  if(low.length||declined.length>=2)items.push({student,low,declined:declined.length>=2?declined:[]});
+ }
+ items.sort((a,b)=>Number(b.declined.length>=2||b.low.length>=2)-Number(a.declined.length>=2||a.low.length>=2)||b.declined.length-a.declined.length||b.low.length-a.low.length||String(a.student.name).localeCompare(String(b.student.name),'ar'));
+ return {items,matched:now.found.size,previousMatched:then?.found.size??null,matchedBoth:then?[...now.found.keys()].filter(k=>then.found.has(k)).length:null,
+  unmatched:now.unmatched,ambiguous:now.ambiguous,previousUnmatched:then?.unmatched??null,previousAmbiguous:then?.ambiguous??null};
+}
+/* DOCS_COUNSELOR_GRADE_END */
+function docsMountCounselorGrades(panel,{valid,currentFile,getGradeOptions}){
+ const section=docsAcademicNode('section','panel');section.id='docsCounselorGradeReview';
+ section.innerHTML='<h2>مراجعة التحصيل للموجّه الطلابي</h2><p class="muted">مؤشرات للمراجعة، لا تشخيص ولا قرار آلي. راجع المواظبة والسياق في ملف الطالب قبل اتخاذ الإجراء. لا تُرفع ملفات النتائج ولا تُحفظ درجاتها، ولا يُحفظ شيء إلا المتابعة التي تختار كتابتها وحفظها.</p><div class="profile-grid"><label>معرّف الطالب في الملف الحالي<select data-cg-current-id disabled></select></label><label>تاريخ النتائج الحالية (هجري)<input data-cg-date placeholder="1448/06/15" inputmode="numeric" autocomplete="off" maxlength="12"></label></div><details><summary>قارن بنتائج سابقة (اختياري)</summary><p class="muted">قارن مواد تحمل الأسماء نفسها، ومن تقييمات قابلة للمقارنة. يظهر مؤشر التراجع عند انخفاض ١٠ نقاط مئوية أو أكثر في مادتين على الأقل، وليس تفسيرًا لسبب الانخفاض.</p><div class="profile-grid"><label>ملف النتائج السابقة<input type="file" data-cg-prior-file accept=".xlsx,.csv,text/csv"></label><label>الورقة السابقة<select data-cg-prior-sheet disabled></select></label><label>صف العناوين السابقة<select data-cg-prior-header disabled></select></label><label>معرّف الطالب في الملف السابق<select data-cg-prior-id disabled></select></label><label>تاريخ النتائج السابقة (هجري)<input data-cg-prior-date placeholder="1448/05/15" inputmode="numeric" autocomplete="off" maxlength="12"></label><label>الدرجة النهائية السابقة<input data-cg-prior-max type="number" min="1" max="10000" value="100" inputmode="decimal"></label></div></details><div class="row"><button class="primary" data-cg-run type="button" disabled>عرض أولويات المراجعة</button></div><p role="status" data-cg-status>اختر ملف الدرجات وأعمدة المواد، ثم اختر عمود رقم الطالب أو الهوية. المطابقة لا تستخدم الأسماء.</p><div class="profile-grid" data-cg-results></div>';
+ panel.append(section);
+ const q=s=>section.querySelector(s),id=q('[data-cg-current-id]'),date=q('[data-cg-date]'),prior=q('[data-cg-prior-file]'),
+  sheet=q('[data-cg-prior-sheet]'),head=q('[data-cg-prior-header]'),priorId=q('[data-cg-prior-id]'),previousDate=q('[data-cg-prior-date]'),
+  previousMax=q('[data-cg-prior-max]'),run=q('[data-cg-run]'),status=q('[data-cg-status]'),output=q('[data-cg-results]');
+ const owner=activeUser,ownerDb=db;
+ let baseline=[],generation=0,priorToken=0,priorReady=true,loading=false;
+ const clear=()=>{generation++;output.replaceChildren();status.textContent='اختر المواد والمعرّف، ثم اعرض أولويات المراجعة.';};
+ const syncIds=(select,headers,empty='اختر المعرّف')=>{
+  select.replaceChildren(new Option(empty,''));
+  for(const [index,label] of headers.entries()){
+   if(docsCounselorIdentifierKind(label))select.add(new Option(String(label).slice(0,90),String(index)));
+  }
+  select.disabled=select.options.length<2;
+ };
+ const refreshButton=()=>{run.disabled=loading||!priorReady||!id.value||!getGradeOptions().length;};
+ const changed=()=>{clear();refreshButton();};
+ const refreshPrior=()=>{
+  const rows=baseline[Number(sheet.value)]?.rows||[];
+  head.replaceChildren();
+  for(let i=0;i<Math.min(12,rows.length-1);i++)head.add(new Option('الصف '+(i+1),String(i)));
+  head.disabled=!rows.length;syncIds(priorId,rows[Number(head.value)]||[]);changed();
+ };
+ for(const el of [id,date,priorId,previousDate,previousMax])el.oninput=changed;
+ sheet.onchange=refreshPrior;
+ head.onchange=()=>{syncIds(priorId,baseline[Number(sheet.value)]?.rows[Number(head.value)]||[]);changed();};
+ prior.onchange=async()=>{
+  const file=prior.files?.[0],token=++priorToken;
+  baseline=[];sheet.replaceChildren();sheet.disabled=true;priorReady=!file;refreshPrior();
+  if(!file)return;
+  status.textContent='جارٍ قراءة النتائج السابقة محليًا…';
+  try{
+   if(file.size>docsGradeLimits.filesize)throw Error('الحد الأقصى ٥ ميجابايت لكل ملف.');
+   let sheets;
+   if(/\.xlsx$/iu.test(file.name))sheets=await docsGradeWorkbook(await file.arrayBuffer());
+   else if(/\.csv$/iu.test(file.name))sheets=[{name:'CSV',rows:docsGradeCsvRows(await file.text())}];
+   else throw Error('اختر ملف XLSX أو CSV.');
+   if(!valid()||token!==priorToken)return;
+   if(!sheets.some(x=>x.rows.length>1))throw Error('الملف السابق لا يحتوي عناوين وصفوف درجات.');
+   baseline=sheets;for(const [i,s] of sheets.entries())sheet.add(new Option(s.name,String(i)));
+   sheet.disabled=sheets.length<=1;priorReady=true;refreshPrior();
+  }catch(error){if(valid()&&token===priorToken){priorReady=true;prior.value='';refreshButton();status.textContent='تعذرت قراءة النتائج السابقة: '+error.message;}}
+ };
+ const makeButton=(title,click)=>{const button=docsAcademicNode('button','btn',title);button.type='button';button.onclick=click;return button;};
+ const toStudent=(student,epoch)=>{
+  if(!valid()||epoch!==generation||!docsCanReplaceEditor())return;
+  workspaceGoto('students');
+  openStudent360(student.key).catch(()=>say('تعذر فتح ملف الطالب؛ حدّث دليل الطلاب.'));
+  const title=$('student360Title'),old=$('docsCounselorReturn');old?.remove();
+  if(title){
+   const back=makeButton('العودة إلى مراجعة التحصيل',()=>{
+    back.remove();if(owner===activeUser&&ownerDb===db&&panel.isConnected&&selectedEditorialSection==='achievement')workspaceGoto('section');
+   });
+   back.id='docsCounselorReturn';title.after(back);
+   document.addEventListener('athat-docs-logout',()=>back.remove(),{once:true});
+  }
+ };
+ const toFollowup=async(item,epoch,period)=>{
+  if(!valid()||epoch!==generation)return;
+  try{
+   const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify([item.student.key,period])));
+   if(!valid()||epoch!==generation)return;
+   const sourceId=[...new Uint8Array(bytes)].map(n=>n.toString(16).padStart(2,'0')).join('');
+   const type='academic_guidance';
+   await docsOpenFollowup({type,id:docsFollowupKey(type,sourceId),sourceId,title:'متابعة التحصيل · نتائج '+period+' هـ',studentKey:item.student.key,studentName:item.student.name,
+    suggestedGoal:'مراجعة مؤشر التحصيل مع الطالب وتحديد دعم مناسب ومتابعة أثره.',
+    intro:'الإجراء قرارك بعد مراجعة ملف الطالب. اكتب ما ستنفّذه أو نفّذته، وحدد موعدًا لمراجعة الأثر. لا تُنسخ درجات الملف إلى هذه المتابعة تلقائيًا.'});
+  }catch(error){if(valid()&&epoch===generation)say('تعذر فتح المتابعة: '+error.message);}
+ };
+ run.onclick=async()=>{
+  if(!valid()||loading)return;
+  const epoch=++generation;let resume=true;output.replaceChildren();loading=true;refreshButton();
+  const current=()=>valid()&&epoch===generation;
+  try{
+   const now=currentFile(),columns=getGradeOptions(),currentDate=docsFollowupDate(docsCounselorText(date.value));
+   if(!currentDate)throw Error('أدخل تاريخ النتائج الحالية الهجري بصيغة سنة/شهر/يوم.');
+   if(!now?.rows||!id.value||!columns.length||columns.length>20)throw Error('اختر المعرّف ومن مادة واحدة إلى ٢٠ مادة.');
+   const currentId=Number(id.value),kind=docsCounselorIdentifierKind(now.rows[now.header]?.[currentId]);
+   const max=now.max,threshold=now.threshold;
+   if(!Number.isFinite(max)||max<=0||max>10000||!Number.isFinite(threshold)||threshold<0||threshold>100)throw Error('راجع الدرجة النهائية وحدّ المراجعة.');
+   let previous=null,oldMax=previousMax.valueAsNumber;
+   if(baseline.length){
+    const prevDate=docsFollowupDate(docsCounselorText(previousDate.value)),rows=baseline[Number(sheet.value)]?.rows,header=Number(head.value);
+    if(!prevDate||prevDate>=currentDate)throw Error('أدخل للنتائج السابقة تاريخًا هجريًا أقدم من النتائج الحالية.');
+    if(!priorId.value||!rows||!Number.isFinite(oldMax)||oldMax<=0||oldMax>10000)throw Error('اختر معرّف النتائج السابقة والدرجة النهائية الصحيحة.');
+    const keys=new Set(columns.map(c=>docsCounselorText(c.label)));
+    const oldSubjects=(rows[header]||[]).map((label,index)=>({label,index,key:docsCounselorText(label)})).filter(c=>keys.has(c.key));
+    if(new Set(oldSubjects.map(c=>c.key)).size<2)throw Error('يلزم تطابق أسماء مادتين على الأقل لمراجعة التراجع.');
+    const idIndex=Number(priorId.value);
+    previous={rows,header,columns:oldSubjects,idIndex,idKind:docsCounselorIdentifierKind(rows[header]?.[idIndex])};
+   }
+   if(!studentIndex.length){status.textContent='جارٍ قراءة دليل الطلاب…';await refreshStudentDirectory();}
+   if(!current()){resume=false;return;}
+   if(!studentIndex.length)throw Error('دليل الطلاب غير متاح. افتح ملف الطالب 360 وحدّث الدليل، ثم أعد التحليل.');
+   const result=docsCounselorGradeSignals({...now,columns,idIndex:currentId,idKind:kind},previous,studentIndex,{max,oldMax,threshold});
+   status.textContent='مطابقة آمنة: '+result.matched+' طالب · غير مطابق: '+result.unmatched+' صف · معرّفات مكررة في الملف: '+result.ambiguous+
+    (previous?' · قابل للمقارنة بالمعرّف عبر الملفين: '+result.matchedBoth+' · صفوف سابقة غير مطابقة: '+result.previousUnmatched+' · مكرر في السابق: '+result.previousAmbiguous:'')+
+    ' · للمراجعة: '+result.items.length+' طالب. لا تُنسب أسباب أو تُسجّل إجراءات تلقائيًا.';
+   if(!result.items.length){output.append(docsAcademicNode('p','muted','لا توجد مؤشرات مطابقة لشروط المراجعة في الدرجات المتاحة.'));return;}
+   let limit=0;
+   const more=makeButton('عرض مزيد من الطلاب',()=>{if(current())addPage();});
+   function addPage(){
+    more.remove();
+    for(const item of result.items.slice(limit,limit+40)){
+     const card=docsAcademicNode('article','panel'),title=docsAcademicNode('h3','',item.student.name||'طالب من الدليل');
+     const label=item.declined.length>=2||item.low.length>=2?'أولوية مراجعة: أكثر من مادة':'مراجعة: مادة تحت الحد';
+     const meta=[label,item.student.grade,item.student.classroom].filter(Boolean).join(' · ');
+     card.append(title,docsAcademicNode('p','muted',meta));
+     if(item.low.length)card.append(docsAcademicNode('p','','تحت حد المراجعة: '+item.low.join('، ')));
+     if(item.declined.length)card.append(docsAcademicNode('p','','انخفاض في: '+item.declined.join('، ')));
+     const actions=docsAcademicNode('div','row');
+     actions.append(makeButton('فتح ملف الطالب',()=>toStudent(item.student,epoch)),makeButton('تسجيل إجراء ومتابعة الأثر',()=>toFollowup(item,epoch,currentDate)));
+     card.append(actions);output.append(card);
+    }
+    limit+=40;if(limit<result.items.length)output.append(more);
+   }
+   addPage();
+  }catch(error){if(current())status.textContent=error.message;}
+  finally{loading=false;if(resume&&valid())refreshButton();else run.disabled=!valid()||!priorReady||!id.value||!getGradeOptions().length;}
+ };
+ return {onHeaders(headers){syncIds(id,headers);changed();},changed};
+}
 function docsMountLocalGrades(host){
  const owner=activeUser,database=db;
  const panel=docsAcademicNode('section','panel');panel.id='docsLocalGradeAnalysis';
@@ -7522,16 +7708,20 @@ function docsMountLocalGrades(host){
  let sheets=[],request=0;
  const valid=()=>panel.isConnected&&selectedEditorialSection==='achievement'&&activeWorkspace==='section'&&owner===activeUser&&database===db;
  const clear=()=>{output.replaceChildren();};
- const ready=()=>{go.disabled=!columns.querySelector('input:checked');clear();};
+ const getGradeOptions=()=>[...columns.querySelectorAll('input:checked')].map(input=>({index:Number(input.dataset.gradeColumn),label:input.closest('label').textContent}));
+ const counselor=docsMountCounselorGrades(panel,{valid,getGradeOptions,currentFile:()=>({
+  rows:sheets[Number(sheet.value)]?.rows,header:Number(header.value),max:q('[data-grade-max]').valueAsNumber,threshold:q('[data-grade-threshold]').valueAsNumber
+ })});
+ const ready=()=>{go.disabled=!columns.querySelector('input:checked');clear();counselor.changed();};
  const syncColumns=()=>{
   columns.replaceChildren();q('[data-grade-subjects]').hidden=!sheets.length;
   const headers=sheets[Number(sheet.value)]?.rows[Number(header.value)]||[];
   for(const [index,value] of headers.entries()){
    const label=String(value??'').replace(/\s+/gu,' ').trim().slice(0,65);
-   if(!label||/الاسم|اسم الطالب|رقم|هوي[ةه]|السجل المدني|الصف|الفصل|الشعب[ةه]|تاريخ|المجموع|النسب[ةه]|الاجمالي|ملاحظات|\b(?:id|name|class|date|total)\b/iu.test(auditText(label)))continue;
+   if(!label||docsCounselorIdentifierKind(label)||/الاسم|اسم الطالب|رقم|هوي[ةه]|السجل المدني|الصف|الفصل|الشعب[ةه]|تاريخ|المجموع|النسب[ةه]|الاجمالي|ملاحظات|\b(?:id|name|class|date|total)\b/iu.test(auditText(label)))continue;
    const wrapper=docsAcademicNode('label','',label),check=docsAcademicNode('input');check.type='checkbox';check.dataset.gradeColumn=String(index);check.onchange=ready;wrapper.append(check);columns.append(wrapper);
   }
-  ready();
+  ready();counselor.onHeaders(headers);
  };
  const syncHeaders=()=>{
   const rows=sheets[Number(sheet.value)]?.rows||[];
@@ -7539,7 +7729,7 @@ function docsMountLocalGrades(host){
   header.disabled=!rows.length;syncColumns();
  };
  header.onchange=syncColumns;sheet.onchange=syncHeaders;
- q('[data-grade-max]').oninput=q('[data-grade-threshold]').oninput=clear;
+ q('[data-grade-max]').oninput=q('[data-grade-threshold]').oninput=()=>{clear();counselor.changed();};
  file.onchange=async()=>{
   const selected=file.files?.[0],token=++request;sheets=[];sheet.replaceChildren();sheet.disabled=true;syncHeaders();
   if(!selected){status.textContent='اختر ملف درجات للبدء.';return;}
