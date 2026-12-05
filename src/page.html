@@ -1238,7 +1238,7 @@ html[data-docs-screen-locked] body{overflow:hidden;background:#484443!important}
 <label>البريد الإلكتروني<input id="emailInput" type="email" autocomplete="email" inputmode="email" placeholder="name@example.com" required></label>
 <div class="auth-password-field"><label for="passwordInput">كلمة المرور</label><div class="auth-password-control"><input id="passwordInput" type="password" autocomplete="current-password" placeholder="8 أحرف على الأقل" required></div></div>
 <label id="mfaWrap" hidden>رمز المصادقة الإضافية<input id="mfaInput" inputmode="numeric" autocomplete="one-time-code" placeholder="رمز التحقق"></label><div id="registrationVerify" hidden class="auth-verify"><p>أرسلنا رمز تأكيد إلى بريدك. اكتبه هنا لتفعيل الحساب.</p><label>رمز تأكيد البريد<input id="registrationCode" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" placeholder="رمز مكوّن من 6 أرقام" maxlength="6"></label><button type="button" class="auth-submit" id="registrationVerifyBtn">تأكيد البريد وتفعيل الحساب</button><button type="button" id="registrationCancelBtn" class="btn">العودة إلى تسجيل الدخول</button><p id="registrationVerifyStatus" role="status"></p></div>
-<button id="submitAuth" class="auth-submit" type="button">تسجيل الدخول</button><p id="authMsg" role="status" aria-live="polite"></p><div class="row" style="gap:8px;justify-content:center;flex-wrap:wrap"><button type="button" id="checkAuthConnection" class="btn">فحص اتصال الحساب</button><button type="button" id="retryAuthSession" class="btn" hidden>فتح الجلسة مجددًا</button></div><p id="authHealthMessage" class="muted" role="status" aria-live="polite"></p>
+<button id="submitAuth" class="auth-submit" type="button">تسجيل الدخول</button><p id="authMsg" role="status" aria-live="polite"></p><div class="row" style="gap:8px;justify-content:center;flex-wrap:wrap"><button type="button" id="checkAuthConnection" class="btn">فحص اتصال الحساب</button><button type="button" id="docsContactGuest" class="btn">تواصل معنا</button><button type="button" id="retryAuthSession" class="btn" hidden>فتح الجلسة مجددًا</button></div><p id="authHealthMessage" class="muted" role="status" aria-live="polite"></p>
 <div class="auth-trust-note" role="note"><strong>خصوصيتك أولًا</strong><span>لا يلزم رقم جوال أو واتساب. تبقى مستندات كل حساب منفصلة، ويمكنك مراجعة مكان الحفظ والنسخ الاحتياطي من داخل المنصة.</span></div><details class="auth-help"><summary>ما الذي أحتاجه قبل البدء؟</summary><p>بريد إلكتروني صالح لتأكيد الحساب، وبيانات المدرسة والموجّه الطلابي. لا تحتاج إلى تجهيز ملفاتك مسبقًا؛ تستطيع إضافة الشواهد أثناء إنشاء كل مستند.</p></details></div>
 </div>
 <p class="auth-footer-links"><a href="https://docs.athat.app/" aria-label="العودة إلى الصفحة الرئيسية لمستندات الذات">مستندات الذات</a><span>·</span><a href="https://github.com/mrabdulmohsinalotaibi-beep/Docs/issues" target="_blank" rel="noreferrer">المساعدة والدعم</a><span>·</span><span>بيئة مستقلة لأعمال التوجيه الطلابي</span></p>
@@ -7238,13 +7238,13 @@ workspacePages.admin.prepend(adminUIStyle);
 const adminHero=document.createElement('header');adminHero.className='admin-hero';adminHero.append(adminHeading,adminCaption);
 const adminTabs=document.createElement('nav');adminTabs.className='admin-tabs';adminTabs.setAttribute('role','tablist');adminTabs.setAttribute('aria-label','أقسام إدارة الموقع');
 const adminPanes={};
-for(const [key,label] of [['overview','نظرة عامة'],['alerts','التنبيهات'],['users','الحسابات'],['subscriptions','اشتراكات بلس']]){
+for(const [key,label] of [['overview','نظرة عامة'],['alerts','التنبيهات'],['users','الحسابات'],['subscriptions','اشتراكات بلس'],['contact','رسائل الموقع']]){
  const tab=document.createElement('button');tab.type='button';tab.className='admin-tab';tab.dataset.adminTab=key;tab.setAttribute('role','tab');tab.textContent=label;adminTabs.append(tab);
  const pane=document.createElement('section');pane.className='admin-pane';pane.dataset.adminPane=key;pane.setAttribute('role','tabpanel');pane.hidden=true;adminPanes[key]=pane;adminPanel.append(pane);
  tab.onclick=()=>docsAdminOpenTab(key);
 }
 adminPanel.prepend(adminHero,adminTabs);
-const adminOverview=document.createElement('div');adminOverview.innerHTML='<h3>مركز إدارة الموقع</h3><p class="muted">اختر القسم المطلوب. طلبات التسجيل لا تُعتمد تلقائيًا.</p><div class="admin-quick"><button type="button" data-admin-open="alerts"><strong>التنبيهات</strong><small>طلبات وتحديثات تحتاج مراجعتك</small></button><button type="button" data-admin-open="users"><strong>حسابات المستخدمين</strong><small>المراجعة والاعتماد وإدارة الطلبات</small></button><button type="button" data-admin-open="subscriptions"><strong>اشتراكات بلس</strong><small>التفعيل والتمديد والتجميد ومراجعة المحاولات</small></button></div>';
+const adminOverview=document.createElement('div');adminOverview.innerHTML='<h3>مركز إدارة الموقع</h3><p class="muted">اختر القسم المطلوب. طلبات التسجيل لا تُعتمد تلقائيًا.</p><div class="admin-quick"><button type="button" data-admin-open="alerts"><strong>التنبيهات</strong><small>طلبات وتحديثات تحتاج مراجعتك</small></button><button type="button" data-admin-open="users"><strong>حسابات المستخدمين</strong><small>المراجعة والاعتماد وإدارة الطلبات</small></button><button type="button" data-admin-open="subscriptions"><strong>اشتراكات بلس</strong><small>التفعيل والتمديد والتجميد ومراجعة المحاولات</small></button><button type="button" data-admin-open="contact"><strong>رسائل الموقع</strong><small>الاقتراحات والاستفسارات المرسلة من تواصل معنا</small></button></div>';
 adminPanes.overview.append(adminOverview);
 adminOverview.querySelectorAll('[data-admin-open]').forEach(button=>button.onclick=()=>docsAdminOpenTab(button.dataset.adminOpen));
 adminPanes.alerts.append(adminNotificationsPanel);
@@ -7260,6 +7260,7 @@ function docsAdminOpenTab(tab){
  for(const [key,pane] of Object.entries(adminPanes))pane.hidden=key!==tab;
  if(tab==='users'&&!adminResults.children.length)refreshAdminUsers();
  if(tab==='subscriptions')void loadPlanRoster();
+ if(tab==='contact')void docsLoadContactInbox();
  if(tab==='alerts'&&!adminNotificationsPanel.querySelector('#docsAdminAlertsList').children.length)refreshAdminNotifications();
 }
 function filterAdminUsers(){const term=adminUserSearch.value.trim().toLocaleLowerCase();let visible=0;for(const card of adminResults.querySelectorAll('.admin-user-card')){const show=!term||card.textContent.toLocaleLowerCase().includes(term);card.hidden=!show;if(show)visible++}const empty=adminResults.querySelector('.admin-empty');if(empty)empty.remove();if(term&&!visible){const msg=document.createElement('p');msg.className='admin-empty';msg.textContent='لا توجد حسابات تطابق البحث.';adminResults.append(msg)}}
@@ -7364,6 +7365,116 @@ planEmail.addEventListener('input',()=>{planEpoch++;planDetails.hidden=true;plan
 document.addEventListener('athat-docs-logout',()=>{adminHeaderTools.hidden=true;planEpoch++;planRosterEpoch++;planAccounts=[];planCursor='';planFilter.value='';planRoster.replaceChildren();planRosterStatus.textContent='';planMore.hidden=true;planEmail.value='';planNotice.textContent='';planDetails.hidden=true;planDetails.replaceChildren();adminResults.replaceChildren()});
 
 adminUserSearch.addEventListener('input',filterAdminUsers);
+const docsContactCategories={suggestion:'اقتراح',problem:'مشكلة في الموقع',question:'استفسار',subscription:'اشتراك بلس'};
+const docsContactDialog=document.createElement('dialog');
+docsContactDialog.id='docsContactDialog';docsContactDialog.dir='rtl';docsContactDialog.setAttribute('aria-labelledby','docsContactTitle');
+docsContactDialog.innerHTML='<h2 id="docsContactTitle">تواصل معنا</h2><p>أرسل اقتراحك أو استفسارك إلى إدارة مستندات الذات. بريدك مخصص للتواصل بشأن رسالتك، ولا يظهر لزوار الموقع.</p><p class="muted">لا ترفق أسماء الطلاب أو بياناتهم أو كلمات المرور. النموذج للنص فقط.</p><form id="docsContactForm"><fieldset><label for="docsContactCategory">نوع الرسالة</label><select id="docsContactCategory"><option value="suggestion">اقتراح</option><option value="problem">مشكلة في الموقع</option><option value="question">استفسار</option><option value="subscription">اشتراك بلس</option></select><label for="docsContactEmail">البريد للتواصل</label><input id="docsContactEmail" type="email" autocomplete="email" dir="ltr" maxlength="254" required><label for="docsContactSubject">الموضوع</label><input id="docsContactSubject" required minlength="3" maxlength="120"><label for="docsContactMessage">الرسالة</label><textarea id="docsContactMessage" rows="5" required minlength="10" maxlength="1800"></textarea></fieldset><p id="docsContactNotice" role="status" aria-live="polite"></p><div class="row"><button type="submit" class="primary">إرسال للإدارة</button><button type="button" class="btn" data-contact-close>إغلاق</button></div></form>';
+document.body.append(docsContactDialog);
+const docsContactForm=$('docsContactForm'),docsContactNotice=$('docsContactNotice'),docsContactSend=docsContactForm.querySelector('[type=submit]');
+let docsContactId='',docsContactBusy=false,docsContactEpoch=0;
+function docsOpenContact(){if(!docsContactDialog.open){docsContactDialog.showModal();$('docsContactCategory').focus()}}
+$('docsContactGuest').onclick=docsOpenContact;
+docsContactDialog.querySelector('[data-contact-close]').onclick=()=>{if(!docsContactBusy)docsContactDialog.close()};
+docsContactDialog.addEventListener('cancel',e=>{if(docsContactBusy)e.preventDefault()});
+docsContactForm.addEventListener('input',()=>{docsContactId='';docsContactNotice.textContent=''});
+docsContactForm.onsubmit=async e=>{
+ e.preventDefault();
+ if(docsContactBusy||!docsContactForm.reportValidity())return;
+ if(!navigator.onLine){docsContactNotice.textContent='الاتصال غير متاح. رسالتك لم تُرسل بعد.';return;}
+ const epoch=++docsContactEpoch;
+ docsContactId||=crypto.randomUUID();
+ const data={id:docsContactId,category:$('docsContactCategory').value,email:$('docsContactEmail').value,subject:$('docsContactSubject').value,message:$('docsContactMessage').value};
+ const fieldset=docsContactForm.querySelector('fieldset');
+ fieldset.disabled=true;docsContactSend.disabled=true;docsContactBusy=true;docsContactNotice.textContent='جارٍ الإرسال…';
+ try{
+  const res=await fetch('/api/contact',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify(data),cache:'no-store',signal:AbortSignal.timeout(15000)});
+  const result=await res.json();
+  if(epoch!==docsContactEpoch)return;
+  if(!res.ok||result.received!==true)throw Error(result.message||'تعذّر إرسال الرسالة.');
+  docsContactForm.reset();docsContactId='';docsContactNotice.textContent='وصلت رسالتك إلى صندوق إدارة الموقع.';
+  if(!adminHeaderTools.hidden)void docsUpdateContactBadge();
+ }catch(err){if(epoch===docsContactEpoch)docsContactNotice.textContent=(err.name==='TimeoutError'?'انتهت مهلة الاتصال.':err.message)+' النص ما زال موجودًا؛ أعد المحاولة.'}
+ finally{if(epoch===docsContactEpoch){fieldset.disabled=false;docsContactSend.disabled=false;docsContactBusy=false}}
+};
+document.addEventListener('athat-docs-logout',()=>{docsContactEpoch++;docsContactBusy=false;docsContactSend.disabled=false;docsContactForm.querySelector('fieldset').disabled=false;docsContactForm.reset();docsContactId='';docsContactNotice.textContent='';if(docsContactDialog.open)docsContactDialog.close()});
+const docsContactPane=adminPanes.contact;
+docsContactPane.innerHTML='<h3>صندوق رسائل الموقع</h3><p class="muted">هذا الصندوق خاص بمالك الموقع، ولا يعرض أي سجلات أو مستندات تعليمية.</p><div class="admin-tools"><label for="docsContactFolder">المجلد</label><select id="docsContactFolder"><option value="inbox">الوارد</option><option value="archived">الأرشيف</option></select><button type="button" class="btn" id="docsContactRefresh">تحديث الرسائل</button></div><p id="docsContactAdminNotice" role="status"></p><section id="docsContactDetails" class="admin-user-card" hidden></section><ul id="docsContactList"></ul><button id="docsContactMore" type="button" class="btn" hidden>عرض رسائل أقدم</button>';
+const docsContactList=$('docsContactList'),docsContactDetails=$('docsContactDetails'),docsContactAdminNotice=$('docsContactAdminNotice'),docsContactMore=$('docsContactMore');
+let docsContactListEpoch=0,docsContactDetailEpoch=0,docsContactCursor='';
+const docsContactTab=adminTabs.querySelector('[data-admin-tab=contact]');
+function docsSetContactBadge(unread){
+ if(Number.isSafeInteger(unread))docsContactTab.textContent=unread>0?'رسائل الموقع ('+unread+')':'رسائل الموقع';
+}
+async function docsUpdateContactBadge(){
+ if(adminHeaderTools.hidden)return;
+ const owner=activeUser;
+ try{const r=await fetch('/api/admin/contact?count=1',{credentials:'same-origin',cache:'no-store'}),d=await r.json();
+  if(owner===activeUser&&!adminHeaderTools.hidden&&r.ok&&d.ok)docsSetContactBadge(d.unread);
+ }catch{}
+}
+async function docsContactApi(query='',body=null){
+ const r=await fetch('/api/admin/contact'+query,{credentials:'same-origin',cache:'no-store',...(body?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}:{})});
+ const d=await r.json();
+ if(!r.ok||!d.ok)throw Error(d.message||'تعذّر فتح صندوق الرسائل.');
+ return d;
+}
+function docsContactButton(title,handler){
+ const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=title;b.onclick=handler;return b;
+}
+const docsContactDate=at=>new Intl.DateTimeFormat('ar-SA',{timeZone:'Asia/Riyadh',dateStyle:'medium',timeStyle:'short'}).format(new Date(at));
+async function docsLoadContactInbox(append=false,preserveDetails=false){
+ if(adminHeaderTools.hidden)return;
+ const epoch=++docsContactListEpoch,folder=$('docsContactFolder').value,prev=append?docsContactCursor:'';
+ if(!preserveDetails){docsContactDetailEpoch++;docsContactDetails.hidden=true;docsContactDetails.replaceChildren();}
+ docsContactMore.disabled=true;docsContactAdminNotice.textContent='جارٍ جلب الرسائل…';
+ try{
+  const q='?folder='+encodeURIComponent(folder)+(prev?'&before='+encodeURIComponent(prev):'');
+  const d=await docsContactApi(q);
+  if(epoch!==docsContactListEpoch||adminHeaderTools.hidden)return;
+  if(!append)docsContactList.replaceChildren();
+  for(const msg of d.messages||[]){
+   const li=document.createElement('li'),note=document.createElement('small');
+   li.className='admin-user-card';note.className='muted';
+   note.textContent=[docsContactCategories[msg.category],docsContactDate(msg.created_at),msg.read_at?'مقروءة':'جديدة'].join(' · ');
+   const b=docsContactButton(msg.subject,()=>void docsOpenContactMessage(msg.id));
+   li.append(b,note);docsContactList.append(li);
+  }
+  docsContactCursor=typeof d.next==='string'?d.next:'';
+  docsContactMore.hidden=!docsContactCursor;
+  docsSetContactBadge(d.unread);
+  docsContactAdminNotice.textContent=docsContactList.children.length?'':'ما فيه رسائل في هذا المجلد.';
+ }catch(err){if(epoch===docsContactListEpoch)docsContactAdminNotice.textContent=err.message}
+ finally{if(epoch===docsContactListEpoch)docsContactMore.disabled=false}
+}
+async function docsOpenContactMessage(id){
+ if(adminHeaderTools.hidden)return;
+ const epoch=++docsContactDetailEpoch;
+ docsContactDetails.hidden=true;docsContactDetails.replaceChildren();docsContactAdminNotice.textContent='جارٍ فتح الرسالة…';
+ try{
+  const r=await docsContactApi('?id='+encodeURIComponent(id));
+  if(epoch!==docsContactDetailEpoch||adminHeaderTools.hidden)return;
+  const msg=r.message,h=document.createElement('h4'),from=document.createElement('p'),text=document.createElement('div'),actions=document.createElement('div');
+  h.textContent=msg.subject;from.className='muted';
+  from.textContent=(msg.source==='guest'?'زائر (البريد كما أدخله)':'مستخدم مسجّل الدخول')+' · '+msg.reply_email+' · '+docsContactDate(msg.created_at);
+  text.className='docs-contact-message';text.textContent=msg.body;
+  actions.className='row';
+  const change=docsContactButton(msg.archived_at?'إعادة إلى الوارد':'أرشفة',async()=>{
+   change.disabled=true;
+   try{await docsContactApi('',{id,action:msg.archived_at?'restore':'archive'});if(epoch===docsContactDetailEpoch)await docsLoadContactInbox()}
+   catch(err){if(epoch===docsContactDetailEpoch)docsContactAdminNotice.textContent=err.message}
+   finally{change.disabled=false}
+  });
+  actions.append(change,docsContactButton('إغلاق الرسالة',()=>{docsContactDetailEpoch++;docsContactDetails.hidden=true;docsContactDetails.replaceChildren()}));
+  docsContactDetails.append(h,from,text,actions);docsContactDetails.hidden=false;docsContactDetails.scrollIntoView({block:'start'});docsContactAdminNotice.textContent='';
+  if(!msg.read_at){await docsContactApi('',{id,action:'read'});if(epoch===docsContactDetailEpoch)void docsLoadContactInbox(false,true)}
+ }catch(err){if(epoch===docsContactDetailEpoch)docsContactAdminNotice.textContent=err.message}
+}
+$('docsContactFolder').onchange=()=>void docsLoadContactInbox();
+$('docsContactRefresh').onclick=()=>void docsLoadContactInbox();
+docsContactMore.onclick=()=>void docsLoadContactInbox(true,true);
+document.addEventListener('athat-docs-login',()=>{if(!adminHeaderTools.hidden)void docsUpdateContactBadge()});
+document.addEventListener('athat-docs-logout',()=>{docsContactListEpoch++;docsContactDetailEpoch++;docsContactCursor='';docsContactMore.hidden=true;docsContactList.replaceChildren();docsContactDetails.replaceChildren();docsContactDetails.hidden=true;docsContactAdminNotice.textContent='';$('docsContactFolder').value='inbox';docsSetContactBadge(0)});
+
 docsAdminOpenTab('overview');
 
 docsMain.prepend(workspacePages.admin);docsMain.prepend(workspacePages.settings);docsMain.prepend(workspacePages.students);docsMain.prepend(workspacePages.forms);docsMain.prepend(workspacePages.documents);docsMain.prepend(workspacePages.home);docsMain.prepend(workspaceNav);const settingsShortcuts=document.createElement('div');settingsShortcuts.id='docsSettingsShortcuts';settingsShortcuts.append(settingsButton,adminWorkspaceButton);workspaceNav.after(settingsShortcuts,modeSwitch);
@@ -7957,6 +8068,8 @@ const fixedSections=[
 ['settings','الإعدادات والبيانات','الحساب والحفظ والاستعادة',()=>workspaceGoto('settings')]];
 compactHomeGrid.replaceChildren();
 const fixedMenu=document.createElement('details');fixedMenu.id='docsFixedMenu';fixedMenu.innerHTML='<summary aria-label="القائمة الرئيسية" title="القائمة الرئيسية"><svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 6h14M5 12h14M5 18h14"/></svg></summary><div class="docs-account-menu-content"><div class="docs-main-menu-heading">التنقل</div><button type="button" data-menu-home>الرئيسية</button><nav aria-label="أقسام مستندات الذات"></nav></div>';
+const docsContactMenuButton=docsContactButton('تواصل معنا',()=>{fixedMenu.open=false;docsOpenContact()});
+docsContactMenuButton.id='docsContactMenuButton';fixedMenu.querySelector('.docs-account-menu-content').append(docsContactMenuButton);
 const fixedHeader=document.querySelector('header.top');
 const fixedHome=fixedHeader.querySelector('.brand .logo');
 fixedHome.id='docsFixedHome';fixedHome.setAttribute('role','button');fixedHome.tabIndex=0;fixedHome.setAttribute('aria-label','مستندات الذات، العودة للرئيسية');
@@ -9916,6 +10029,19 @@ html body #appMain #workspace-section #docsWorkdayBoard .docs-section-frame>.doc
 </style>
 <style id="docs-copper-coverage">
 @media screen{
+#docsContactDialog{box-sizing:border-box;width:min(92vw,560px);max-height:85dvh;overflow:auto;padding:20px;border-radius:16px;background:var(--hulul-surface,#fffdf8);color:var(--hulul-text,#262626);border:1px solid var(--hulul-border,#aaa);overflow-wrap:anywhere}
+#docsContactDialog::backdrop{background:#120e0ab3}
+#docsContactDialog :is(h2,p){margin:0 0 12px}
+#docsContactDialog fieldset{display:grid;gap:7px;min-width:0;border:0;padding:0;margin:0 0 12px}
+#docsContactDialog :is(input,select,textarea){box-sizing:border-box;width:100%;min-width:0;padding:9px 11px;border-radius:8px;border:1px solid var(--hulul-border,#aaa);background:var(--hulul-input,#fff);color:var(--hulul-text,#262626);font:inherit}
+#docsContactDialog textarea{resize:vertical}
+#docsContactDialog .muted{color:var(--hulul-muted,#625d59)}
+#docsContactList{list-style:none;margin:10px 0;padding:0;display:grid;gap:8px}
+#docsContactList li{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#docsContactList button{max-width:100%;overflow-wrap:anywhere;text-align:start}
+.docs-contact-message{white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;border:1px solid var(--hulul-border,#aaa);background:var(--hulul-raised,#f8f6f1);border-radius:8px;margin-block:8px}
+body[data-docs-theme="terracotta"] #docsFixedMenu #docsContactMenuButton{background:var(--hulul-action);color:var(--hulul-text);border-color:var(--hulul-border)}
+
 /* Theme the app chrome, not record data, attachments, or the official sheet. */
 /* Keep each message legible against the dark editor, including under the theme compiler. */
 html body[data-docs-theme="terracotta"] #appMain #docsEditorSaveStatus{
