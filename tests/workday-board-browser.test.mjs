@@ -112,9 +112,11 @@ test('work management opens the workday directly, separates explicit deadlines a
     await board.getByRole('searchbox').fill('اليوم');
     assert.equal(await list.locator('article').count(),1);
     assert.ok(await board.evaluate(e=>e.scrollWidth<=e.clientWidth+2));
+    await list.getByText('خيارات البرنامج الأخرى',{exact:true}).click();
     await list.getByRole('button',{name:'عرض الشواهد',exact:true}).click();
     await page.locator('#docsWorkArticle').getByText('لا توجد شواهد متاحة للعرض في هذه النسخة من السجل.').waitFor();
     await page.locator('#docsWorkArticle [data-close]').click();
+    if(!await list.getByRole('button',{name:'تعديل الحالة',exact:true}).isVisible())await list.getByText('خيارات البرنامج الأخرى',{exact:true}).click();
     await list.getByRole('button',{name:'تعديل الحالة',exact:true}).click();
     await page.locator('#editor').waitFor({state:'visible'});
     assert.equal(await page.locator('#docTitle').inputValue(),'برنامج اليوم');
@@ -122,6 +124,7 @@ test('work management opens the workday directly, separates explicit deadlines a
     await page.locator('#docsFixedMenu>summary').click();
     await page.locator('#docsFixedMenu [data-primary-group="management"]').click();
     await board.getByRole('heading',{name:'أعمالي اليوم',exact:true}).waitFor();
+    await list.getByText('خيارات البرنامج الأخرى',{exact:true}).click();
     await list.getByRole('button',{name:'إضافة شاهد',exact:true}).click();
     await page.locator('#editor').waitFor({state:'visible'});
     assert.equal(await page.locator('#docTitle').inputValue(),'برنامج اليوم');
