@@ -52,6 +52,8 @@ test('amber branding keeps the mobile and tablet home, menu and theme preference
    await content.locator('#docsThemeButton').click();
    await content.locator('[data-theme-choice=mono]').click();
    assert.equal(await page.locator('body').getAttribute('data-docs-theme'),'mono');
+   // Let initial account fixture reads finish before navigation; WebKit reports canceled fetches as access-control errors.
+   await page.waitForLoadState('networkidle');
    await page.reload();
    await page.locator('body[data-docs-theme=mono]').waitFor();
    await page.locator('#appMain').waitFor({state:'visible'});
@@ -63,6 +65,7 @@ test('amber branding keeps the mobile and tablet home, menu and theme preference
    await page.locator('#docsCompactHomeGrid button[data-home-group=student-affairs]').click();
    await page.locator('#workspace-section').waitFor({state:'visible'});
    assert.equal(await page.locator('#workspace-section .docs-section-hero').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 255, 255)');
+   await page.waitForLoadState('networkidle');
    assert.deepEqual(errors,[]);
    await page.close();
   }
