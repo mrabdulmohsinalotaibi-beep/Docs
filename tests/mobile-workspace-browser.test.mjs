@@ -38,8 +38,8 @@ test('mobile workspace preserves routes, recent originals, account isolation and
   assert.equal(await page.locator('#workspaceNav').isVisible(),false);
   assert.equal(await page.locator('#workspace-home .hero').isVisible(),false);
   assert.equal(await page.locator('#docsEditorialHome h1').textContent(),'مستندات الذات');
-  assert.equal(await page.locator('#docsEditorialHome h1').evaluate(el=>getComputedStyle(el).color),'rgb(72, 68, 67)');
-  assert.match(await page.locator('header.top .logo img').getAttribute('src'),/brand\.svg\?v=24/);
+  assert.equal(await page.locator('#docsEditorialHome h1').evaluate(el=>getComputedStyle(el).color),'rgb(38, 38, 38)');
+  assert.match(await page.locator('header.top .logo img').getAttribute('src'),/brand-amber\.png\?v=25/);
   for(const width of [320,390,768,960,1280]){
    await page.setViewportSize({width,height:1000});
    const brand=await page.locator('header.top .logo').evaluate(el=>{
@@ -52,7 +52,7 @@ test('mobile workspace preserves routes, recent originals, account isolation and
    assert.ok(Math.abs(brand.width-brand.height)<=1,'logo container remains square at '+width);
    assert.ok(Math.abs(brand.imgWidth-brand.imgHeight)<=1,'image remains square at '+width);
    assert.ok(brand.inside&&brand.loaded&&brand.square&&!brand.overflow,'full logo must fit viewport at '+width);
-   assert.equal(brand.fit,'contain');assert.equal(await page.locator('body').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 255, 255)');assert.equal(await page.locator('#workspace-home').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 255, 255)');assert.equal(await page.locator('#docsEditorialHome').isVisible(),true);assert.equal(await page.locator('#docsOrangeHomeGrid').isVisible(),false);
+   assert.equal(brand.fit,'contain');assert.equal(await page.locator('body').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(248, 245, 238)');assert.equal(await page.locator('#workspace-home').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(248, 245, 238)');assert.equal(await page.locator('#docsEditorialHome').isVisible(),true);assert.equal(await page.locator('#docsOrangeHomeGrid').isVisible(),false);
   }
   await page.setViewportSize({width:390,height:844});
   assert.deepEqual(await page.locator('#docsCompactHomeGrid button').evaluateAll(nodes=>nodes.map(n=>n.dataset.homeGroup)),['management','student-affairs','communication','documentation','education','configuration']);assert.deepEqual(await page.locator('#workspaceNav button[data-workspace]').evaluateAll(nodes=>nodes.map(n=>n.dataset.workspace)),['home','documents','forms','students','more']);assert.equal(await page.locator('#docsEditorialHome #docsMobileRecent').count(),0);assert.equal(await page.locator('#docsEditorialSummary').isVisible(),false);await page.locator('#docsCompactHomeGrid [data-home-group="configuration"]').scrollIntoViewIfNeeded();assert.ok(await page.locator('#docsCompactHomeGrid [data-home-group="configuration"]').evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight+2),'all category controls remain reachable by scrolling');

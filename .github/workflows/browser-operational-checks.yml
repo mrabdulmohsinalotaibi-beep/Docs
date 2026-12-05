@@ -469,7 +469,7 @@ jobs:
         if: runner.os == 'macOS'
         env:
           DOCS_BROWSER_ENGINE: webkit
-        run: node --test --test-concurrency=2 tests/portfolio-share-browser.test.mjs tests/portfolio-impact-browser.test.mjs tests/workday-board-browser.test.mjs tests/cloud-program-execution-browser.test.mjs tests/ai-outbound-browser.test.mjs tests/context-ai-browser.test.mjs tests/app-lock-browser.test.mjs tests/account-integrity-backup-browser.test.mjs tests/academic-reports-browser.test.mjs tests/counselor-grade-browser.test.mjs
+        run: node --test --test-concurrency=2 tests/portfolio-share-browser.test.mjs tests/portfolio-impact-browser.test.mjs tests/workday-board-browser.test.mjs tests/cloud-program-execution-browser.test.mjs tests/ai-outbound-browser.test.mjs tests/context-ai-browser.test.mjs tests/amber-brand-browser.test.mjs tests/app-lock-browser.test.mjs tests/account-integrity-backup-browser.test.mjs tests/academic-reports-browser.test.mjs tests/counselor-grade-browser.test.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
