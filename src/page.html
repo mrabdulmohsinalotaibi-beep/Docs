@@ -1808,6 +1808,7 @@ function edit(d,t){
  if($('paperTitle'))$('paperTitle').textContent=$('docTitle').value;
  if($('editorHeading'))$('editorHeading').textContent=d?'تحرير: '+(d.title||'المستند'):'إنشاء '+activeTemplate.title;
  showPhotos();editor.classList.add('visible');
+ docsProgramExecutionPane(editor);
  if($('docsCompletenessSummary'))docsReviewCompleteness();
  renderOriginalA4Live();
  requestAnimationFrame(()=>editor.scrollIntoView({behavior:'smooth',block:'start'}));
@@ -1816,6 +1817,97 @@ $('docTitle').oninput=e=>$('paperTitle').textContent=e.target.value;
 function showPhotos(){const el=$('evidencePreview');el.replaceChildren();photos.forEach((p,i)=>{const fig=document.createElement('figure');fig.className='photo';const img=document.createElement('img');img.src=p;img.alt='صورة شاهد '+(i+1);const b=document.createElement('button');b.textContent='إزالة';b.onclick=()=>{photos.splice(i,1);showPhotos();renderOriginalA4Live();docsEditorChanged();docsAutoSaveSchedule()};fig.append(img,b);el.append(fig)})}
 function toData(file){return new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(r.error);r.readAsDataURL(file)})}
 $('photoInput').onchange=async e=>{try{for(const file of e.target.files){if(photos.length>=10)throw Error('الحد الأقصى 10 صور لكل مستند.');if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>5*1024*1024)throw Error('تُقبل الصور JPG وPNG وWebP أقل من 5 MB.');photos.push(await toData(file))}showPhotos();renderOriginalA4Live();docsEditorChanged();docsAutoSaveSchedule()}catch(err){say(err.message)}e.target.value=''};
+
+/* DOCS_PROGRAM_EXECUTION_START */
+function docsProgramExecutionFocus(which){
+ const editor=$('editor');
+ if(!editor?.classList.contains('visible'))return;
+ let input=null;
+ if(which==='date'){
+  const picker=editor.querySelector('.official-head .docs-hijri-picker');
+  if(picker){picker.click();return;}
+  input=$('hijriDate');
+ }else if(which==='evidence'){
+  const disclosure=editor.querySelector('[data-program-section="evidence"]');
+  if(disclosure&&disclosure.getAttribute('aria-expanded')!=='true')disclosure.click();
+  input=$('photoInput');input?.closest('label')?.scrollIntoView({block:'center'});
+ }else{
+  input=editor.querySelector('[data-field="ما تم تنفيذه"]');
+ }
+ input?.scrollIntoView({block:'center'});input?.focus({preventScroll:true});
+}
+function docsProgramExecutionPane(editor,fromBoard=false){
+ editor.querySelector('#docsProgramExecution')?.remove();
+ if(!editor.hasAttribute('data-compact-program'))return;
+ const owner=activeUser,connection=db,session=docsEditorSession;
+ const section=document.createElement('section');section.id='docsProgramExecution';section.className='panel';
+ section.innerHTML='<h3>تنفيذ البرنامج</h3><p class="muted" data-program-help></p><div class="row" data-program-steps></div><div class="row" data-program-actions></div><p role="status" data-program-notice></p>';
+ $('editorHeading')?.closest('.docs-editor-header')?.after(section);
+ const status=$('docStatus'),notice=section.querySelector('[data-program-notice]'),help=section.querySelector('[data-program-help]');
+ const steps=section.querySelector('[data-program-steps]'),actions=section.querySelector('[data-program-actions]');
+ const valid=()=>section.isConnected&&owner===activeUser&&connection===db&&session===docsEditorSession&&
+  editor.classList.contains('visible')&&editor.hasAttribute('data-compact-program')&&!docsSessionLeaving;
+ const button=(text,action,cls='btn')=>{
+  const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=text;
+  b.onclick=()=>{if(valid())action();};return b;
+ };
+ steps.append(button('تاريخ التنفيذ',()=>docsProgramExecutionFocus('date')),
+  button('توثيق ما نُفّذ',()=>docsProgramExecutionFocus('details')),button('إضافة شاهد',()=>docsProgramExecutionFocus('evidence')));
+ let saving=false;
+ const finish=async(mode)=>{
+  if(!valid()||saving)return;
+  if(docsSaveInFlight){notice.textContent='انتظر انتهاء الحفظ ثم أعد المحاولة.';return;}
+  if(String($('docTitle')?.value||'').trim().length<4){
+   notice.textContent='أدخل اسم البرنامج أولًا.';$('docTitle')?.focus();return;
+  }
+  const old=status.value,phase=classifyDocsWorkStatus(old);
+  if(mode==='start'&&['active','done','approved','archived'].includes(phase))return;
+  if(mode==='complete'&&['done','approved','archived'].includes(phase))return;
+  if(mode==='complete'){
+   const review=docsReviewCompleteness();
+   if(!review.canComplete||!docsFollowupDate($('hijriDate').value)){
+    notice.textContent='لم يُغيّر وضع البرنامج. '+[...new Set([...review.issues.map(x=>x==='أدخل اسم المدرسة'?'حدّد اسم المدرسة من إعدادات الحساب':x),...(!docsFollowupDate($('hijriDate').value)?['أدخل تاريخ تنفيذ هجريًا صحيحًا']:[])])].join('، ')+'.';
+    return;
+   }
+  }
+  saving=true;
+  if(mode==='start'||mode==='complete'){
+   status.value=mode==='start'?'قيد التنفيذ':'مكتمل';
+   docsEditorChanged();
+  }
+  paint();notice.textContent='جارٍ الحفظ في سجل البرنامج نفسه…';
+  try{
+   const ok=await docsSaveUpdated(false);
+   if(!valid())return;
+   if(!ok){
+    if(mode==='start'||mode==='complete')status.value=old;
+    notice.textContent='تعذّر تأكيد الحفظ. أبقِ المحرّر مفتوحًا وأعد المحاولة.';
+   }else{
+    notice.textContent=mode==='start'?'تم بدء التنفيذ. حدّد التاريخ ووثّق ما نفّذت حين تكون جاهزًا.':mode==='complete'?'حُفظ البرنامج مكتملًا في سجله نفسه.':'حُفظت تفاصيل البرنامج في سجله نفسه.';
+    if(mode==='start')docsProgramExecutionFocus('details');
+   }
+  }finally{saving=false;if(valid())paint();}
+ };
+ function paint(){
+  const phase=classifyDocsWorkStatus(status.value),closed=['done','approved','archived'].includes(phase);
+  help.textContent=closed?'حالة البرنامج: '+status.value+' · يمكنك مراجعة التوثيق والشاهد في السجل نفسه.':
+   'ابدأ البرنامج، ثم سجّل التاريخ وما نفّذته. الشاهد اختياري، ولا يُكمل البرنامج قبل استيفاء التوثيق.';
+  actions.replaceChildren();
+  if(!closed&&phase!=='active')actions.append(button('بدء التنفيذ',()=>finish('start'),'primary'));
+  actions.append(button('حفظ التوثيق',()=>finish('save'),phase==='active'?'primary':'btn'));
+  if(!closed)actions.append(button('إكمال البرنامج',()=>finish('complete')));
+  if(fromBoard)actions.append(button('العودة إلى أعمالي اليوم',async()=>{
+   if(saving)return;
+   if(await docsFinishEditor('العودة إلى أعمالي اليوم')&&owner===activeUser&&connection===db&&session===docsEditorSession)
+    document.dispatchEvent(new Event('docs:return-to-workday'));
+  }));
+  for(const b of actions.querySelectorAll('button'))b.disabled=saving;
+ }
+ section.paint=()=>{if(valid())paint();};
+ paint();
+}
+$('docStatus').addEventListener('change',()=>$('docsProgramExecution')?.paint?.());
+/* DOCS_PROGRAM_EXECUTION_END */
 
 function docsResolvedFields(){
  const values=fieldValues();
@@ -5570,7 +5662,7 @@ function originalA4GuidanceModel(record,statusInput,fieldInputs){
  return model;
 }
 function printGuidanceReadySheet(record,statusInput,fieldInputs){const model=originalA4GuidanceModel(record,statusInput,fieldInputs);if(model)printOriginalA4Docs([],[model]);}
-async function openGuidanceRecord(type,id){
+async function openGuidanceRecord(type,id,options={}){
  const owner=activeUser,connection=db;if(!owner||!connection)return;
  let modal=document.getElementById('docsGuidanceModal');
  if(!modal){
@@ -5604,15 +5696,63 @@ async function openGuidanceRecord(type,id){
    field.dataset.field=name;fieldInputs.push(field);label.append(field);form.append(label);
   }
   const save=document.getElementById('docsGuidanceSave'),notice=document.getElementById('docsGuidanceNotice');
+  const execution=options.programExecution===true&&type==='programs'&&r.source_table==='programs';
+  let validExecution=()=>true,markExecutionSaved=()=>{},savedProgramStatus=current;
+  if(execution){
+   const findOrAdd=(aliases,label,first)=>{
+    let field=fieldInputs.find(el=>aliases.includes(el.dataset.field));
+    if(field)return field;
+    const wrap=document.createElement('label');wrap.textContent=label;
+    field=document.createElement('textarea');field.dataset.field=label;field.rows=first?1:3;field.maxLength=first?20:25000;
+    if(first)field.placeholder='1448/06/15';
+    wrap.append(field);form.append(wrap);fieldInputs.push(field);return field;
+   };
+   const date=findOrAdd(['تاريخ التنفيذ الهجري','تاريخ التنفيذ'],'تاريخ التنفيذ الهجري',true);
+   const details=findOrAdd(['ما تم تنفيذه','تفاصيل التنفيذ','الأعمال المنفذة','آلية التنفيذ'],'ما تم تنفيذه',false);
+   validExecution=()=>Boolean(docsFollowupDate(date.value)&&details.value.trim().length>=20);
+   const box=document.createElement('section');box.className='panel docs-guidance-program-execution';
+   const heading=document.createElement('h3');heading.textContent='تنفيذ البرنامج من سجله الأصلي';
+   const help=document.createElement('p');help.className='muted';help.textContent='حدّث تاريخ التنفيذ وما نُفّذ. يمكن فتح الشواهد الموجودة من الأصل؛ رفع شاهد جديد متاح في محرّر البرنامج المحلي.';
+   const actions=document.createElement('div');actions.className='row';
+   const btn=(label,action)=>{
+    const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=label;b.onclick=()=>{if(sameRecord())action();};return b;
+   };
+   const focus=field=>{field.scrollIntoView({block:'center'});field.focus({preventScroll:true});};
+   const saveStage=stage=>{
+    if(save.disabled)return;
+    const phase=classifyDocsWorkStatus(statusInput.value);
+    if(['done','approved','archived'].includes(phase))return;
+    if(stage==='مكتمل'&&!validExecution()){
+     notice.textContent='لم يُغيّر وضع البرنامج. أدخل تاريخ التنفيذ الهجري ووصفًا لا يقل عن ٢٠ حرفًا لما تم تنفيذه.';return;
+    }
+    statusInput.value=stage;save.click();
+   };
+   const start=btn('بدء التنفيذ',()=>saveStage('قيد التنفيذ')),complete=btn('إكمال البرنامج',()=>saveStage('مكتمل'));
+   actions.append(start,btn('تاريخ التنفيذ',()=>focus(date)),btn('توثيق ما نُفّذ',()=>focus(details)));
+   if(typeof options.openEvidence==='function')actions.append(btn('عرض الشواهد في الأصل',()=>{modal.hidden=true;options.openEvidence();}));
+   actions.append(complete);
+   markExecutionSaved=()=>{
+    const phase=classifyDocsWorkStatus(savedProgramStatus);
+    start.hidden=['active','done','approved','archived'].includes(phase);
+    complete.hidden=['done','approved','archived'].includes(phase);
+   };
+   markExecutionSaved();box.append(heading,help,actions);form.prepend(box);
+  }
   document.getElementById('docsGuidancePrint').onclick=()=>printGuidanceReadySheet(r,statusInput,fieldInputs);
   save.disabled=false;document.getElementById('docsGuidancePrint').disabled=false;
   save.onclick=async()=>{if(!sameRecord())return;
+   if(execution&&!['done','approved'].includes(classifyDocsWorkStatus(savedProgramStatus))&&
+      ['done','approved'].includes(classifyDocsWorkStatus(statusInput.value))&&!validExecution()){
+    notice.textContent='أدخل تاريخ التنفيذ الهجري ووصفًا واضحًا لما تم تنفيذه قبل الإكمال.';return;
+   }
    if(locallyCached&&!navigator.onLine){notice.textContent='النسخة المحلية للقراءة والطباعة؛ تحرير السجل السحابي يتطلب اتصالًا.';return}
    save.disabled=true;notice.textContent='جارٍ حفظ السجل…';
    try{
-    const fields=Object.fromEntries(fieldInputs.map(el=>[el.dataset.field,el.value]));
-    await guidanceFetch('/api/guidance/record',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({type,id,status:statusInput.value,fields})});
-    if(!sameRecord())return;notice.textContent='تم الحفظ في قاعدة مستندات الذات دون تعديل المصدر الأصلي.';
+    const fields=Object.fromEntries(fieldInputs.map(el=>[el.dataset.field,el.value])),submittedStatus=statusInput.value;
+    await guidanceFetch('/api/guidance/record',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({type,id,status:submittedStatus,fields})});
+    if(!sameRecord())return;
+    savedProgramStatus=submittedStatus;markExecutionSaved();
+    notice.textContent='تم الحفظ في قاعدة مستندات الذات دون تعديل المصدر الأصلي.';
     await loadGuidanceRecords();
     if(!sameRecord())return;if(studentActive)loadGuidanceStudentRecords(studentActive).catch(()=>{});if(docsArticleReturn?.kind==='guidance'){modal.hidden=true;docsReturnArticle()}
    }catch(e){if(sameRecord())notice.textContent='تعذر الحفظ: '+e.message}
@@ -8102,6 +8242,19 @@ function docsWorkdayButton(text,handler,className='btn'){
  const button=document.createElement('button');button.type='button';button.className=className;button.textContent=text;button.onclick=handler;return button;
 }
 function docsWorkdayLocal(row){const id=row.localRecord?.id||(row.accountSourceTable==='local'?row.id:null);return id?docs.find(d=>d.id===id):null;}
+function docsWorkdayProgram(item,root){
+ if(!docsWorkdayActive(root)||!docsCanReplaceEditor())return;
+ const row=item.row,local=docsWorkdayLocal(row);
+ if(local?.kind==='البرامج والأعمال'){
+  if(edit(local)===false)return;
+  const owner=activeUser,connection=db,session=docsEditorSession,editor=$('editor');
+  docsProgramExecutionPane(editor,true);
+  requestAnimationFrame(()=>{if(owner===activeUser&&connection===db&&session===docsEditorSession)
+   $('docsProgramExecution')?.scrollIntoView({block:'start'});});
+ }else if(row.accountRecordKind==='guidance'&&row.accountSourceTable==='programs'){
+  openGuidanceRecord(row.accountSourceTable,row.source_record_id,{programExecution:true,openEvidence:()=>docsWorkdayViewEvidence(row).catch(e=>say(e.message))});
+ }
+}
 function docsWorkdayEdit(item,mode){
  if(!docsCanReplaceEditor())return;
  const row=item.row,local=docsWorkdayLocal(row);
@@ -8214,6 +8367,10 @@ function docsRenderWorkdayRows(root,groups){
  });
  const all=groups[workdayFilter],list=root.querySelector('[data-workday-list]');
  const found=all.filter(x=>{const q=auditText(root.querySelector('[data-workday-search]').value);return !q||auditText([docsWorkTitle(x.row),x.row.kind,x.linked?docsWorkTitle(x.linked.row):'',docsWorkdayTimingLabel(x.timing)].join(' ')).includes(q);});
+ const openExtras=root.workdayOpenExtras??=new Set();
+ for(const old of list.querySelectorAll('details[data-program-extras-key]')){
+  if(old.open)openExtras.add(old.dataset.programExtrasKey);else openExtras.delete(old.dataset.programExtrasKey);
+ }
  list.replaceChildren();
  const result=document.createElement('h2');result.textContent=workdayLabels[workdayFilter]+' ('+found.length+')';list.append(result);
  if(!found.length){
@@ -8226,17 +8383,26 @@ function docsRenderWorkdayRows(root,groups){
   const meta=document.createElement('p');meta.textContent=[item.linked?'مهمة الخطة وسجل التنفيذ':row.localRecord?.kind||row.kind,String(row.status||'حالة غير مصنفة'),docsWorkdayTimingLabel(item.timing),item.workDue?'موعد العمل: '+item.workDue.replace(/-/g,'/')+' هـ':'',item.due&&item.due!==item.workDue?'المتابعة: '+item.due.replace(/-/g,'/')+' هـ':'',item.reason,item.review?'اسم مشابه في سجل آخر؛ لم يُدمج':''].filter(Boolean).join(' · ');
   summary.append(heading,meta);card.append(summary);
   const actions=document.createElement('div');actions.className='docs-workday-actions';
-  actions.append(docsWorkdayButton(item.linked?'فتح سجل التنفيذ':'فتح السجل',()=>{if(docsWorkdayActive(root)&&docsCanReplaceEditor())docsWorkOpen(row)},'primary'));
+  const local=docsWorkdayLocal(row),program=item.role==='programs'&&
+   (local?.kind==='البرامج والأعمال'||row.accountRecordKind==='guidance'&&row.accountSourceTable==='programs');
+  if(program)actions.append(docsWorkdayButton(['required','unknown'].includes(item.status)?'بدء تنفيذ البرنامج':['done','approved'].includes(item.status)?'عرض تنفيذ البرنامج':'متابعة تنفيذ البرنامج',()=>docsWorkdayProgram(item,root),'primary'));
+  actions.append(docsWorkdayButton(item.linked?'فتح سجل التنفيذ':'فتح السجل',()=>{if(docsWorkdayActive(root)&&docsCanReplaceEditor())docsWorkOpen(row)},program?'btn':'primary'));
   if(item.linked){
    actions.append(docsWorkdayButton('فتح مهمة الخطة',()=>{if(docsWorkdayActive(root)&&docsCanReplaceEditor())docsWorkOpen(item.linked.row)}));
    if(item.linked.pendingPlan&&item.linked.source)actions.append(docsWorkdayButton('متابعة مهمة الخطة',()=>{if(docsWorkdayActive(root))docsOpenFollowup(item.linked.source).catch(e=>say(e.message))}));
   }
   if(item.source)actions.append(docsWorkdayButton('الأسبوع والموعد',()=>docsOpenWorkdaySchedule(root,item)));
   if(item.source)actions.append(docsWorkdayButton(item.pendingPlan?'فتح المتابعة':'متابعة العمل',()=>{if(docsWorkdayActive(root))docsOpenFollowup(item.source).catch(e=>say(e.message))}));
-  const local=docsWorkdayLocal(row);
-  if(local||row.accountRecordKind==='guidance')actions.append(docsWorkdayButton('تعديل الحالة',()=>{if(docsWorkdayActive(root))docsWorkdayEdit(item,'status')}));
-  actions.append(docsWorkdayButton('عرض الشواهد',()=>{if(docsWorkdayActive(root))docsWorkdayViewEvidence(row).catch(e=>say(e.message));}));
-  if(local)actions.append(docsWorkdayButton('إضافة شاهد',()=>{if(docsWorkdayActive(root))docsWorkdayEdit(item,'evidence')}));
+  const extras=program?document.createElement('details'):actions;
+  if(program){
+   extras.className='docs-workday-program-extras';
+   extras.dataset.programExtrasKey=String(row.accountSourceTable||row.source_table||'local')+':'+String(row.source_record_id||row.id||'');
+   extras.open=openExtras.has(extras.dataset.programExtrasKey);
+   const label=document.createElement('summary');label.textContent='خيارات البرنامج الأخرى';extras.append(label);actions.append(extras);
+  }
+  if(local||row.accountRecordKind==='guidance')extras.append(docsWorkdayButton('تعديل الحالة',()=>{if(docsWorkdayActive(root))docsWorkdayEdit(item,'status')}));
+  extras.append(docsWorkdayButton('عرض الشواهد',()=>{if(docsWorkdayActive(root))docsWorkdayViewEvidence(row).catch(e=>say(e.message));}));
+  if(local)extras.append(docsWorkdayButton('إضافة شاهد',()=>{if(docsWorkdayActive(root))docsWorkdayEdit(item,'evidence')}));
   card.append(actions);list.append(card);
  }
  if(found.length>workdayLimit)list.append(docsWorkdayButton('عرض أعمال إضافية',()=>{workdayLimit+=25;docsRenderWorkdayRows(root,groups);}));
@@ -8281,7 +8447,7 @@ function docsOpenWorkday(){
  root.innerHTML='<header class="docs-workday-hero"><div><p>إدارة الأعمال</p><h1>أعمالي اليوم</h1><p>تابع الخطط والمهام والبرامج من مكان واحد.</p></div><div data-workday-primary></div></header><nav data-workday-filters aria-label="عرض الأعمال حسب الموعد"></nav><label class="docs-workday-search">البحث في أعمال القسم<input type="search" data-workday-search placeholder="ابحث بعنوان العمل"></label><p class="muted" data-workday-coverage role="status">جارٍ عرض أعمالك المتاحة…</p><div data-workday-list class="docs-workday-list"></div>';
  sectionHub.append(root);
  const tools=root.querySelector('[data-workday-primary]');
- tools.append(docsWorkdayButton('برنامج جديد',()=>{if(!docsWorkdayActive(root)||!docsCanReplaceEditor())return;const t=catalog.find(x=>x.title==='البرامج والأعمال');if(t)edit(null,t);else openDocsView('templates');},'primary'));
+ tools.append(docsWorkdayButton('برنامج جديد',()=>{if(!docsWorkdayActive(root)||!docsCanReplaceEditor())return;const t=catalog.find(x=>x.title==='البرامج والأعمال');if(t){if(edit(null,t)!==false)docsProgramExecutionPane($('editor'),true);}else openDocsView('templates');},'primary'));
  const plans=docsWorkdayButton('الخطط والبرامج',()=>{if(docsWorkdayActive(root))docsOpenEditorialSection('plans');});plans.dataset.subsection='plans';tools.append(plans);
  tools.append(docsWorkdayButton('تحديث',()=>{if(docsWorkdayActive(root)){loadGuidanceRecords().then(docsRefreshWorkday).catch(docsRefreshWorkday);}}));
  const filters=root.querySelector('[data-workday-filters]');
@@ -8293,6 +8459,7 @@ function docsOpenWorkday(){
  workspaceGoto('section');docsRefreshWorkday();if(guidanceLoadedUser!==activeUser)loadGuidanceRecords().catch(()=>{});
 }
 document.addEventListener('docs:workday-refresh',()=>{docsRefreshWorkday();});
+document.addEventListener('docs:return-to-workday',()=>{if(activeUser&&db)docsOpenWorkday();});
 document.addEventListener('athat-docs-logout',()=>{workdayRequest++;$('docsWorkdayBoard')?.remove();});
 /* DOCS_WORKDAY_BOARD_END */
 
@@ -9029,5 +9196,16 @@ body[data-docs-theme] #workspace-home #docsCompactHomeGrid button:focus-visible{
 #docsWorkdayBoard button:focus-visible{outline:2px solid #484443;outline-offset:2px}
 #docsWorkdaySchedule{width:min(94vw,480px);max-height:85dvh;overflow:auto;border:1px solid #dedbd4;border-radius:16px;padding:16px;color:inherit;background:#fff}#docsWorkdaySchedule label{display:grid;gap:4px;margin:10px 0}#docsWorkdaySchedule input{width:100%;min-height:44px}#docsWorkdaySchedule .row{display:flex;flex-wrap:wrap;gap:6px}
 @media(max-width:650px){#docsWorkdayBoard .docs-workday-hero{padding:13px;gap:8px}#docsWorkdayBoard [data-workday-primary]{gap:5px}#docsWorkdayBoard [data-workday-primary] button{padding-inline:8px;font-size:13px}#docsWorkdayBoard [data-workday-filters]{grid-template-columns:repeat(2,minmax(0,1fr))}#docsWorkdayBoard .docs-workday-row{grid-template-columns:minmax(0,1fr);gap:7px}#docsWorkdayBoard .docs-workday-actions{justify-content:flex-start}}
+</style>
+
+<style id="docs-program-execution-style">
+#docsProgramExecution,.docs-guidance-program-execution{border:1px solid #d9d4c9;border-inline-start:4px solid #484443;background:#f8f6f1;color:#2b2928;margin-block:10px}
+#docsProgramExecution h3,.docs-guidance-program-execution h3{margin-top:0}
+#docsProgramExecution button,.docs-guidance-program-execution button,.docs-workday-program-extras summary{min-height:44px}
+#docsProgramExecution [role=status]:empty{display:none}
+.docs-workday-program-extras{grid-column:1/-1;flex:1 1 100%;min-width:0}
+.docs-workday-program-extras summary{display:list-item;cursor:pointer;padding:7px 4px;color:#534d46}
+.docs-workday-program-extras button{margin:3px}
+@media(max-width:650px){#docsProgramExecution .row,.docs-guidance-program-execution .row{gap:5px}#docsProgramExecution button,.docs-guidance-program-execution button{white-space:normal}}
 </style>
 </body></html>
