@@ -23,9 +23,9 @@ test('health check only reads account-scoped IndexedDB data',()=>{
  assert.doesNotMatch(section,/\.delete\(|\.clear\(|\.put\(|fetch\(/);
 });
 test('unknown index is never displayed as zero missing records',()=>{
- assert.match(page,/missingRecordCount:allA4===null\|\|allGuidance===null\?null:missingRecordPaths.length/);
- assert.match(page,/missingRecordCount\?\?'غير معروف'/);
- assert.match(page,/latest\?'/);
+ assert.match(page,/missingRecordCount:recordCoverageKnown\?missingKnownRecords:null/);
+ assert.match(page,/missingAttachmentCount:evidenceCoverageKnown\?missingKnownFiles:null/);
+ assert.match(page,/return total\?\?\(known>0\?'غير معروف/);
  assert.match(page,/لم يتم اختبار استعادتها/);
 });
 test('printable report contains aggregated statistics but not personal identifiers',()=>{
@@ -35,7 +35,7 @@ test('printable report contains aggregated statistics but not personal identifie
  assert.match(page,/docsPrintPlainText\(docsIntegrityText\(docsIntegrityLast\)/);
  const report=page.slice(page.indexOf('function docsIntegrityText('),page.indexOf('function docsIntegrityShow('));
  assert.match(report,/تاريخ الفحص \(هجري\)/);
- assert.match(report,/المرفقات المعروفة غير المحفوظة/);
+ assert.match(report,/المرفقات غير المحفوظة/);
  assert.match(report,/آخر نسخة يومية/);
  assert.doesNotMatch(report,/student_name|national_id|loginIdentifier/);
 });

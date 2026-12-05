@@ -245,10 +245,11 @@ jobs:
                       await page.locator('#docsUnifiedPrint').click();
                       const printPage=await popupPromise;
                       try{
-                        await printPage.locator('.doc-a4').waitFor({state:'visible'});
-                        assert.equal(await printPage.locator('.doc-a4').count(),1);
-                        assert.ok((await printPage.locator('.doc-a4').innerText()).includes(title),'printed document must contain its title');
                         await printPage.getByRole('button',{name:'طباعة / حفظ PDF',exact:true}).waitFor({state:'visible'});
+                        const original=printPage.locator('.original-print-queue .doc-a4:not([aria-hidden] *)');
+                        await original.waitFor({state:'visible'});
+                        assert.equal(await original.count(),1);
+                        assert.ok((await original.innerText()).includes(title),'printed document must contain its title');
                         if(name==='chromium'){
                           const pdf=await printPage.pdf({path:'browser-results/'+label+'-account-'+owner+'.pdf',format:'A4',preferCSSPageSize:true,printBackground:true});
                           assert.equal(pdf.subarray(0,5).toString(),'%PDF-');
@@ -283,13 +284,13 @@ jobs:
                         const chooser=await chooserPromise;
                         await chooser.setFiles({name:'fixture-backup.json',mimeType:'application/json',buffer});
                       };
-                      const status=page.locator('#dsTransferStatus');
+                      const status=page.locator('#dsBackupFileStatus');
                       backupPassword='IncorrectFixturePassword';
                       await restore(bytes);
-                      await expect(page.locator('#dsTransferStatus')).toContainText('كلمة مرور النسخة غير صحيحة',{timeout:20000});
+                      await expect(status).toContainText('كلمة مرور النسخة غير صحيحة',{timeout:20000});
                       backupPassword='FixturePassword123';
                       await restore(bytes);
-                      await expect(page.locator('#dsTransferStatus')).toContainText('لم يُستبدل أي أصل',{timeout:30000});
+                      await expect(status).toContainText('لم يُستبدل أي أصل',{timeout:30000});
                       assert.equal((await readDocuments()).filter(row=>row.title===title).length,1);
                       // Simulate loss of exactly the synthetic record, then recover via the exported encrypted file.
                       const lost=(await readDocuments()).find(row=>row.title===title);
@@ -307,13 +308,13 @@ jobs:
                       }),{owner:user.id,id:lost.id});
                       assert.ok(!(await readDocuments()).some(row=>row.id===lost.id));
                       await restore(bytes);
-                      await expect(page.locator('#dsTransferStatus')).toContainText('الاستعادة: 1 عنصر مضاف',{timeout:30000});
+                      await expect(status).toContainText('الاستعادة: 1 عنصر مضاف',{timeout:30000});
                       assert.deepEqual((await readDocuments()).find(row=>row.id===lost.id),lost,'restored record must match original exactly');
                       console.log('PASS missing synthetic document recovery '+label+' '+owner);
                       if(owner===0)firstBackup=bytes;
                       else{
                         await restore(firstBackup);
-                        await expect(page.locator('#dsTransferStatus')).toContainText('النسخة تخص حسابًا مختلفًا',{timeout:20000});
+                        await expect(status).toContainText('النسخة تخص حسابًا مختلفًا',{timeout:20000});
                         assert.ok((await readDocuments()).every(row=>!row.title.startsWith('Fixture document 0 ')));
                       }
                       console.log('PASS encrypted backup and restore protections '+label+' '+owner);
@@ -464,6 +465,11 @@ jobs:
           if(failures)process.exitCode=1;
           EOF
           node browser-smoke.mjs
+      - name: Check the new account and workflow paths in WebKit
+        if: runner.os == 'macOS'
+        env:
+          DOCS_BROWSER_ENGINE: webkit
+        run: node --test --test-concurrency=2 tests/portfolio-share-browser.test.mjs tests/workday-board-browser.test.mjs tests/app-lock-browser.test.mjs tests/account-integrity-backup-browser.test.mjs tests/academic-reports-browser.test.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

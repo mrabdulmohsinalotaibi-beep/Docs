@@ -16,4 +16,4 @@ jobs:
       - run: node scripts/build-worker.mjs --check
       - run: node --check worker.js
       - run: npm install --no-save --ignore-scripts playwright-core@1.58.2
-      - run: CHROME_PATH=$(which google-chrome || which google-chrome-stable) node --test tests/*.test.mjs
+      - run: CHROME_PATH=$(which google-chrome || which google-chrome-stable) node --test --test-concurrency=4 tests/*.test.mjs

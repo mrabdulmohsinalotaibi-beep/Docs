@@ -55,8 +55,9 @@ test('followup browser workflow persists draft, requires outcome, approves and r
   const popupPromise=page.waitForEvent('popup');
   await dialog.locator('[data-print]').click();
   const popup=await popupPromise;
-  await popup.locator('.doc-a4').waitFor();
-  const printed=await popup.locator('.doc-a4').innerText();
+  await popup.getByRole('button',{name:'طباعة / حفظ PDF',exact:true}).waitFor();
+  const original=popup.locator('.original-print-queue .doc-a4:not([aria-hidden] *)');
+  const printed=await original.innerText();
   assert.match(printed,/تقرير متابعة تربوية/);
   assert.match(printed,/انخفاض الغياب/);
   assert.match(printed,/خفض الغياب/);

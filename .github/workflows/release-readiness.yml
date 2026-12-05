@@ -27,7 +27,7 @@ jobs:
           script: |
             const sha=process.env.CANDIDATE_SHA;
             if(!/^[0-9a-f]{40}$/.test(sha))throw Error('An exact full commit SHA is required');
-            const required=['Account local backup protection checks','DeepSeek integration checks','Official Docs A4 checks','Educational assistant integration checks','Account local mirror checks','ATHAT Original A4 Parity','Docs settings UI checks','Integrated guidance checks','Student grade analysis','Docs source and storage checks','Browser operational checks','Docs peer-sync checks'];
+            const required=['Account local backup protection checks','DeepSeek integration checks','Official Docs A4 checks','Educational assistant integration checks','Account local mirror checks','ATHAT Original A4 Parity','Docs settings UI checks','Integrated guidance checks','Student grade analysis','Docs quality gate','Docs source and storage checks','Browser operational checks','Docs peer-sync checks'];
             const runs=await github.paginate(github.rest.actions.listWorkflowRunsForRepo,{...context.repo,head_sha:sha,per_page:100});
             const failures=[];
             for(const name of required){
@@ -36,4 +36,4 @@ jobs:
               else core.info(name+': success');
             }
             if(failures.length)core.setFailed('Release blocked: '+failures.join('; '));
-            else core.info('All twelve required workflows passed for '+sha);
+            else core.info('All '+required.length+' required workflows passed for '+sha);

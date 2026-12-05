@@ -1188,7 +1188,27 @@ body[data-docs-theme="terracotta"] .s360-hero{background:#155B88!important;color
 #docs .doc .info b{font-size:1.08rem;line-height:1.6}
 @media(max-width:650px){#docsArticleCategories [data-article-categories]{grid-template-columns:repeat(2,minmax(0,1fr))}#docsWorkArticle{max-height:none;margin-bottom:calc(110px + env(safe-area-inset-bottom,0px))}}
 @media print{#docsWorkArticle,.docs-mode-switch{display:none!important}}
-</style></head><body><script>(function(){var key='athat-docs-ui-theme-v3',allowed=['terracotta','mono'],v;try{v=localStorage.getItem(key)}catch(e){}v=allowed.includes(v)?v:'terracotta';document.addEventListener('DOMContentLoaded',function(){var themeMeta=document.querySelector('meta[name="theme-color"]'),button=document.getElementById('docsThemeButton'),menu=document.getElementById('docsThemeMenu');function apply(value){v=value;document.body.dataset.docsTheme=value;if(themeMeta)themeMeta.setAttribute('content',value==='mono'?'#111111':'#143E58');if(menu)menu.querySelectorAll('[data-theme-choice]').forEach(function(item){item.setAttribute('aria-pressed',String(item.dataset.themeChoice===value))})}apply(v);if(!button||!menu)return;function close(focus){menu.hidden=true;button.setAttribute('aria-expanded','false');if(focus)button.focus()}button.addEventListener('click',function(){if(!menu.hidden){close(false);return}menu.hidden=false;button.setAttribute('aria-expanded','true');menu.querySelector('[aria-pressed="true"]')?.focus()});menu.addEventListener('click',function(e){var item=e.target.closest('[data-theme-choice]');if(!item||!allowed.includes(item.dataset.themeChoice))return;apply(item.dataset.themeChoice);try{localStorage.setItem(key,v)}catch(e){}close(true)});document.addEventListener('click',function(e){if(!menu.hidden&&!menu.contains(e.target)&&!button.contains(e.target))close(false)});document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!menu.hidden){e.preventDefault();close(true)}});document.addEventListener('focusin',function(e){if(!menu.hidden&&!menu.contains(e.target)&&e.target!==button)close(false)})})})();</script>
+</style>
+<style id="docs-local-screen-lock-css">
+#docsScreenLockGate{box-sizing:border-box;width:min(calc(100% - 28px),430px);max-height:calc(100dvh - 32px);overflow:auto;padding:clamp(16px,4vw,26px);border:1px solid #dedbd4;border-radius:16px;background:#fff;color:#484443}
+#docsScreenLockGate::backdrop{background:#484443}
+#docsScreenLockGate h2{margin:0 0 10px}
+#docsScreenLockGate form,#docsScreenLockSettings form{display:grid;gap:9px}
+#docsScreenLockGate label,#docsScreenLockSettings label{display:grid;gap:4px}
+#docsScreenLockGate button,#docsScreenLockSettings button,#docsScreenLockShortcut{min-height:44px;white-space:normal}
+#docsScreenLockGate input,#docsScreenLockSettings :is(input,select){font-size:16px;min-height:44px;width:100%;min-width:0}
+#docsScreenLockGate [hidden],#docsScreenLockSettings [hidden],#docsScreenLockShortcut[hidden]{display:none!important}
+#docsScreenLockGate details{margin:12px 0;padding:8px;border:1px solid #dedbd4;border-radius:8px}
+#docsScreenLockGate details summary{cursor:pointer;font-weight:650;padding:5px}
+#docsScreenLockNotice:empty{display:none}
+#docsScreenLockGate button.primary{background:#484443!important;color:#fff!important}
+#docsFixedMenu #docsScreenLockShortcut{width:100%;color:#484443!important;background:#fff!important;border-color:#dedbd4!important}
+html[data-docs-screen-locked] body>*:not(#docsScreenLockGate),
+html[data-docs-screen-locked] body>*:not(#docsScreenLockGate) *{visibility:hidden!important;pointer-events:none!important}
+html[data-docs-screen-locked] body{overflow:hidden;background:#484443!important}
+@media print{html[data-docs-screen-locked] body,html[data-docs-screen-locked] body *{display:none!important}}
+</style>
+</head><body><script>(function(){var key='athat-docs-ui-theme-v3',allowed=['terracotta','mono'],v;try{v=localStorage.getItem(key)}catch(e){}v=allowed.includes(v)?v:'terracotta';document.addEventListener('DOMContentLoaded',function(){var themeMeta=document.querySelector('meta[name="theme-color"]'),button=document.getElementById('docsThemeButton'),menu=document.getElementById('docsThemeMenu');function apply(value){v=value;document.body.dataset.docsTheme=value;if(themeMeta)themeMeta.setAttribute('content',value==='mono'?'#111111':'#143E58');if(menu)menu.querySelectorAll('[data-theme-choice]').forEach(function(item){item.setAttribute('aria-pressed',String(item.dataset.themeChoice===value))})}apply(v);if(!button||!menu)return;function close(focus){menu.hidden=true;button.setAttribute('aria-expanded','false');if(focus)button.focus()}button.addEventListener('click',function(){if(!menu.hidden){close(false);return}menu.hidden=false;button.setAttribute('aria-expanded','true');menu.querySelector('[aria-pressed="true"]')?.focus()});menu.addEventListener('click',function(e){var item=e.target.closest('[data-theme-choice]');if(!item||!allowed.includes(item.dataset.themeChoice))return;apply(item.dataset.themeChoice);try{localStorage.setItem(key,v)}catch(e){}close(true)});document.addEventListener('click',function(e){if(!menu.hidden&&!menu.contains(e.target)&&!button.contains(e.target))close(false)});document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!menu.hidden){e.preventDefault();close(true)}});document.addEventListener('focusin',function(e){if(!menu.hidden&&!menu.contains(e.target)&&e.target!==button)close(false)})})})();</script>
 <header class="top"><div class="brand"><div class="logo"><img src="/brand.svg?v=24" alt="شعار مستندات الذات الأصلي DOCS ATHAT" width="88" height="88"></div><div><b>مستندات الذات</b><small>ATHAT Docs · أعمالك وشواهدك</small></div></div><div class="docs-theme-picker"><button type="button" id="docsThemeButton" aria-label="تغيير المظهر" title="تغيير المظهر" aria-expanded="false" aria-controls="docsThemeMenu"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1.4a1.7 1.7 0 0 0 1.1-3c-.9-.8-.3-2.2.9-2.2H18a3 3 0 0 0 3-3C21 7.3 17 3 12 3Z"/><circle cx="7.5" cy="11" r=".8"/><circle cx="10" cy="7.5" r=".8"/><circle cx="14.5" cy="7.5" r=".8"/><circle cx="17.5" cy="11" r=".8"/></svg></button><div id="docsThemeMenu" hidden aria-label="خيارات المظهر"><button type="button" data-theme-choice="terracotta" aria-pressed="false">الأزرق والذهبي</button><button type="button" data-theme-choice="mono" aria-pressed="false">الأسود والأبيض</button></div></div><div id="sessionPanel" hidden><small id="accountName"></small><button id="logoutDocs" type="button">تسجيل خروج</button></div></header><div id="docsLiveIndicators" class="docs-live-indicators" hidden aria-label="حالة الحفظ والمزامنة"><span id="docsLocalIndicator" class="docs-live-indicator" data-state="yellow" role="status"><i></i><span>الحفظ بالجهاز: جارٍ التحقق</span></span><span id="docsPeerIndicator" class="docs-live-indicator" data-state="neutral" role="status"><i></i><span>مزامنة الأجهزة: غير متصل</span></span></div>
 <section id="authGate" aria-label="الدخول إلى مستندات الذات">
 <div class="auth-layout">
@@ -1269,11 +1289,12 @@ body[data-docs-theme="terracotta"] .s360-hero{background:#155B88!important;color
 <div class="docs-audit-intro"><div><h2>مركز مراجعة الأعمال</h2><p class="muted">تقرير مراجعة محلي بلا حذف تلقائي. يشمل مستندات الجهاز وأصول A4 والسجلات المهيكلة التي وصلت فهارسها. تشابه البيانات ليس حكمًا بالتكرار.</p></div><button class="btn" id="auditExportCsv" type="button">تصدير الجرد CSV</button></div>
 <div class="docs-audit-stats" id="auditStats" aria-live="polite"></div><p id="auditCoverage" class="muted" role="status">فحص مصدر البيانات على هذا الجهاز…</p><div class="actions"><button type="button" id="auditRefreshSources" class="btn">تحديث الأصول من الحساب</button><button type="button" id="auditExportReport" class="btn">تقرير المراجعة النصي</button></div>
 <div class="actions" id="docsContentScanControls"><button type="button" class="btn primary" id="auditScanContent">فحص محتوى الأعمال الأصلية</button><button type="button" class="btn" id="auditContentExport" disabled>تنزيل نتيجة الفحص CSV</button></div><p id="auditContentProgress" class="muted" role="status">لم يبدأ فحص المحتوى بعد. لا تُغير هذه الأداة حالة أي سجل.</p><div id="auditContentResults" class="docs-audit-stats" aria-live="polite"></div>
-<section id="docsIntegrityPanel" class="docs-integrity-panel" aria-labelledby="docsIntegrityTitle">
- <div class="docs-audit-intro"><div><h3 id="docsIntegrityTitle">سلامة بيانات الحساب على هذا الجهاز</h3><p class="muted">قراءة محلية للأعمال المنسوخة والمرفقات والنسخ اليومية. لا تُعدل أي سجلات، ولا تمثّل المؤشرات ضمانًا لسلامة كل بيانات الحساب.</p></div></div>
+<button type="button" class="btn" id="docsIntegrityNavigate">فتح فحص سجلاتي</button>
+<section id="docsIntegrityPanel" class="docs-integrity-panel ds-card" aria-labelledby="docsIntegrityTitle">
+ <div class="docs-audit-intro"><div><h3 id="docsIntegrityTitle">فحص سجلاتي</h3><p class="muted">قارن ما هو مفهرس بما حُفظ فعليًا على هذا الجهاز. الفحص يقرأ بياناتك محليًا ولا يُعدّل أي سجل.</p></div></div>
  <div class="docs-audit-stats" id="docsIntegrityMetrics" aria-live="polite"></div>
- <p id="docsIntegrityNotice" class="muted" role="status">اضغط «فحص سلامة البيانات» لقراءة بيانات هذا الجهاز دون رفعها.</p>
- <div class="actions"><button type="button" class="btn primary" id="docsIntegrityScan">فحص سلامة البيانات</button><button type="button" class="btn" id="docsIntegrityPrint" disabled>طباعة تقرير السلامة A4 / PDF</button></div>
+ <p id="docsIntegrityNotice" class="muted" role="status">اضغط «ابدأ الفحص» لمعرفة ما هو محفوظ وما يحتاج نقلًا.</p>
+ <div class="actions"><button type="button" class="btn primary" id="docsIntegrityScan">ابدأ الفحص</button><button type="button" class="btn" id="docsIntegrityPrint" disabled>طباعة تقرير السلامة A4 / PDF</button></div>
 </section>
 <div class="actions"><button type="button" class="btn" id="docsRestorePreview">معاينة الاستعادة الذكية</button><button type="button" class="btn" id="docsRestoreFromPeer">استعادة الناقص من جهاز آخر</button><button type="button" class="btn primary" id="docsRestoreApply" disabled>استعادة العناصر الناقصة فقط</button></div><p id="docsRestoreNotice" class="muted" role="status">تبدأ الاستعادة بمقارنة النسخ اليومية المتاحة لهذا الحساب (الأحدث أولًا). لا استبدال ولا حذف.</p><div id="docsRestoreDiff" class="docs-audit-stats" aria-live="polite"></div><div id="docsRestoreReportPanel" class="docs-audit-stats" aria-live="polite"></div><div class="actions"><button type="button" class="btn" id="docsRestoreReportPrint" disabled>طباعة تقرير مطابقة الاستعادة A4 / PDF</button></div>
 <div class="docs-audit-controls"><select id="auditFilter" aria-label="تصفية نتائج الجرد">
@@ -1373,7 +1394,9 @@ for(const [primary,subcategories] of Object.entries(A4_REF.groups)){
 
 // Version 2 spreadsheet-derived catalog: replaces display templates only; existing records remain untouched.
 const DOCS_V2_TEMPLATE_SCHEMA=[{"group":"خطة التوجيه الطلابي","subgroup":"خطة التوجيه","title":"خطة التوجيه الطلابي","fields":["معرّف الخطة|multi","مجال الخطة|multi","اسم البرنامج","الهدف|multi","الفئة المستهدفة|multi","رقم الأسبوع","موعد التنفيذ الهجري","حالة المستند","آلية التنفيذ|multi","المسؤول","مؤشر الإنجاز|multi","حالة التنفيذ","ملاحظات|multi"]},{"group":"سجل التقارير الإرشادية في نور","subgroup":"البرامج الإرشادية وتقارير التنفيذ","title":"البرامج والأعمال","fields":["معرّف البرنامج","معرّف الخطة المرتبطة|multi","اسم البرنامج (من الخطة)|multi","اسم البرنامج أو العمل المنفذ","تصنيف البرنامج","رقم الأسبوع","الفئة المستهدفة|multi","الهدف|multi","تاريخ التنفيذ الهجري","حالة المستند","عدد المستفيدين","حالة العمل","مؤشر الإنجاز المتحقق|multi","ملاحظات|multi"]},{"group":"سجل لجنة التوجيه الطلابي","subgroup":"محاضر اللجنة","title":"لجنة التوجيه","fields":["معرّف الاجتماع","رقم الاجتماع","التاريخ الهجري","حالة المستند","موضوع الاجتماع","الحاضرون","بنود الاجتماع|multi","القرارات والتوصيات|multi","المسؤول عن التنفيذ","موعد المتابعة الهجري|multi","حالة المتابعة|multi","ملاحظات|multi"]},{"group":"سجل مجالس الحوار الطلابي","subgroup":"مجالس الحوار","title":"مجالس الحوار","fields":["معرّف المجلس","التاريخ الهجري","حالة المستند","عنوان المجلس","فئة المشاركين","عدد المشاركين","المحاور|multi","مقترحات الطلاب","التوصيات|multi","المسؤول","موعد المتابعة الهجري|multi","ملاحظات|multi"]},{"group":"سجل حصر الغياب والتأخير","subgroup":"الغياب","title":"الغياب والتأخر","fields":["معرّف السجل","التاريخ الهجري","الرقم التعريفي للطالب","اسم الطالب (تلقائي)","الصف (تلقائي)","الفصل (تلقائي)","نوع الواقعة","تاريخ الواقعة الهجري","حالة المستند","عدد الأيام أو مرات التأخر","حالة العذر","سبب الغياب أو التأخر|multi","الإجراء المتخذ","تاريخ التواصل الهجري|multi","نتيجة المتابعة|multi","ملاحظات|multi"]},{"group":"سجل السلوك الإيجابي","subgroup":"التعزيز والتكريم","title":"السلوك الإيجابي","fields":["معرّف السجل","التاريخ الهجري","الرقم التعريفي للطالب","اسم الطالب (تلقائي)","الصف (تلقائي)","الفصل (تلقائي)","نوع السلوك الإيجابي","وصف السلوك|multi","الدرجة أو التقدير","أسلوب التعزيز","تاريخ التكريم الهجري","ملاحظات|multi"]},{"group":"سجل الانضباط المدرسي","subgroup":"الانضباط العام","title":"الانضباط المدرسي","fields":["معرّف المتابعة|multi","التاريخ الهجري","الرقم التعريفي للطالب","اسم الطالب (تلقائي)","الصف (تلقائي)","الفصل (تلقائي)","نوع المتابعة|multi","وصف الملاحظة|multi","الإجراء الوقائي","المسؤول","تاريخ المراجعة الهجري","نتيجة المتابعة|multi","حالة المستند","ملاحظات|multi"]},{"group":"سجل المخالفات السلوكية","subgroup":"المخالفات","title":"المخالفات السلوكية","fields":["معرّف المخالفة","تاريخ الواقعة الهجري","الرقم التعريفي للطالب","اسم الطالب (تلقائي)","الصف (تلقائي)","الفصل (تلقائي)","نوع المخالفة","درجة المخالفة","وصف الواقعة|multi","الإجراء المتخذ","درجات الحسم","تاريخ التواصل الهجري|multi","تاريخ المتابعة الهجري|multi","نتيجة المعالجة|multi","حالة المستند","ملاحظات|multi"]},{"group":"خطة تعديل السلوك","subgroup":"الخطة العلاجية","title":"خطة تعديل السلوك","fields":["معرّف الخطة|multi","التاريخ الهجري","الرقم التعريفي للطالب","اسم الطالب (تلقائي)","الصف (تلقائي)","الفصل (تلقائي)","السلوك المستهدف|multi","وصف الحالة|multi","السلوك البديل|multi","هدف الخطة|multi","الخط الأساس","الإجراءات العلاجية|multi","مدة الخطة (أيام)|multi","تاريخ البدء الهجري","تاريخ المراجعة الهجري","نتيجة التقييم|multi","ملاحظات|multi"]},{"group":"سجل الحالات الاجتماعية","subgroup":"دراسة الحالة الفردية","title":"الحالات الاجتماعية","fields":["معرّف الحالة","التاريخ الهجري","الرقم التعريفي للطالب","اسم الطالب (تلقائي)","الصف (تلقائي)","الفصل (تلقائي)","تصنيف الحالة","وصف الحالة|multi","الظروف الأسرية والاجتماعية|multi","الظروف الاقتصادية|multi","الظروف الصحية والخاصة|multi","تاريخ الجلسة الهجري","نوع الجلسة أو المقابلة","التدخل الإرشادي|multi","جهة الإحالة","التواصل مع ولي الأمر|multi","نتيجة المتابعة|multi","ملاحظات|multi"]},{"group":"سجل الحالات الطارئة","subgroup":"التدخل الطارئ","title":"الحالات الطارئة","fields":["معرّف الحالة","التاريخ الهجري","الرقم التعريفي للطالب","اسم الطالب (تلقائي)","الصف (تلقائي)","الفصل (تلقائي)","نوع الحالة الطارئة","وصف الحالة|multi","وقت حدوث الحالة","تاريخ الحدوث الهجري","الإجراء الفوري","الجهة المحال إليها","تم إبلاغ ولي الأمر","تفاصيل التواصل مع ولي الأمر|multi","نتيجة التدخل|multi","تاريخ المتابعة الهجري|multi","ملاحظات|multi"]},{"group":"سجل التقارير الإرشادية في نور","subgroup":"التقارير الأسبوعية والفصلية","title":"التقارير الإرشادية","fields":["معرّف التقرير","التاريخ الهجري","معرّف البرنامج المرتبط","عنوان التقرير","نوع التقرير","الهدف|multi","الفئة المستهدفة|multi","عدد المستفيدين","تاريخ التنفيذ الهجري","إجراءات التنفيذ|multi","النتائج|multi","التوصيات|multi","حالة التقرير","ملاحظات|multi"]},{"group":"سجل التقارير الإرشادية في نور","subgroup":"التوثيق والشواهد","title":"الشواهد والمرفقات","fields":["معرّف المرفق","الجدول المرتبط","معرّف السجل المرتبط","الرقم التعريفي للطالب (إن وجد)","اسم الطالب (تلقائي)","نوع المرفق","اسم المرفق","مسار مرجعي (ليس الملف نفسه)","وصف الشاهد|multi","تاريخ المرفق الهجري","ملاحظات|multi","المعرّف الداخلي للمرفق","اسم الملف الأصلي","نوع MIME","حجم الملف بالبايت","حالة تضمين الملف"]},{"group":"سجل الحالات الاجتماعية","subgroup":"الجلسات الإرشادية الفردية","title":"الجلسات والمتابعات","fields":["معرّف الجلسة","معرّف الحالة المرتبطة","الرقم التعريفي للطالب","اسم الطالب (تلقائي)","الصف (تلقائي)","الفصل (تلقائي)","نوع الجلسة","التاريخ الهجري","موضوع الجلسة","الإجراء والتوصيات|multi","نتيجة الجلسة|multi","موعد المتابعة الهجري|multi","حالة المستند","ملاحظات|multi"]},{"group":"سجل الحالات الاجتماعية","subgroup":"المقابلات والاستشارات","title":"متابعة الحالات","fields":["معرّف الحدث","اسم الجدول الأصلي","معرّف السجل الأصلي","الرقم التعريفي للطالب","اسم الطالب (تلقائي)","الصف (تلقائي)","الفصل (تلقائي)","نوع الحدث","تاريخ الحدث الهجري","الإجراء","النتيجة|multi","المسؤول","حالة المستند","ملاحظات|multi"]},{"group":"سجل التقارير الإرشادية في نور","subgroup":"التقارير والأعمال الأخرى","title":"فهرس المستندات","fields":["معرّف المستند","نوع المستند","معرّف السجل المرتبط","الرقم التعريفي للطالب","اسم الطالب (تلقائي)","الصف (تلقائي)","الفصل (تلقائي)","عنوان المستند","تاريخ الإنشاء الهجري","حالة المستند","تاريخ الأرشفة الهجري","ملاحظات|multi"]},{"group":"سجل الحالات الاجتماعية","subgroup":"الحالات الصحية والخاصة","title":"الطلاب","fields":["الرقم التعريفي للطالب","اسم الطالب","المرحلة","الصف","الفصل","رقم الهوية (اختياري)","حالة القيد","رقم ولي الأمر","حالات الرعاية الخاصة","ملاحظات|multi"]}];
-catalog.splice(0,catalog.length,...DOCS_V2_TEMPLATE_SCHEMA);
+// The official schema replaces the initial catalog; retain the three supplemental academic forms.
+const docsAcademicSupplementalTemplates=catalog.filter(t=>['تحليل النتائج','الضعف الدراسي','خطة الدعم'].includes(t.title)&&!DOCS_V2_TEMPLATE_SCHEMA.some(item=>item.title===t.title));
+catalog.splice(0,catalog.length,...DOCS_V2_TEMPLATE_SCHEMA,...docsAcademicSupplementalTemplates);
 // Historical ATHAT source field definitions now belong to the ONE native Docs catalog.
 // They remain as migration metadata only, never as independent templates or previews.
 const NATIVE_SOURCE_TEMPLATE_MAP={"daily":"سجل العمل اليومي","interview":"الجلسات الفردية","case":"فتح الحالة الفردية","guidance-request":"الإحالات","referral":"الإحالات","program":"برامج الوزارة","meeting":"لجنة التوجيه الطلابي","report":"التقارير الإرشادية","report-program":"تقرير التنفيذ","report-weekly":"التقرير الأسبوعي","report-term":"التقرير الفصلي","report-followup":"الإغلاق والمتابعة","comprehensive-case":"فتح الحالة الفردية","comprehensive-program":"برامج الوزارة","comprehensive-parent":"المراسلات","comprehensive-evidence":"الشواهد والتوثيق","integrated:interview-plan":"خطة مقابلة طلابية","integrated:parent-message":"رسالة متابعة ولي أمر","integrated:guidance-action":"محضر إجراء توجيه طلابي","integrated:preventive-activity":"خطة نشاط وقائي","integrated:behavioral-contract":"عقد التعاون السلوكي","integrated:guidance-observation":"استمارة ملاحظة التوجيه الطلابي","integrated:guidance-interview":"استمارة مقابلة طلابية","integrated:case-follow-up-schedule":"الجدول الزمني لمتابعة الحالات","integrated:guidance-committee-minutes":"محضر لجنة التوجيه الطلابي","integrated:student-information":"حصر معلومات الطالب","integrated:attendance-referral":"تحويل بسبب التأخر أو الغياب","integrated:parent-interview":"مقابلة ولي أمر الطالب","integrated:exam-period-services":"تقرير الخدمات خلال فترة الاختبارات","integrated:group-guidance-log":"تقرير توثيق التوجيه الجمعي","noor:plan":"خطة التوجيه الطلابي","noor:committee":"لجنة التوجيه الطلابي","noor:discipline":"سجل الانضباط","noor:attendance":"الغياب والتأخر","noor:positive":"السلوك الإيجابي","noor:violation":"المخالفات السلوكية","noor:dialogue":"مجلس الطلاب","noor:behavior-plan":"الخطة العلاجية","noor:emergency":"الحالات الطارئة","noor:social":"فتح الحالة الفردية","noor:guidance-report":"التقارير الإرشادية"};
@@ -2453,18 +2476,18 @@ function docsWorkTitle(row){
 function docsWorkOpen(row){
  const type=String(row.accountSourceTable||'');
  const sourceId=String(row.source_record_id||'');
- if(row.localRecord&&docs.find(item=>item.id===row.localRecord.id)){docsReadArticle('local',row.localRecord.id);return;}
+ if(row.localRecord&&docs.find(item=>item.id===row.localRecord.id)){return docsReadArticle('local',row.localRecord.id);}
  if(type==='local'){
   const doc=docs.find(item=>String(item.id)===sourceId||docsCanonicalKey(item)===sourceId);
-  if(doc){docsReadArticle('local',doc.id);return}
+  if(doc){return docsReadArticle('local',doc.id)}
   say('تعذر العثور على أصل المستند المحلي في هذا الجهاز؛ راجع المزامنة والنسخ الاحتياطية.');return;
  }
  // Imported A4 source is opened from the account archive, not an editable duplicate.
  if(row.accountRecordKind!=='guidance'&&nativeA4Rows().some(item=>String(item.source_record_id)===sourceId)){
-  docsReadArticle('a4',sourceId);return;
+  return docsReadArticle('a4',sourceId);
  }
  if(type&&sourceId&&guidanceRecords.some(item=>item.source_table===type&&String(item.source_record_id)===sourceId)){
-  docsReadArticle('guidance',sourceId,type);return;
+  return docsReadArticle('guidance',sourceId,type);
  }
  say('مصدر هذا السجل غير متاح الآن. افتح المستندات والسجلات لتحديث الفهرس قبل المحاولة.');
 }
@@ -2606,65 +2629,101 @@ function auditEntries(){
  }
  return out;
 }
-// Read-only health check: uses only the active account's local IndexedDB stores.
-// A cached index is not proof that the server has no more records; unknowns stay unknown.
-let docsIntegrityLast=null;
+// The scan reads the active account's device stores, never the server.
+// Known gaps are counted independently of coverage; absent or truncated indexes cannot prove completeness.
+let docsIntegrityLast=null,docsIntegrityRun=0;
+const docsRecoveryDeviceIO={};
+const docsIntegrityInitial='اضغط «ابدأ الفحص» لمعرفة ما هو محفوظ وما يحتاج نقلًا.';
+function docsIntegrityEvidenceId(path){
+ return /^\/api\/(?:students\/evidence-file|account\/evidence-export)\?id=([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.exec(String(path||''))?.[1].toLowerCase()||'';
+}
+function docsIntegrityEvidencePageIndex(cached){
+ const pages=new Map();
+ for(const [path,data] of cached){
+  const match=/^\/api\/account\/device-export\?table=docs_evidence_files&offset=(0|[1-9]\d*)$/.exec(path);
+  if(!match||!Array.isArray(data.rows))continue;
+  const offset=Number(match[1]);
+  pages.set(offset,data);
+ }
+ const complete=(()=>{
+  for(let offset=0;pages.has(offset);offset+=100){
+   const page=pages.get(offset);
+   // Require a contiguous, verifiable sequence, not merely a saved end marker.
+   if(page.table!=='docs_evidence_files'||page.offset!==offset||page.rows.some(row=>!docsIntegrityEvidenceId('/api/account/evidence-export?id='+row?.evidence_source_id)))return false;
+   if(page.hasMore===false)return page.rows.length<100&&![...pages.keys()].some(number=>number>offset);
+   if(page.hasMore!==true||page.rows.length!==100)return false;
+  }
+  return false;
+ })();
+ return {pages,complete};
+}
 async function docsIntegrityRead(){
  if(!activeUser||!db)throw Error('سجّل الدخول وافتح مستندات الجهاز أولًا');
- const owner=activeUser;
+ const owner=activeUser,connection=db;
+ const {docsMirrorGetAll,dsStoreItems,docsMirrorFullTableCount,DOCS_MIRROR_TABLES}=docsRecoveryDeviceIO;
+ if(!docsMirrorGetAll)throw Error('تعذّر تهيئة إعدادات الحفظ');
  const [localDocuments,responses,files,backups,snapshots]=await Promise.all([
   all(),docsMirrorGetAll('responses'),docsMirrorGetAll('files'),docsMirrorGetAll('dailyBackups'),
   dsStoreItems('cloudSnapshots')
  ]);
  if(owner!==activeUser)throw Error('تغيّر الحساب أثناء الفحص');
+ if(connection!==db||docsSessionLeaving)throw Error('انتهت جلسة الفحص');
  const cached=new Map(responses.filter(r=>r?.payload?.ok).map(r=>[String(r.id),r.payload]));
- const indexA4=cached.get('/api/students/a4');
- const indexGuidance=cached.get('/api/guidance/records');
- const allA4=Array.isArray(indexA4?.records)?[...new Set(indexA4.records.map(r=>String(r.source_record_id||'')).filter(Boolean))]:null;
- const allGuidance=Array.isArray(indexGuidance?.records)?[...new Set(indexGuidance.records.filter(r=>r.source_table&&r.source_record_id).map(r=>r.source_table+':'+r.source_record_id))]:null;
- const snapshotsByKey=new Set(snapshots.filter(s=>s.record).map(s=>String(s.id||'')));
- let missingRecordPaths=[];
- if(allA4!==null)for(const id of allA4){
-  const path='/api/students/a4-record?id='+encodeURIComponent(id);
-  if(!cached.get(path)?.record&&!snapshotsByKey.has('a4:'+id))missingRecordPaths.push(path);
- }
- if(allGuidance!==null)for(const typed of allGuidance){
-  const index=typed.indexOf(':'),type=typed.slice(0,index),id=typed.slice(index+1);
-  const path='/api/guidance/record?type='+encodeURIComponent(type)+'&id='+encodeURIComponent(id);
-  if(!cached.get(path)?.record&&!snapshotsByKey.has('guidance:'+typed))missingRecordPaths.push(path);
- }
- const savedRecords=[...cached].filter(([url,data])=>(url.startsWith('/api/students/a4-record?')||url.startsWith('/api/guidance/record?'))&&data.record).length;
- const expected=new Set();
+ const a4Snapshot=snapshots.find(x=>x.id==='index:a4'),guidanceSnapshot=snapshots.find(x=>x.id==='index:guidance');
+ const cachedIndex=(path,snapshot)=>Array.isArray(snapshot?.records)&&(!cached.has(path)||Date.parse(snapshot.downloadedAt)>Date.parse(responses.find(x=>x.id===path)?.updatedAt))?snapshot:cached.get(path);
+ const indexA4=cachedIndex('/api/students/a4',a4Snapshot);
+ const indexGuidance=cachedIndex('/api/guidance/records',guidanceSnapshot);
+ const a4Key=row=>row?.source_record_id?'a4:'+row.source_record_id:'';
+ const guidanceKey=row=>row?.source_table&&row?.source_record_id?'guidance:'+row.source_table+':'+row.source_record_id:'';
+ const rowsFor=(index,key)=>Array.isArray(index?.records)?new Set(index.records.map(key).filter(Boolean)):null;
+ const allA4=rowsFor(indexA4,a4Key),allGuidance=rowsFor(indexGuidance,guidanceKey);
+ const snapshotRecords=snapshots.filter(x=>x.record&&/^(?:a4|guidance):/.test(x.id));
+ const savedKeys=new Set(snapshotRecords.map(x=>String(x.id)));
  for(const [path,data] of cached){
-  if(path.startsWith('/api/account/device-export?table=docs_evidence_files&')){
-   for(const file of data.rows||[])if(file?.evidence_source_id)expected.add('/api/account/evidence-export?id='+encodeURIComponent(file.evidence_source_id));
-  }
-  for(const evidence of data.record?.evidence||[]){
-   const url=String(evidence?.url||'');
-   if(/^\/api\/(?:students\/evidence-file|account\/evidence-export)\?id=[0-9a-f-]{36}$/i.test(url))expected.add(url);
+  const key=path.startsWith('/api/students/a4-record?')?a4Key(data.record):path.startsWith('/api/guidance/record?')?guidanceKey(data.record):'';
+  if(key)savedKeys.add(key);
+ }
+ const indexedKeys=new Set([...(allA4||[]),...(allGuidance||[])]);
+ const missingKnownRecords=[...indexedKeys].filter(key=>!savedKeys.has(key)).length;
+ const recordIndexComplete=(index,limit,key)=>Array.isArray(index?.records)&&index.records.length<limit&&index.records.every(row=>key(row))&&!index.partial&&!index.hasMore;
+ const recordCoverageKnown=recordIndexComplete(indexA4,2500,a4Key)&&recordIndexComplete(indexGuidance,1000,guidanceKey);
+ const expected=new Set();
+ const evidenceIndex=docsIntegrityEvidencePageIndex(cached);
+ for(const data of evidenceIndex.pages.values()){
+  for(const file of data.rows){
+   const id=docsIntegrityEvidenceId('/api/account/evidence-export?id='+file?.evidence_source_id);
+   if(id)expected.add(id);
   }
  }
- const attachmentIndexKnown=[...cached].some(([path])=>path.startsWith('/api/account/device-export?table=docs_evidence_files&'))||expected.size>0;
- const storedFiles=new Set(files.filter(f=>f.blob instanceof Blob).map(f=>String(f.id)));
- const missingFiles=[...expected].filter(url=>!storedFiles.has(url));
+ for(const record of [...[...cached.values()].map(row=>row.record),...snapshotRecords.map(row=>row.record)]){
+  for(const evidence of Array.isArray(record?.evidence)?record.evidence:[]){
+   const id=docsIntegrityEvidenceId(evidence?.url);if(id)expected.add(id);
+  }
+ }
+ const storedFiles=new Set(files.filter(f=>f.blob instanceof Blob&&f.blob.size>0).map(f=>docsIntegrityEvidenceId(f.id)).filter(Boolean));
+ const missingKnownFiles=[...expected].filter(id=>!storedFiles.has(id)).length;
+ const evidenceCoverageKnown=evidenceIndex.complete;
  const backed=backups.filter(b=>b?.payload?.accountId===owner&&Array.isArray(b.payload.documents)&&Array.isArray(b.payload.responses)&&Array.isArray(b.payload.files)&&typeof b.createdAt==='string').sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
  const latest=backed[0]||null;
  return {
-  owner,checkedAt:hijriToday(),localDocuments:localDocuments.length,savedRecords,localSnapshots:snapshots.filter(x=>x.record).length,
-  indexedA4:allA4?.length??null,indexedGuidance:allGuidance?.length??null,
-  missingRecordCount:allA4===null||allGuidance===null?null:missingRecordPaths.length,
-  indexedAttachmentCount:attachmentIndexKnown?expected.size:null,missingAttachmentCount:attachmentIndexKnown?missingFiles.length:null,
-  attachmentsComplete:expected.size>0&&missingFiles.length===0,
+  owner,checkedAt:hijriToday(),localDocuments:localDocuments.length,savedRecords:savedKeys.size,localSnapshots:snapshotRecords.length,
+  indexedA4:allA4?.size??null,indexedGuidance:allGuidance?.size??null,
+  missingRecordCount:recordCoverageKnown?missingKnownRecords:null,missingKnownRecords,
+  storedAttachmentCount:storedFiles.size,indexedAttachmentCount:evidenceCoverageKnown?expected.size:null,
+  missingAttachmentCount:evidenceCoverageKnown?missingKnownFiles:null,missingKnownFiles,
   mirrorCompleted:docsMirrorFullTableCount(owner),mirrorTotal:DOCS_MIRROR_TABLES.length,
   backupCount:backed.length,backupLatest:latest?.createdAt||null,
-  backupCheck:latest?'بنية النسخة المحلية قابلة للقراءة؛ لم يتم اختبار استعادتها أو مطابقتها بالكامل':'لم يُعثر على نسخة يومية صالحة البنية لهذا الحساب',
+  backupCheck:latest?'بنية النسخة اليومية المحلية قابلة للقراءة؛ لم يتم اختبار استعادتها.':'لم يُعثر على نسخة يومية مقروءة لهذا الحساب.',
   notes:[
-   allA4===null||allGuidance===null?'بعض فهارس الحساب غير متاحة محليًا؛ لا يمكن حصر السجلات التي لم تُنسخ.':'الفهارس المحلية تشمل '+(allA4.length+allGuidance.length)+' سجلًا معروفًا، وقد لا تكون أحدث من الخادم.',
-   'المرفقات الناقصة تُحسب فقط من الروابط المعروفة والمُكتشفة؛ قد توجد مرفقات لم تصل فهارسها.',
-   'اكتمال الجداول لا يثبت تطابقها مع الخادم بعد آخر تحديث.',
-   'لا يشمل الفحص صحة كل صفحة من المستندات أو نجاح استعادة النسخ الاحتياطية.'
+   recordCoverageKnown?'الأعداد مقيسة إلى أحدث الفهارس المحفوظة على الجهاز، لا إلى حالة الخادم الآن.':'فهرسة السجلات غير مكتملة أو غير متاحة. العدد الكلي لما لم يُنسخ غير معروف.',
+   evidenceCoverageKnown?'نقص المرفقات محسوب من الفهرس المحفوظ وملفات الشواهد الفعلية على الجهاز.':'بعض صفحات فهرس المرفقات غير متاحة. العدد الكلي للمرفقات الناقصة غير معروف.',
+   'اكتمال الجداول محليًا لا يثبت تطابقها مع الخادم بعد آخر تحديث.',
+   'Excel للمراجعة فقط ولا يستعيد الحساب أو يحتوي ملفات الشواهد والتواقيع. افحص ملف النسخة المشفّرة من تبويب الحفظ والنسخ.'
   ]
  };
+}
+function docsIntegrityGap(total,known){
+ return total??(known>0?'غير معروف (المؤكد '+known+')':'غير معروف');
 }
 function docsIntegrityText(result){
  return [
@@ -2675,9 +2734,10 @@ function docsIntegrityText(result){
   'لقطات السجلات المحلية: '+result.localSnapshots,
   'أصول A4 المفهرسة: '+(result.indexedA4??'غير معروف'),
   'السجلات المهيكلة المفهرسة: '+(result.indexedGuidance??'غير معروف'),
-  'السجلات المعروفة غير المنسوخة: '+(result.missingRecordCount??'غير معروف'),
+  'السجلات غير المنسوخة: '+docsIntegrityGap(result.missingRecordCount,result.missingKnownRecords),
   'المرفقات المعروفة: '+(result.indexedAttachmentCount??'غير معروف'),
-  'المرفقات المعروفة غير المحفوظة: '+(result.missingAttachmentCount??'غير معروف'),
+  'المرفقات المحفوظة فعليًا: '+result.storedAttachmentCount,
+  'المرفقات غير المحفوظة: '+docsIntegrityGap(result.missingAttachmentCount,result.missingKnownFiles),
   'جداول الحساب المكتملة وفق آخر حالة محلية: '+result.mirrorCompleted+' من '+result.mirrorTotal,
   'عدد النسخ اليومية ذات البنية المقروءة: '+result.backupCount,
   'آخر نسخة يومية (هجري): '+(result.backupLatest?docsDisplayHijri(result.backupLatest):'غير متاحة'),
@@ -2688,8 +2748,10 @@ function docsIntegrityShow(result){
  const root=$('docsIntegrityMetrics');root.replaceChildren();
  const metrics=[
   ['المستندات المحلية',result.localDocuments],
-  ['السجلات المعروفة غير المنسوخة',result.missingRecordCount??'غير معروف'],
-  ['المرفقات المعروفة الناقصة',result.missingAttachmentCount??'غير معروف'],
+  ['سجلات الحساب المنسوخة',result.savedRecords],
+  ['سجلات الحساب غير المنسوخة',docsIntegrityGap(result.missingRecordCount,result.missingKnownRecords)],
+  ['مرفقات محفوظة فعليًا',result.storedAttachmentCount],
+  ['مرفقات غير محفوظة',docsIntegrityGap(result.missingAttachmentCount,result.missingKnownFiles)],
   ['النسخ اليومية المقروءة',result.backupCount],
   ['جداول النقل المكتملة',result.mirrorCompleted+' / '+result.mirrorTotal],
   ['آخر نسخة يومية (هجري)',result.backupLatest?docsDisplayHijri(result.backupLatest):'غير متاحة']
@@ -2698,22 +2760,28 @@ function docsIntegrityShow(result){
   const item=document.createElement('article'),number=document.createElement('strong'),caption=document.createElement('small');
   item.className='docs-audit-stat';number.textContent=String(value);caption.textContent=label;item.append(number,caption);root.append(item);
  }
- $('docsIntegrityNotice').textContent='فُحصت البيانات المحلية لهذا الحساب فقط. '+result.backupCheck+' '+result.notes[0];
+ $('docsIntegrityNotice').textContent='فُحصت البيانات المحلية لهذا الحساب فقط. '+result.backupCheck+' '+result.notes.slice(0,2).join(' ');
  $('docsIntegrityPrint').disabled=false;
 }
 $('docsIntegrityScan').onclick=async()=>{
+ const run=++docsIntegrityRun,owner=activeUser,connection=db;
+ const current=()=>run===docsIntegrityRun&&owner===activeUser&&connection===db&&!docsSessionLeaving;
  const button=$('docsIntegrityScan');button.disabled=true;$('docsIntegrityPrint').disabled=true;
  $('docsIntegrityNotice').textContent='جارٍ قراءة قواعد البيانات المحلية والمرفقات والنسخ الاحتياطية…';
- docsIntegrityLast=null;
- try{const result=await docsIntegrityRead();docsIntegrityLast=result;docsIntegrityShow(result)}
- catch(error){$('docsIntegrityNotice').textContent='تعذّر فحص البيانات: '+String(error.message||error)+'؛ لم تُحذف أي ملفات.'}
- finally{button.disabled=false}
+ docsIntegrityLast=null;$('docsIntegrityMetrics').replaceChildren();
+ try{const result=await docsIntegrityRead();if(current()){docsIntegrityLast=result;docsIntegrityShow(result)}}
+ catch(error){if(current())$('docsIntegrityNotice').textContent='تعذّر فحص البيانات: '+String(error.message||error)+'؛ لم تُحذف أي ملفات.'}
+ finally{if(current())button.disabled=false}
 };
 $('docsIntegrityPrint').onclick=()=>{
  if(!docsIntegrityLast||docsIntegrityLast.owner!==activeUser)return;
+ const {docsPrintPlainText}=docsRecoveryDeviceIO;
  docsPrintPlainText(docsIntegrityText(docsIntegrityLast),'سلامة بيانات حساب مستندات الذات');
 };
-document.addEventListener('athat-docs-logout',()=>{docsIntegrityLast=null;const pane=$('docsIntegrityMetrics');if(pane)pane.replaceChildren();$('docsIntegrityPrint').disabled=true});
+document.addEventListener('athat-docs-logout',()=>{
+ docsIntegrityRun++;docsIntegrityLast=null;$('docsIntegrityMetrics').replaceChildren();
+ $('docsIntegrityPrint').disabled=true;$('docsIntegrityScan').disabled=false;$('docsIntegrityNotice').textContent=docsIntegrityInitial;
+});
 
 let docsRestoreReport=null;
 function docsRestoreReportClear(){
@@ -2763,6 +2831,7 @@ function docsRestoreReportShow(result){
 }
 $('docsRestoreReportPrint').onclick=()=>{
  if(!docsRestoreReport||docsRestoreReport.owner!==activeUser)return;
+ const {docsPrintPlainText}=docsRecoveryDeviceIO;
  docsPrintPlainText(docsRestoreReportText(docsRestoreReport),'تقرير مطابقة الاستعادة - مستندات الذات');
 };
 document.addEventListener('athat-docs-logout',docsRestoreReportClear);
@@ -2771,6 +2840,8 @@ function docsRestoreReset(){docsRestorePlan=null;const b=$('docsRestoreApply');i
 async function docsRestorePreviewRead(){
  if(!activeUser||!db)throw Error('افتح الحساب والجهاز الذي يحفظ النسخة');
  const owner=activeUser;
+ const {docsMirrorGetAll,dsStoreItems}=docsRecoveryDeviceIO;
+ if(!docsMirrorGetAll)throw Error('تعذّر تهيئة إعدادات الحفظ');
  const copies=(await docsMirrorGetAll('dailyBackups')).filter(x=>x&&x.payload?.accountId===owner&&Array.isArray(x.payload.documents)).sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
  if(!copies.length)throw Error('لا توجد نسخة يومية مقروءة تخص هذا الحساب على الجهاز');
  // Scan the available daily history, newest first. A newer incomplete backup must not hide a file preserved in an older one.
@@ -2834,7 +2905,7 @@ $('docsRestoreApply').onclick=async()=>{
   if(fresh.owner!==activeUser||fresh.backupId!==plan.backupId)throw Error('تغيرت النسخة أو الحساب، أعد المعاينة');
   const a=await docsRestoreAddOnly(db,'documents',fresh.doc.additions);restored+=a.added;skipped+=a.skipped;
   const b=await docsRestoreAddOnly(db,'cloudSnapshots',fresh.snap.additions);restored+=b.added;skipped+=b.skipped;
-  mirror=await docsMirrorConnection();
+  mirror=await docsRecoveryDeviceIO.docsMirrorConnection();
   const c=await docsRestoreAddOnly(mirror,'responses',fresh.resp.additions);restored+=c.added;skipped+=c.skipped;
   const decoded=[];
   for(const item of fresh.file.additions){try{const source=item.blob;const bytes=Uint8Array.from(atob(source.base64),c=>c.charCodeAt(0));decoded.push({...item,blob:new Blob([bytes],{type:source.type||'application/octet-stream'})})}catch(e){skipped++}}
@@ -2935,7 +3006,7 @@ function docsPortfolioPeriodLabel(period){
 function docsPortfolioMarkup(summary){
  const metrics=[['الأعمال المفهرسة',summary.total],['مكتملة أو معتمدة',summary.completed],['أعمال لها شاهد مسجل',summary.evidence],['أعمال لها قياس قبلي وبعدي',summary.measured],['مهام الخطة المكتملة',summary.planCompleted+' من '+summary.planTotal]];
  const coverage=summary.indexReady?'الأعداد حسب المصادر المقروءة في الفترة المحددة.':'عرض جزئي حسب الفهارس المتاحة في هذه الجلسة.';
- return '<div class="portfolio-cover"><small>مستندات الذات · التوجيه الطلابي</small><h2>ملف الإنجاز المهني</h2><p>'+esc(docsPortfolioPeriodLabel(summary.period))+'</p></div><h3>ملخص الفترة</h3><div class="portfolio-metrics">'+metrics.map(([label,count])=>'<div>'+esc(label)+'<strong>'+esc(count)+'</strong></div>').join('')+'</div><p>'+coverage+'</p><h3>أبرز الإنجازات الموثقة</h3>'+
+ return '<div class="portfolio-cover"><small>مستندات الذات · التوجيه الطلابي · نسخة للمشاركة</small><h2>ملف الإنجاز المهني</h2><p>'+esc(docsPortfolioPeriodLabel(summary.period))+'</p></div><p class="portfolio-note">هذه النسخة تعرض مؤشرات مجمّعة فقط، دون أسماء الطلاب أو السجلات الأصلية أو المرفقات.'+(summary.period.key==='custom'?' تواريخ الفترة المخصصة لا تظهر في نسخة المشاركة.':'')+'</p><h3>ملخص الفترة</h3><div class="portfolio-metrics">'+metrics.map(([label,count])=>'<div>'+esc(label)+'<strong>'+esc(count)+'</strong></div>').join('')+'</div><p>'+coverage+'</p><h3>أبرز الإنجازات الموثقة</h3>'+
   (summary.highlights.length?'<ul>'+summary.highlights.map(item=>'<li>'+esc(item.label)+' · '+esc(item.documented)+' أعمال مكتملة لها شاهد</li>').join('')+'</ul>':'<p>تظهر أبرز المجالات عند توفر عدد كافٍ من الأعمال المكتملة ذات الشواهد.</p>')+
   '<h3>مجالات الإنجاز</h3><table class="portfolio-table"><thead><tr><th>المجال</th><th>الأعمال</th><th>المكتملة والمعتمدة</th><th>المكتملة بشاهد</th></tr></thead><tbody>'+summary.groups.map(g=>'<tr><td>'+esc(g.label)+'</td><td>'+esc(g.total)+'</td><td>'+esc(g.completed)+'</td><td>'+esc(g.documented)+'</td></tr>').join('')+'</tbody></table><p>الأعداد معروضة ضمن نطاقات تراعي خصوصية الطلاب. القياس القبلي والبعدي يصف التغير المسجل.</p>';
 }
@@ -2945,13 +3016,17 @@ function docsPrintProfessionalPortfolio(summary){
  win.opener=null;
  win.document.open();win.document.write('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>ملف الإنجاز المهني</title><style>@page{size:A4;margin:16mm}body{font:14px Tahoma,Arial,sans-serif;color:#155B88;line-height:1.8}'+docsPortfolioStyle+'@media print{.portfolio-cover{break-after:auto;padding:16mm 8mm}h3{break-after:avoid}thead{display:table-header-group}}</style><body>'+docsPortfolioMarkup(summary)+'</body></html>');win.document.close();win.focus();win.print();
 }
-function docsPreviewTermPortfolio(summary){
+function docsPreviewTermPortfolio(summary,isCurrent){
+ if(!isCurrent())return;
  const existing=$('docsPortfolioShare');if(existing?.open)return;
  const dialog=document.createElement('dialog');dialog.id='docsPortfolioShare';dialog.className='panel';dialog.setAttribute('aria-label','معاينة نسخة المشاركة');
  dialog.innerHTML='<div class="row"><h2>معاينة نسخة المشاركة</h2><button type="button" class="btn" data-close>إغلاق</button></div><div data-preview></div><div class="actions"><button type="button" class="primary" data-print>طباعة أو حفظ PDF بحجم A4</button></div>';
  dialog.querySelector('[data-preview]').innerHTML=docsPortfolioMarkup(summary);
  dialog.querySelector('[data-close]').onclick=()=>dialog.close();
- dialog.querySelector('[data-print]').onclick=()=>docsPrintProfessionalPortfolio(summary);
+ dialog.querySelector('[data-print]').onclick=()=>{
+  if(!isCurrent()){dialog.close();return;}
+  docsPrintProfessionalPortfolio(summary);
+ };
  dialog.addEventListener('close',()=>dialog.remove(),{once:true});document.body.append(dialog);dialog.showModal();
 }
 function docsPortfolioButton(label,click,className='btn'){
@@ -3062,7 +3137,7 @@ function docsRenderProfessionalPortfolio(rows){
   if(model.review.length>5)review.append(docsPortfolioButton('عرض جميع أعمال متابعة التوثيق ('+model.review.length+')',()=>forRows('أعمال متابعة التوثيق',model.review)));
   const summary=window.docsFieldwork.buildTermPortfolioShare(model);
   share.disabled=false;
-  share.onclick=()=>{if(isCurrent())docsPreviewTermPortfolio(summary)};
+  share.onclick=()=>docsPreviewTermPortfolio(summary,isCurrent);
   async function fillHighlights(){
    for(const view of views){if(!isCurrent())return;await view.fill()}
   }
@@ -3167,12 +3242,21 @@ function docsRecordDomain(kind){
  return 'library';
 }
 // Dedicated read-only views over existing record kinds; never rewrite stored records.
-const docsFixedRecordGroups=Object.freeze({achievement:'التحصيل الدراسي',reports:'التقارير والتحليلات'});
+const docsFixedRecordGroups=Object.freeze({achievement:'التحصيل الدراسي',reports:'التقارير والتحليلات',academic_results:'تحليل النتائج المحفوظة',academic_support:'خطط الدعم والمعالجة المحفوظة'});
+const docsAcademicKinds=Object.freeze({
+ results:{label:'تحليل النتائج المحفوظة',pattern:/تحليل (?:النتائج|نتائج)|نتائج (?:الطلاب|الاختبارات)|التفوق الدراسي/u},
+ support:{label:'خطط الدعم والمعالجة المحفوظة',pattern:/الضعف الدراسي|التعثر الدراسي|التاخر الدراسي|خطة الدعم|خط[ةط] (?:علاجية|دعم)/u}
+});
+function docsAcademicRecordMatch(kind,id){
+ const key=String(kind??'').normalize('NFKC').replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/\s+/g,' ').trim();
+ return docsAcademicKinds[id]?.pattern.test(key.split(/\s+[—–]\s+/u).at(-1))===true;
+}
 function docsFixedRecordMatch(kind,id){
  const key=String(kind??'').normalize('NFKC').replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/\s+/g,' ').trim();
  const parts=key.split(/\s+[—–]\s+/), specific=parts[parts.length-1];
  const academic=/تحليل (?:النتائج|نتائج)|نتائج (?:الطلاب|الاختبارات)|التحصيل الدراسي|الضعف الدراسي|التعثر الدراسي|التاخر الدراسي|خطة الدعم|خط[ةط] (?:علاجية|دعم)|التفوق الدراسي/.test(specific);
  if(id==='achievement')return academic;
+ if(id==='academic_results'||id==='academic_support')return docsAcademicRecordMatch(kind,id.slice(9));
  if(id==='reports')return !academic&&/تقرير|تقارير|احصاء|احصائ|تحليل|قياس الاثر/.test(specific);
  return false;
 }
@@ -3507,7 +3591,7 @@ function docsRecoveryFileList(record,root,valid){
  const files=Array.isArray(record?.recoveryFiles)?record.recoveryFiles:[];
  if(!files.length)return;
  const section=document.createElement('section');section.className='panel';
- const title=document.createElement('h3');title.textContent='المرفقات الأصلية';section.append(title);
+ const title=document.createElement('h3');title.textContent='المرفقات الأصلية';section.dataset.workdayRetainedFiles='';section.append(title);
  for(const file of files){
   if(file?.type!=='application/pdf'||typeof file.base64!=='string')continue;
   const button=document.createElement('button');button.type='button';button.className='btn';button.textContent='تحميل '+String(file.name||'شاهد.pdf').slice(0,180);
@@ -3584,16 +3668,90 @@ function printOriginalA4Docs(rows,prebuiltModels,preparedWindow){
  if(!rows.length&&!prebuiltModels?.length){say('لا توجد مستندات للطباعة');return}
  const win=preparedWindow||window.open('','_blank');if(!win){say('اسمح بفتح نافذة طباعة المستند');return}
  win.document.open();win.document.write('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>النماذج الأصلية A4 - الذات</title></head><body></body></html>');win.document.close();
- const css=win.document.createElement('style');css.textContent=$('athatOriginalA4CSS').textContent+'\n'+$('athatOriginalA4UI').textContent+'\n@media screen{body{margin:0;background:#e9e9e9}.doc-a4{margin:14px auto}}@media print{.original-print-toolbar{display:none!important}.doc-a4{break-after:page;page-break-after:always}.doc-a4:last-child{break-after:auto;page-break-after:auto}}';win.document.head.append(css);
+ const css=win.document.createElement('style');
+ css.textContent=['athatOriginalA4CSS','athatOriginalA4UI','athatOriginalA4TableCSS'].map(id=>$(id).textContent).join('\n')+`
+ /* A fixed-size content window and an independent stationery footer for each physical sheet. */
+ .original-print-sheet{box-sizing:border-box;position:relative;width:210mm;height:296mm;padding:12mm 12mm 21mm;background:white;overflow:hidden}
+ .original-print-content{width:186mm;height:263mm;position:relative;overflow:hidden;direction:ltr}
+ .original-print-columns{width:186mm;height:263mm;position:absolute;top:0;column-count:1;column-gap:0;column-fill:auto;direction:ltr}
+ .original-print-columns .doc-a4{position:static!important;display:block!important;width:auto!important;max-width:none!important;min-height:0!important;margin:0!important;padding:0!important;box-shadow:none!important}
+ .original-print-columns .doc-a4 :is(.doc-header,.doc-title,.doc-field strong){break-after:avoid;page-break-after:avoid}
+ .original-print-natural{box-sizing:border-box;width:210mm;padding:12mm;overflow:visible;background:#fff;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+ .original-print-natural .doc-a4{position:static!important;display:block!important;width:186mm!important;min-height:0!important;padding:0!important;margin:0!important;box-shadow:none!important}
+ .original-print-natural .original-print-footer{position:static;margin-top:4mm;break-before:avoid;page-break-before:avoid}
+ .original-print-footer{position:absolute;left:12mm;right:12mm;bottom:6mm;height:12mm;box-sizing:border-box;border-top:1px solid #A58B50;background:#fff;display:flex;align-items:center;justify-content:center}
+ .original-print-footer img{display:block;width:auto;height:9mm;max-width:23mm;object-fit:contain}
+ @media screen{
+  body{margin:0;background:#e9e9e9}
+  .original-print-queue{max-width:100%;overflow-x:auto;direction:rtl}
+  .original-print-sheet,.original-print-natural{margin:14px auto;box-shadow:0 2px 16px #0002}
+ }
+ @media print{
+  @page{size:A4 portrait;margin:0}
+  .original-print-toolbar{display:none!important}
+  .original-print-sheet{margin:0;break-inside:avoid;page-break-inside:avoid;break-before:page;page-break-before:always}
+  .original-print-natural{margin:0;break-before:page;page-break-before:always}
+  .original-print-queue>:first-child{break-before:auto;page-break-before:auto}
+ }`;win.document.head.append(css);
  const tools=win.document.createElement('div');tools.className='original-print-toolbar';tools.style.cssText='position:sticky;top:0;z-index:2;background:#514735;color:#fff;padding:12px;display:flex;gap:12px;flex-wrap:wrap;align-items:center';
  const button=win.document.createElement('button');button.textContent='تجهيز الطباعة…';button.disabled=true;
  const back=win.document.createElement('button');back.textContent='إغلاق';back.onclick=()=>win.close();
  const status=win.document.createElement('small');status.textContent='جارٍ التحقق من الصور';tools.append(button,back,status);win.document.body.append(tools);
- const models=prebuiltModels||rows.map(originalA4LocalModel);
- for(const model of models)win.document.body.append(originalA4Dom(model,win.document));
- const imgs=[...win.document.querySelectorAll('.doc-a4 img')];
- const loaded=Promise.all(imgs.map(img=>new Promise(resolve=>{if(img.complete){resolve(img.naturalWidth>0);return}img.addEventListener('load',()=>resolve(true),{once:true});img.addEventListener('error',()=>resolve(false),{once:true})})));
- Promise.race([Promise.all([loaded,win.document.fonts.ready]),new Promise(resolve=>win.setTimeout(()=>resolve([[]]),7000))]).then(values=>{if(win.closed)return;button.disabled=false;button.textContent='طباعة / حفظ PDF';status.textContent=imgs.some(i=>!i.complete||!i.naturalWidth)?'تحقق من الصور قبل الطباعة':'جاهز للطباعة بقالب الذات الرسمي'});
+ const queue=win.document.createElement('main');queue.className='original-print-queue';win.document.body.append(queue);
+ const addSheet=(content,footer,index)=>{
+  const sheet=win.document.createElement('section');sheet.className='original-print-sheet';
+  const clip=win.document.createElement('div');clip.className='original-print-content';
+  const columns=win.document.createElement('div');columns.className='original-print-columns';columns.style.left=(-index*186)+'mm';
+  if(index){columns.setAttribute('aria-hidden','true');columns.inert=true;}
+  columns.append(content);clip.append(columns);sheet.append(clip,footer);
+  return {sheet,columns};
+ };
+ const sheets=[];
+ for(const model of prebuiltModels||rows.map(originalA4LocalModel)){
+  const article=originalA4Dom(model,win.document);
+  const footer=article.querySelector('.doc-footer');footer.className='original-print-footer';
+  const {sheet,columns}=addSheet(article,footer,0);queue.append(sheet);sheets.push({sheet,columns,article,footer,natural:false});
+ }
+ const imgs=[...queue.querySelectorAll('img')];
+ const loaded=Promise.all(imgs.map(img=>new Promise(resolve=>{if(img.complete){resolve();return}img.addEventListener('load',resolve,{once:true});img.addEventListener('error',resolve,{once:true})})));
+ const assetsReady=Promise.all([loaded,win.document.fonts.ready]);let continuation=[];
+ const naturalLayout=entry=>{
+  const flow=win.document.createElement('section');flow.className='original-print-natural';
+  entry.sheet.replaceWith(flow);flow.append(entry.article,entry.footer);entry.natural=true;
+ };
+ const paginate=()=>{
+  if(win.closed)return;
+  for(const old of continuation)old.remove();
+  continuation=[];
+  let nativeCount=0;
+  for(const entry of sheets){
+   const {sheet,columns,article,footer}=entry;
+   if(entry.natural){nativeCount++;continue}
+   // The browser ends each column at natural line/row boundaries. The continuation sheet
+   // exposes exactly one of these columns without truncating a paragraph or scaling its type.
+   const width=columns.getBoundingClientRect().width;
+   const count=width?Math.max(1,Math.ceil((columns.scrollWidth-1)/width)):0;
+   const top=columns.getBoundingClientRect().top,bottom=top+columns.clientHeight;
+   const oversized=[...article.querySelectorAll('img,tr,figure')].some(el=>
+    [...el.getClientRects()].some(r=>r.width>width+2||r.top<top-2||r.bottom>bottom+2));
+   // Keep native browser flow for an unfragmentable item, huge record, or original PDF.
+   // Never create an unbounded number of DOM copies or clip a taller item.
+   if(!count||count>20||continuation.length+count>60||article.querySelector('iframe')||
+      count*article.getElementsByTagName('*').length>6000||columns.scrollHeight>columns.clientHeight+2||oversized){
+    naturalLayout(entry);nativeCount++;continue;
+   }
+   let end=sheet;
+   for(let i=1;i<count;i++){
+    const tail=addSheet(article.cloneNode(true),footer.cloneNode(true),i).sheet;
+    end.after(tail);end=tail;continuation.push(tail);
+   }
+  }
+  button.disabled=false;button.textContent='طباعة / حفظ PDF';
+  status.textContent=imgs.some(i=>!i.complete||!i.naturalWidth)?'تحقق من الصور قبل الطباعة':nativeCount?'جاهز؛ المستندات الكبيرة أو ذات مرفقات PDF تُطبع بتقسيم المتصفح دون قصّ المحتوى.':'جاهز للطباعة بقالب الذات الرسمي';
+ };
+ Promise.race([assetsReady,new Promise(resolve=>win.setTimeout(resolve,7000))]).then(paginate);
+ assetsReady.then(()=>{if(!button.disabled)paginate()});
+
  button.onclick=()=>{if(!button.disabled)win.print()};win.focus();
 }
 
@@ -5050,6 +5208,35 @@ $('studentApplyImport').onclick=async()=>{if(!studentImportRows.length)return;co
  $('studentApplyImport').disabled=true;let added=0,skipped=duplicated;try{const all=[...keyed.values()];for(let i=0;i<all.length;i+=80){const response=await fetch('/api/students/import',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({students:all.slice(i,i+80)})});const value=await response.json();if(!response.ok||!value.ok)throw Error(value.message||'فشل الاستيراد');added+=value.added||0;skipped+=value.skipped||0}await refreshStudentDirectory();$('studentImportNotice').textContent='تمت معالجة '+all.length+' صفًا. أُضيف '+added+' طالبًا جديدًا، وتُرك '+skipped+' سجلًا مكررًا دون تغيير. لا تتغير بيانات الذات الأصلية.'}catch(e){$('studentImportNotice').textContent='لم يكتمل الاستيراد: '+e.message+'؛ راجع السجلات قبل الإعادة.'}finally{$('studentApplyImport').disabled=false}};
 $('studentExportCsv').onclick=()=>{const columns=['name','student_no','national_id','stage','grade','classroom','guardian_name','guardian_phone','nationality','status'];const lines=[columns.join(','),...studentIndex.map(s=>columns.map(k=>'"'+String(s[k]||'').replace(/"/g,'""')+'"').join(','))];const blob=new Blob(['\uFEFF'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='طلاب-مستندات-الذات.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)};
 
+/* DOCS_LOCAL_SCREEN_LOCK_START */
+let docsScreenLockUi=null;
+function docsAttachScreenLock(){docsScreenLockUi?.attach($('dsPanelPrivacy'),$('sessionPanel'));}
+function docsScreenLockForUser(user){
+ docsScreenLockUi?.dispose();docsScreenLockUi=null;
+ if(!window.docsScreenLock?.mountDocsScreenLock)return;
+ let storage;
+ try{storage=window.localStorage;}catch{}
+ docsScreenLockUi=window.docsScreenLock.mountDocsScreenLock({
+  accountId:user.id,storage,sessionReady:()=>activeUser===user.id&&!$('appMain').hidden,onSignOut:async()=>{
+   if(docsSaveInFlight)return;
+   // The lock overlay must not accidentally discard an unsaved editor, or prompt for new device consent.
+   if(docsEditorDirty&&(!db||localStorage.getItem(docsDevicePermissionKey())!=='yes'))return;
+   await docsLogout();
+  },
+  onVerifyReset:async(password,owner)=>{
+   if(owner!==activeUser||!navigator.onLine)return false;
+   const email=String(user.loginIdentifier||user.email||'').trim();
+   if(!email)return false;
+   const result=await docsAuth('verify-device-password',{email,password});
+   return result.verified===true&&owner===activeUser;
+  }
+ });
+ docsAttachScreenLock();
+}
+document.addEventListener('athat-docs-login',docsAttachScreenLock);
+document.addEventListener('athat-docs-logout',()=>{docsScreenLockUi?.dispose();docsScreenLockUi=null;});
+/* DOCS_LOCAL_SCREEN_LOCK_END */
+
 async function enterDocs(user){
  const owner=user?.role==='owner'&&user?.id==='usr_6a351b83-70aa-46f6-98f1-15bf076d019e'&&String(user?.loginIdentifier||'').trim().toLowerCase()==='mr.abdulmohsinalotaibi@gmail.com';
  if(typeof adminPanel!=='undefined'&&adminPanel)adminPanel.hidden=!owner;
@@ -5068,6 +5255,7 @@ async function enterDocs(user){
  if(db){db.close();db=null}
  if(navigator.onLine&&user.verifiedAt===undefined)docsRememberVerifiedUser(user);
  activeUser=user.id;docs=[];current=null;photos=[];selected.clear();
+ docsScreenLockForUser(user);
  const loginNotice=$('docsStartupNotice');
  try{db=await openDb(activeUser)}catch(storageError){
    // Authentication has already succeeded: never misreport a local IndexedDB issue as failed login.
@@ -5133,7 +5321,7 @@ $('registrationCancelBtn').onclick=()=>{$('registrationVerify').hidden=true;$('s
 
 $('passwordInput').onkeydown=e=>{if(e.key==='Enter')$('submitAuth').click()};
 $('mfaInput').onkeydown=e=>{if(e.key==='Enter')$('submitAuth').click()};
-$('logoutDocs').onclick=async()=>{
+async function docsLogout(){
  if(docsSessionLeaving||!confirm('تسجيل الخروج؟ تبقى الأعمال المحفوظة في أرشيف هذا الحساب على الجهاز.'))return;
  if(!await docsFinishEditor('تسجيل الخروج'))return;
  docsSessionLeaving=true;$('appMain').inert=true;$('logoutDocs').disabled=true;
@@ -5142,7 +5330,8 @@ $('logoutDocs').onclick=async()=>{
   try{localStorage.removeItem(docsOfflineUserKey);localStorage.removeItem(docsOfflineUnlockKey)}catch{}
   exitDocs();authMessage('تم تسجيل الخروج.');
  }finally{docsSessionLeaving=false;$('appMain').inert=false;$('logoutDocs').disabled=false}
-};
+}
+$('logoutDocs').onclick=docsLogout;
 (async()=>{try{const data=await docsAuth('me',null,'GET');try{await enterDocs(data.user)}catch(e){if(e?.authSucceeded){$('retryAuthSession').hidden=true;authMessage('')}else{$('retryAuthSession').hidden=false;authMessage('تم التحقق من الحساب لكن تعذّر فتح أرشيف الجهاز: '+(e.message||'خطأ في التخزين المحلي')+'. اضغط «فتح الجلسة مجددًا».')}}}catch(e){if(e.code==='UNAUTHORIZED'||e.code==='INVALID_CREDENTIALS'){authMessage('سجّل الدخول ببريدك الإلكتروني لفتح مستنداتك.')}else{authMessage('تعذر التحقق من الجلسة. أدخل البريد وكلمة المرور للفتح المحلي أو أعد الاتصال بالخادم. لا تمسح بيانات الموقع.');$('retryAuthSession').hidden=false;docsRefreshOfflineShortcut()}}})();
 
 
@@ -5741,7 +5930,7 @@ settingsHub.innerHTML=`
  <div class="ds-grid">
  <article class="ds-card ds-legacy"><h3>⬇ نقل بيانات الحساب إلى هذا الجهاز</h3><span class="ds-pill" id="dsLocalBadge">جارٍ فحص التخزين</span><strong class="ds-metric" id="dsLocalCount">—</strong>
  <p>ينشئ نسخة محلية من سجلات A4 والسجلات المهيكلة المتاحة لحسابك، إضافةً إلى مستنداتك المحلية الحالية. لن تُحذف البيانات السحابية.</p>
- <div class="ds-quick"><button type="button" class="primary" id="dsTransfer">نقل البيانات إلى الجهاز</button><button type="button" class="btn" id="dsRefresh">فحص التخزين</button></div>
+ <div class="ds-quick"><button type="button" class="primary" id="dsTransfer">نقل البيانات إلى الجهاز</button><button type="button" class="btn" id="dsRefresh">تحديث عدد العناصر المحلية</button></div>
  <p class="ds-status" id="dsTransferStatus" role="status" aria-live="polite"></p></article>
  <article class="ds-card ds-legacy"><h3>🔄 مزامنة جهاز متصل</h3><span class="ds-pill" id="dsPeerBadge">غير متصل</span>
  <p>افتح الموقع على جهازك الأصلي والجديد بالحساب نفسه، وابدأ الاتصال من «مزامنة أجهزتي»، ثم أكد رمز المطابقة على الجهازين. يبدأ نقل المستندات بعد موافقتك.</p>
@@ -5749,7 +5938,7 @@ settingsHub.innerHTML=`
  <p class="ds-status" id="dsPeerStatus" role="status"></p></article>
  <article class="ds-card"><h3>💾 النسخ الاحتياطية والاستعادة</h3><p>تُحفظ التعديلات محليًا عند تفعيل إذن الجهاز. احتفظ بنسخة احتياطية خارج المتصفح للحماية من حذف بياناته.</p>
  <details><summary>إعداد الحفظ المحلي على هذا الجهاز</summary><label><input type="checkbox" id="dsAutosave"> السماح بالحفظ التلقائي</label></details>
- <div class="ds-quick"><button type="button" class="btn" id="dsBackup">تصدير نسخة المستندات</button><button type="button" class="btn" id="dsRestore">استعادة ملف نسخة</button></div></article>
+ <div class="ds-quick"><button type="button" class="btn" id="dsBackup">تصدير نسخة المستندات</button><button type="button" class="btn" id="dsVerifyBackup">فحص نسخة مشفّرة دون استعادة</button><button type="button" class="btn" id="dsRestore">استعادة ملف نسخة</button></div><p class="ds-status" role="status" aria-live="polite" id="dsBackupFileStatus"></p></article>
  <article class="ds-card"><h3>🔐 الحساب والخصوصية</h3><p>بيانات المدرسة والتوقيع وسجلات حسابك مستقلة عن حسابات الآخرين. لكل جهاز موافقته وإعداداته المحلية.</p>
  <div class="ds-quick"><button type="button" class="btn" id="dsAccount">بيانات المدرسة والموجّه</button><button type="button" class="btn" id="dsDanger">إدارة حذف البيانات المحلية</button></div>
  <p class="ds-status">حذف البيانات المحلية لا يحذف بيانات Cloudflare. لا تُحذف أي نسخة تلقائيًا عند تسجيل الدخول.</p></article>
@@ -5803,12 +5992,20 @@ async function docsMirrorPut(storeName,entry){
   });
  }finally{connection.close()}
 }
+function docsMirrorReadableFile(entry){
+ if(!(entry?.blobBytes instanceof ArrayBuffer))return entry;
+ const {blobBytes,...rest}=entry;
+ return {...rest,blob:new Blob([blobBytes],{type:rest.type||'application/octet-stream'})};
+}
 async function docsMirrorGetAll(storeName){
  const connection=await docsMirrorConnection();
- try{return await new Promise((ok,no)=>{
-  const req=connection.transaction(storeName,'readonly').objectStore(storeName).getAll();
-  req.onsuccess=()=>ok(req.result||[]);req.onerror=()=>no(req.error);
- })}finally{connection.close()}
+ try{
+  const rows=await new Promise((ok,no)=>{
+   const req=connection.transaction(storeName,'readonly').objectStore(storeName).getAll();
+   req.onsuccess=()=>ok(req.result||[]);req.onerror=()=>no(req.error);
+  });
+  return storeName==='files'?rows.map(docsMirrorReadableFile):rows;
+ }finally{connection.close()}
 }
 async function docsMirrorCachedResponse(path){
  const rows=await docsMirrorGetAll('responses');
@@ -5836,20 +6033,24 @@ function docsMirrorLastKey(){return 'athat-docs-mirror-last-v1-'+activeUser}
 
 async function docsMirrorEvidenceFile(entry){
  const path=String(entry?.url||'');
- if(!/^\/api\/(?:students\/evidence-file|account\/evidence-export)\?id=[0-9a-f-]{36}$/i.test(path))return false;
- const connection=await docsMirrorConnection();
+ if(!/^\/api\/(?:students\/evidence-file|account\/evidence-export)\?id=[0-9a-f-]{36}$/i.test(path)||!activeUser)return false;
+ const owner=activeUser,currentAccountDb=db,connection=await docsMirrorConnection();
  try{
   const existing=await new Promise((ok,no)=>{const r=connection.transaction('files').objectStore('files').get(path);r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
-  if(existing?.blob)return true;
+  if(owner!==activeUser||db!==currentAccountDb)return false;
+  if(existing?.blob?.size>0||existing?.blobBytes?.byteLength>0)return true;
   const response=await fetch(path,{credentials:'same-origin',cache:'no-store'});
   if(!response.ok)throw Error('تعذر نقل المرفق '+response.status);
   const size=Number(response.headers.get('content-length')||0);
   if(size>12*1024*1024)throw Error('مرفق أكبر من حد النقل');
   const blob=await response.blob();
-  if(blob.size>12*1024*1024)throw Error('مرفق كبير');
+  if(!blob.size||blob.size>12*1024*1024)throw Error('المرفق فارغ أو أكبر من حد النقل');
+  // Some WebKit contexts cannot persist Blob objects in IndexedDB. Store portable bytes.
+  const blobBytes=await blob.arrayBuffer();
+  if(owner!==activeUser||db!==currentAccountDb)return false;
   await new Promise((ok,no)=>{
    const tx=connection.transaction('files','readwrite');
-   tx.objectStore('files').put({id:path,blob,name:String(entry.name||'مرفق').slice(0,200),type:blob.type,updatedAt:new Date().toISOString()});
+   tx.objectStore('files').put({id:path,blobBytes,name:String(entry.name||'مرفق').slice(0,200),type:blob.type,updatedAt:new Date().toISOString()});
    tx.oncomplete=ok;tx.onerror=()=>no(tx.error);tx.onabort=()=>no(tx.error);
   });
   return true;
@@ -6079,8 +6280,8 @@ async function dsStoreItems(name){
  return new Promise((ok,no)=>{const r=db.transaction(name,'readonly').objectStore(name).getAll();r.onsuccess=()=>ok(r.result||[]);r.onerror=()=>no(r.error)})
 }
 function docsBackupSettings(){const out={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k?.startsWith('athat-docs-')&&k.includes(activeUser)&&!/token|session/i.test(k))out[k]=localStorage.getItem(k)}return out}
-async function docsBackupExtra(name,store){const d=await new Promise((ok,no)=>{const q=indexedDB.open(name,1);q.onupgradeneeded=()=>q.result.createObjectStore(store,{keyPath:store==='messages'?'id':'department'});q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});try{const rows=await new Promise((ok,no)=>{const q=d.transaction(store).objectStore(store).getAll();q.onsuccess=()=>ok(q.result||[]);q.onerror=()=>no(q.error)});const out=[];for(const entry of rows){const e={...entry};if(e.blob instanceof Blob){const bytes=new Uint8Array(await e.blob.arrayBuffer());let raw='';for(let i=0;i<bytes.length;i+=4096)raw+=String.fromCharCode(...bytes.slice(i,i+4096));e.blob={__docsBlob:true,base64:btoa(raw),type:e.blob.type}}out.push(e)}return out}finally{d.close()}}
-async function docsRestoreExtra(name,store,key,rows){if(!Array.isArray(rows)||rows.length>3000)return {added:0,skipped:0};const d=await new Promise((ok,no)=>{const q=indexedDB.open(name,1);q.onupgradeneeded=()=>q.result.createObjectStore(store,{keyPath:key});q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});let added=0,skipped=0;try{for(const row of rows){if(!row||typeof row[key]!=='string'||row[key].length>250)continue;const value={...row};if(value.blob?.__docsBlob){const b=value.blob;if(typeof b.base64!=='string'||b.base64.length>35000000)continue;value.blob=new Blob([Uint8Array.from(atob(b.base64),c=>c.charCodeAt(0))],{type:b.type||'application/octet-stream'})}await new Promise((ok,no)=>{const tx=d.transaction(store,'readwrite'),obj=tx.objectStore(store),q=obj.get(value[key]);q.onsuccess=()=>{if(q.result)skipped++;else{obj.put(value);added++}};tx.oncomplete=ok;tx.onerror=()=>no(tx.error);tx.onabort=()=>no(tx.error)})}}finally{d.close()}return {added,skipped}}
+async function docsBackupExtra(name,store){const d=await new Promise((ok,no)=>{const q=indexedDB.open(name,1);q.onupgradeneeded=()=>q.result.createObjectStore(store,{keyPath:store==='messages'?'id':'department'});q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});try{const rows=await new Promise((ok,no)=>{const q=d.transaction(store).objectStore(store).getAll();q.onsuccess=()=>ok(q.result||[]);q.onerror=()=>no(q.error)});const out=[];for(const entry of rows){const e={...docsMirrorReadableFile(entry)};if(e.blob instanceof Blob){const bytes=new Uint8Array(await e.blob.arrayBuffer());let raw='';for(let i=0;i<bytes.length;i+=4096)raw+=String.fromCharCode(...bytes.slice(i,i+4096));e.blob={__docsBlob:true,base64:btoa(raw),type:e.blob.type}}out.push(e)}return out}finally{d.close()}}
+async function docsRestoreExtra(name,store,key,rows){if(!Array.isArray(rows)||rows.length>3000)return {added:0,skipped:0};const d=await new Promise((ok,no)=>{const q=indexedDB.open(name,1);q.onupgradeneeded=()=>q.result.createObjectStore(store,{keyPath:key});q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});let added=0,skipped=0;try{for(const row of rows){if(!row||typeof row[key]!=='string'||row[key].length>250)continue;const value={...row};if(value.blob?.__docsBlob){const b=value.blob;if(typeof b.base64!=='string'||b.base64.length>35000000)continue;const bytes=Uint8Array.from(atob(b.base64),c=>c.charCodeAt(0)),type=b.type||'application/octet-stream';if(store==='files'&&name.startsWith('athat-docs-account-mirror-v1-')){delete value.blob;value.blobBytes=bytes.buffer;value.type=type;}else value.blob=new Blob([bytes],{type})}await new Promise((ok,no)=>{const tx=d.transaction(store,'readwrite'),obj=tx.objectStore(store),q=obj.get(value[key]);q.onsuccess=()=>{if(q.result)skipped++;else{obj.put(value);added++}};tx.oncomplete=ok;tx.onerror=()=>no(tx.error);tx.onabort=()=>no(tx.error)})}}finally{d.close()}return {added,skipped}}
 async function docsExportSecureBackup(payload,password){
  const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveKey']);
@@ -6145,7 +6346,82 @@ dsGet('dsBackup').onclick=async()=>{
 };
 
 
-const dsFullRestore=document.createElement('input');dsFullRestore.type='file';dsFullRestore.accept='.json,application/json';dsFullRestore.hidden=true;settingsHub.appendChild(dsFullRestore);
+function docsValidateFullRestore(backup,owner){
+ if(backup?.app!=='ATHAT-DOCS-LOCAL-FULL'||![1,2,3].includes(backup.version)||!Array.isArray(backup.documents)||!Array.isArray(backup.snapshots)||!Array.isArray(backup.deletions))throw Error('صيغة النسخة غير مدعومة.');
+ if(backup.accountId!==owner)throw Error('النسخة تخص حسابًا مختلفًا؛ لا يمكن استيرادها.');
+ if(backup.documents.length>3000||backup.snapshots.length>6000||backup.deletions.length>3000)throw Error('النسخة تتجاوز الحد الآمن.');
+}
+function docsFullRestoreItemAllowed(storeName,item,owner){
+ if(!item||typeof item.id!=='string'||!item.id.length||item.id.length>250)return false;
+ if(storeName==='cloudSnapshots'&&item.kind==='local-measure-aggregate')return item.entry?.owner===owner&&item.id==='measure-aggregate:'+item.entry?.id;
+ if(storeName==='cloudSnapshots'&&item.kind==='local-fieldwork-case')return item.owner===owner&&typeof item.record?.id==='string'&&/^[-a-zA-Z0-9_]{1,128}$/.test(item.record.id)&&item.id==='fieldwork-case:'+item.record.id&&Array.isArray(item.record.history)&&Number.isSafeInteger(item.revision)&&item.revision>=1&&item.record.revision===item.revision;
+ return true;
+}
+const dsFullRestore=document.createElement('input');dsFullRestore.type='file';dsFullRestore.accept='.json,application/json';dsFullRestore.hidden=true;dsFullRestore.id='dsFullRestoreFile';settingsHub.appendChild(dsFullRestore);
+const dsBackupCheckFile=document.createElement('input');
+dsBackupCheckFile.type='file';dsBackupCheckFile.accept=dsFullRestore.accept;dsBackupCheckFile.hidden=true;dsBackupCheckFile.id='dsBackupCheckFile';settingsHub.appendChild(dsBackupCheckFile);
+const dsBackupPasswordDialog=document.createElement('dialog');
+dsBackupPasswordDialog.id='dsBackupPasswordDialog';dsBackupPasswordDialog.className='ds-card';
+dsBackupPasswordDialog.setAttribute('aria-labelledby','dsBackupPasswordTitle');
+dsBackupPasswordDialog.style.cssText='width:min(440px,calc(100vw - 28px));max-width:calc(100vw - 28px);box-sizing:border-box';
+dsBackupPasswordDialog.innerHTML='<form method="dialog"><h3 id="dsBackupPasswordTitle">التحقق من النسخة المشفّرة</h3><p>أدخل كلمة المرور التي استُخدمت لتشفير النسخة. لن تُرسل إلى الخادم.</p><label for="dsBackupSecret">كلمة مرور النسخة</label><input type="password" id="dsBackupSecret" autocomplete="off" required maxlength="512"><div class="ds-quick"><button type="submit" class="primary" value="check">فحص الملف</button><button type="submit" class="btn" value="cancel" formnovalidate>إلغاء</button></div></form>';
+settingsHub.appendChild(dsBackupPasswordDialog);
+function docsBackupCheckPassword(){
+ const input=dsGet('dsBackupSecret');
+ input.value='';dsBackupPasswordDialog.returnValue='';
+ return new Promise((resolve,reject)=>{
+  const closed=()=>{
+   const secret=dsBackupPasswordDialog.returnValue==='check'?input.value:null;
+   input.value='';resolve(secret);
+  };
+  dsBackupPasswordDialog.addEventListener('close',closed,{once:true});
+  try{dsBackupPasswordDialog.showModal();input.focus();}
+  catch(error){dsBackupPasswordDialog.removeEventListener('close',closed);reject(error);}
+ });
+}
+
+let docsBackupCheckRun=0;
+dsGet('dsVerifyBackup').onclick=()=>dsBackupCheckFile.click();
+document.addEventListener('athat-docs-logout',()=>{
+ docsBackupCheckRun++;if(dsBackupPasswordDialog.open)dsBackupPasswordDialog.close('cancel');dsGet('dsBackupSecret').value='';dsGet('dsVerifyBackup').disabled=false;dsBackupCheckFile.value='';dsGet('dsBackupFileStatus').textContent='';
+});
+dsBackupCheckFile.onchange=async()=>{
+ const file=dsBackupCheckFile.files?.[0];dsBackupCheckFile.value='';
+ if(!file||!activeUser||!db)return;
+ const owner=activeUser,connection=db,run=++docsBackupCheckRun;
+ const current=()=>run===docsBackupCheckRun&&owner===activeUser&&connection===db&&!docsSessionLeaving;
+ const status=dsGet('dsBackupFileStatus'),button=dsGet('dsVerifyBackup');
+ button.disabled=true;status.textContent='جارٍ فحص الملف على هذا الجهاز…';
+ try{
+  // Bound memory for this optional check; the original restore workflow is separate.
+  if(file.size>160*1024*1024)throw Error('الملف أكبر من حد الفحص (160 ميجابايت). لم يُفحص.');
+  const envelope=JSON.parse(await file.text());
+  if(!current())return;
+  if(envelope?.format!=='ATHAT-DOCS-ENCRYPTED-BACKUP')throw Error('اختر ملف نسخة الجهاز المشفّرة، وليس Excel أو حزمة معالجة الحساب.');
+  const password=await docsBackupCheckPassword();
+  if(!current())return;
+  if(!password){if(current())status.textContent='أُلغي فحص النسخة.';return;}
+  let backup;try{backup=await docsOpenSecureBackup(envelope,password)}catch{throw Error('كلمة مرور النسخة غير صحيحة أو الملف تالف.');}
+  if(!current())return;
+  docsValidateFullRestore(backup,owner);
+  const [documents,snapshots,deletions]=[['documents',backup.documents],['cloudSnapshots',backup.snapshots],['deletions',backup.deletions]].map(([name,items])=>new Set(items.filter(item=>docsFullRestoreItemAllowed(name,item,owner)).map(item=>item.id)).size);
+  const mirrorFiles=Array.isArray(backup.mirrorFiles)?backup.mirrorFiles:[];
+  const planFiles=Array.isArray(backup.planFiles)?backup.planFiles:[];
+  let invalidFiles=0,files=0;
+  for(const item of [...mirrorFiles,...planFiles]){
+   if(!item?.blob)continue;
+   const blob=item.blob;
+   try{
+    if(blob.__docsBlob!==true||typeof blob.base64!=='string'||blob.base64.length===0||blob.base64.length>35000000||atob(blob.base64).length===0)throw Error();
+    files++;
+   }catch{invalidFiles++;}
+  }
+  const ignored=backup.documents.length+backup.snapshots.length+backup.deletions.length-documents-snapshots-deletions;
+  const issues=ignored||invalidFiles?' تنبيه: عناصر ناقصة البنية أو مكررة: '+ignored+'؛ ملفات لا يمكن قراءتها: '+invalidFiles+'.':'';
+  status.textContent='نجح فك التشفير والنسخة لهذا الحساب. محتواها: '+documents+' مستندًا، '+snapshots+' لقطة سجل، '+files+' ملفًا منفصلًا مقروءًا.'+issues+' هذا فحص للملف فقط؛ لم تُستعد أو تتغير بيانات.';
+ }catch(e){if(current())status.textContent='تعذّر فحص النسخة: '+e.message}
+ finally{if(current())button.disabled=false;}
+};
 dsGet('dsRestore').onclick=()=>dsFullRestore.click();
 dsFullRestore.onchange=async()=>{
  const file=dsFullRestore.files?.[0];dsFullRestore.value='';if(!file||!activeUser||!db)return;
@@ -6158,17 +6434,13 @@ dsFullRestore.onchange=async()=>{
    if(!password)return;
    try{backup=await docsOpenSecureBackup(backup,password)}catch{throw Error('كلمة مرور النسخة غير صحيحة أو الملف تالف')}
   }
-  if(backup.app!=='ATHAT-DOCS-LOCAL-FULL'||![1,2,3].includes(backup.version)||!Array.isArray(backup.documents)||!Array.isArray(backup.snapshots)||!Array.isArray(backup.deletions))throw Error('صيغة النسخة غير مدعومة.');
-  ensureRestoreOwner();if(backup.accountId!==restoreOwner)throw Error('النسخة تخص حسابًا مختلفًا؛ لا يمكن استيرادها.');
-  if(backup.documents.length>3000||backup.snapshots.length>6000||backup.deletions.length>3000)throw Error('النسخة تتجاوز الحد الآمن.');
+  ensureRestoreOwner();docsValidateFullRestore(backup,restoreOwner);
   if(!confirm('ستضاف البيانات غير الموجودة فقط إلى هذا الجهاز، ولن يُحذف أو يُستبدل أي سجل قائم. هل توافق؟'))return;
   let added=0,skipped=0;
   for(const [storeName,items] of [['documents',backup.documents],['cloudSnapshots',backup.snapshots],['deletions',backup.deletions]]){
    for(const item of items){
     ensureRestoreOwner();
-    if(storeName==='cloudSnapshots'&&item?.kind==='local-measure-aggregate'&&(item.entry?.owner!==restoreOwner||item.id!=='measure-aggregate:'+item.entry?.id)){skipped++;continue;}
-    if(storeName==='cloudSnapshots'&&item?.kind==='local-fieldwork-case'&&(item.owner!==restoreOwner||typeof item.record?.id!=='string'||!/^[-a-zA-Z0-9_]{1,128}$/.test(item.record.id)||item.id!=='fieldwork-case:'+item.record.id||!Array.isArray(item.record.history)||!Number.isSafeInteger(item.revision)||item.revision<1||item.record.revision!==item.revision)){skipped++;continue;}
-    if(!item||typeof item.id!=='string'||item.id.length>250)continue;
+    if(!docsFullRestoreItemAllowed(storeName,item,restoreOwner)){skipped++;continue;}
     await new Promise((ok,no)=>{
      const tx=restoreDb.transaction(storeName,'readwrite'),store=tx.objectStore(storeName),req=store.get(item.id);
      req.onsuccess=()=>{if(req.result)skipped++;else{store.put(item);added++}};
@@ -6195,8 +6467,8 @@ dsFullRestore.onchange=async()=>{
     }
   }
   ensureRestoreOwner();await refresh();ensureRestoreOwner();await dsShowStorage();
-  dsGet('dsTransferStatus').textContent='الاستعادة: '+added+' عنصر مضاف، '+skipped+' محفوظ مسبقًا. لم يُستبدل أي أصل.';
- }catch(e){dsGet('dsTransferStatus').textContent='تعذرت الاستعادة: '+e.message}
+  dsGet('dsBackupFileStatus').textContent='الاستعادة: '+added+' عنصر مضاف، '+skipped+' عنصر لم يُضف. لم يُستبدل أي أصل.';
+ }catch(e){if(activeUser===restoreOwner&&db===restoreDb&&!docsSessionLeaving)dsGet('dsBackupFileStatus').textContent='تعذرت الاستعادة: '+e.message}
 };
 
 dsGet('dsAccount').onclick=()=>originalProfile.scrollIntoView({behavior:'smooth',block:'center'});
@@ -6282,10 +6554,14 @@ const dsTransferCard=dsGet('dsTransfer').closest('.ds-card');
 const dsPeerCard=dsGet('dsPairOpen').closest('.ds-card');
 dsPanel('Overview').append(docsMirrorPanel);
 dsPanel('Account').append(originalProfile);
-dsPanel('Storage').append(dsBackupCard);
+Object.assign(docsRecoveryDeviceIO,{docsMirrorGetAll,dsStoreItems,docsMirrorFullTableCount,DOCS_MIRROR_TABLES,docsPrintPlainText,docsMirrorConnection});
+dsPanel('Storage').append($('docsIntegrityPanel'),dsBackupCard);
+$('docsIntegrityNavigate').onclick=()=>{
+ workspaceGoto('settings');dsOpenTab('storage');$('docsIntegrityScan').focus();
+};
 const docsExcelArea=document.createElement('section');
 docsExcelArea.className='ds-card';
-docsExcelArea.innerHTML='<h3>تصدير بيانات الحساب إلى Excel</h3><p class="muted">ملف واحد بأوراق متعددة من بيانات هذا المتصفح. لا يرفع بيانات ولا يغيّر السجلات. ملف Excel ليس نسخة استعادة ولا يضم صور المرفقات والتواقيع.</p><div class="ds-quick"><button type="button" class="btn" id="dsExcelPrivate">تنزيل Excel الخاص</button><button type="button" class="btn" id="dsExcelReview">تنزيل Excel للمراجعة دون بيانات شخصية</button></div><p class="muted" id="dsExcelStatus" role="status" aria-live="polite"></p>';
+docsExcelArea.innerHTML='<h3>تصدير بيانات الحساب إلى Excel</h3><p class="muted">ملف واحد بأوراق متعددة من بيانات هذا المتصفح. لا يرفع بيانات ولا يغيّر السجلات. ملف Excel للمراجعة فقط: لا يحتوي ملفات الشواهد أو صور التواقيع، ولا يُستعاد منه الحساب. استخدم النسخة المشفّرة للاستعادة.</p><div class="ds-quick"><button type="button" class="btn" id="dsExcelPrivate">تنزيل Excel الخاص</button><button type="button" class="btn" id="dsExcelReview">تنزيل Excel للمراجعة دون بيانات شخصية</button></div><p class="muted" id="dsExcelStatus" role="status" aria-live="polite"></p>';
 dsBackupCard.after(docsExcelArea);
 async function docsDownloadAccountExcel(mode){
  const notice=dsGet('dsExcelStatus'),owner=activeUser,connection=db;
@@ -7092,6 +7368,289 @@ workspaceGoto=function(target){
  }
 };
 sectionReturn.onclick=()=>{if(!selectedEditorialSection)return;if(docsPrimaryGroups.some(g=>g[0]===selectedEditorialSection))docsOpenPrimaryGroup(selectedEditorialSection);else docsOpenEditorialSection(selectedEditorialSection)};
+/* DOCS_ACADEMIC_REPORTS_START */
+function docsAcademicTemplate(name){
+ const template=catalog.find(t=>t.title===name);
+ if(!template){say('تعذر العثور على نموذج «'+name+'»');return;}
+ edit(null,template);
+}
+function docsAcademicNode(tag,cls,value){
+ const el=document.createElement(tag);if(cls)el.className=cls;if(value!==undefined)el.textContent=value;return el;
+}
+/* DOCS_LOCAL_GRADE_ANALYSIS_START */
+const docsGradeLimits=Object.freeze({filesize:5*1024*1024,unpacked:18*1024*1024,rows:2501,columns:80,sheets:16});
+function docsGradeCsvRows(text){
+ const source=String(text).replace(/^\uFEFF/u,'');const delimiters=[',',';','\t'],counts=[0,0,0];let quoted=false;
+ for(let i=0;i<source.length;i++){
+  const ch=source[i];
+  if(ch==='"'){if(quoted&&source[i+1]==='"')i++;else quoted=!quoted;continue}
+  if(!quoted){if(/[\r\n]/u.test(ch))break;const j=delimiters.indexOf(ch);if(j>=0)counts[j]++}
+ }
+ const separator=delimiters[counts.indexOf(Math.max(...counts))];
+ const rows=[];let row=[],val='';quoted=false;
+ const cell=()=>{if(row.length>=docsGradeLimits.columns)throw Error('الجدول يتجاوز ٨٠ عمودًا');row.push(val);val=''};
+ const finish=()=>{cell();if(row.some(v=>v.trim()))rows.push(row);row=[];if(rows.length>docsGradeLimits.rows)throw Error('الملف يتجاوز ٢٥٠٠ صف بيانات؛ قسّمه ثم أعد المحاولة')};
+ for(let i=0;i<source.length;i++){
+  const ch=source[i];
+  if(quoted){if(ch==='"'&&source[i+1]==='"'){val+='"';i++}else if(ch==='"')quoted=false;else val+=ch}
+  else if(ch==='"'&&!val.length)quoted=true;
+  else if(ch===separator)cell();
+  else if(/[\r\n]/u.test(ch)){if(ch==='\r'&&source[i+1]==='\n')i++;finish()}
+  else val+=ch;
+ }
+ if(quoted)throw Error('تعذر تحديد نهاية قيمة بين علامتي اقتباس في CSV');
+ finish();return rows;
+}
+async function docsGradeWorkbook(buffer){
+ const bytes=new Uint8Array(buffer),dv=new DataView(buffer),entries=new Map();
+ if(bytes.length>docsGradeLimits.filesize)throw Error('الحد الأقصى لملف النتائج هو ٥ ميجابايت');
+ let end=-1;for(let i=bytes.length-22;i>=Math.max(0,bytes.length-65557);i--)if(dv.getUint32(i,true)===0x06054b50){end=i;break}
+ if(end<0)throw Error('الملف ليس بصيغة XLSX سليمة');
+ let at=dv.getUint32(end+16,true),total=0;const count=dv.getUint16(end+10,true),decoder=new TextDecoder();
+ if(count>800)throw Error('مصنف Excel كبير جدًا');
+ for(let i=0;i<count;i++){
+  if(at+46>bytes.length||dv.getUint32(at,true)!==0x02014b50)throw Error('فهرس ملفات Excel غير صالح');
+  const method=dv.getUint16(at+10,true),packed=dv.getUint32(at+20,true),expected=dv.getUint32(at+24,true),n=dv.getUint16(at+28,true),x=dv.getUint16(at+30,true),c=dv.getUint16(at+32,true),offset=dv.getUint32(at+42,true);
+  const name=decoder.decode(bytes.subarray(at+46,at+46+n));at+=46+n+x+c;
+  if(!/^xl\/(?:[^/]+\/)*[^/]+\.(?:xml|rels)$/u.test(name)||name.includes('..'))continue;
+  total+=expected;if(entries.has(name)||total>docsGradeLimits.unpacked)throw Error('حجم مصنف Excel بعد فك الضغط يتجاوز الحد الآمن');
+  entries.set(name,{method,packed,expected,offset});
+ }
+ const read=async name=>{
+  const item=entries.get(name);if(!item)return '';
+  const {method,packed,expected,offset}=item;
+  if(offset+30>bytes.length||dv.getUint32(offset,true)!==0x04034b50)throw Error('جزء Excel تالف');
+  const start=offset+30+dv.getUint16(offset+26,true)+dv.getUint16(offset+28,true);
+  if(start+packed>bytes.length)throw Error('جزء Excel غير مكتمل');
+  const data=bytes.subarray(start,start+packed);
+  if(method===0){if(data.length!==expected)throw Error('حجم جزء Excel غير متوقع');return decoder.decode(data);}
+  if(method!==8||typeof DecompressionStream!=='function')throw Error('جرّب حفظ الملف CSV؛ ضغط المصنف غير مدعوم هنا');
+  let stream;try{stream=new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));}catch{throw Error('جرّب حفظ الملف CSV؛ ضغط المصنف غير مدعوم هنا');}
+  const reader=stream.getReader();let received=0,output='';
+  while(true){
+   const {value,done}=await reader.read();if(done)break;received+=value.length;
+   if(received>expected){await reader.cancel();throw Error('حجم جزء Excel بعد فك الضغط غير متوقع');}
+   output+=decoder.decode(value,{stream:true});
+  }
+  if(received!==expected)throw Error('جزء Excel غير مكتمل');
+  return output+decoder.decode();
+ };
+ const nodes=(el,name)=>Array.from(el.getElementsByTagNameNS('*',name));
+ const parse=source=>{if(!source||/<!DOCTYPE|<!ENTITY/iu.test(source))throw Error('محتوى Excel غير صالح');const xml=new DOMParser().parseFromString(source,'application/xml');if(nodes(xml,'parsererror').length)throw Error('محتوى Excel غير صالح');return xml;};
+ const shared=await read('xl/sharedStrings.xml');
+ const strings=shared?nodes(parse(shared),'si').map(node=>nodes(node,'t').map(t=>t.textContent).join('')):[];
+ const relationships=nodes(parse(await read('xl/_rels/workbook.xml.rels')),'Relationship'),rels=new Map();
+ for(const rel of relationships){
+  if(rel.getAttribute('TargetMode')==='External')continue;
+  const target=(rel.getAttribute('Target')||'').replace(/^\/?xl\//u,'').replace(/^\.\//u,'');
+  if(/^worksheets\/[a-zA-Z0-9_.-]+\.xml$/u.test(target)&&!target.includes('..'))rels.set(rel.getAttribute('Id'),'xl/'+target);
+ }
+ const worksheetNodes=nodes(parse(await read('xl/workbook.xml')),'sheet');
+ if(worksheetNodes.length>docsGradeLimits.sheets)throw Error('المصنف يتجاوز ١٦ ورقة؛ استخدم مصنفًا أصغر');
+ const sheets=[];
+ for(const [i,node] of worksheetNodes.entries()){
+  const id=node.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id')||node.getAttribute('r:id');
+  const path=rels.get(id);if(!path)continue;
+  const rowNodes=nodes(parse(await read(path)),'row');
+  if(rowNodes.length>docsGradeLimits.rows)throw Error('إحدى أوراق المصنف تتجاوز ٢٥٠٠ صف بيانات؛ قسّمها أولًا');
+  const rows=[];
+  for(const rowNode of rowNodes){
+   const row=[];
+   for(const cell of nodes(rowNode,'c')){
+    const col=cell.getAttribute('r')?.match(/^[A-Z]{1,3}/u)?.[0];
+    if(!col)continue;
+    const index=[...col].reduce((sum,l)=>sum*26+l.charCodeAt(0)-64,0)-1;
+    if(index>=docsGradeLimits.columns){if(nodes(cell,'v').length||nodes(cell,'t').length)throw Error('إحدى الأوراق تتجاوز ٨٠ عمود بيانات');continue;}
+    const type=cell.getAttribute('t'),value=nodes(cell,'v')[0]?.textContent||'';
+    row[index]=type==='s'?(strings[Number(value)]||''):type==='inlineStr'?nodes(cell,'t').map(t=>t.textContent).join(''):(['e','b','d'].includes(type)?'':value);
+   }
+   if(row.some(value=>String(value).trim()))rows.push(row);
+  }
+  if(rows.length>1)sheets.push({name:String(node.getAttribute('name')||('ورقة '+(i+1))).slice(0,50),rows});
+ }
+ if(!sheets.length)throw Error('لا توجد ورقة تحتوي عناوين وصفوف بيانات');
+ return sheets;
+}
+function docsGradeValue(value,fallbackMax){
+ const raw=String(value??'').normalize('NFKC').replace(/[٠-٩۰-۹]/gu,x=>String(x.charCodeAt(0)-(x<='٩'?0x660:0x6f0))).replace(/٫/gu,'.').trim();
+ if(!raw)return null;
+ const match=raw.match(/^(\d+(?:\.\d+)?)(?:\s*(?:\/\s*(\d+(?:\.\d+)?)|([٪%])))?$/u);
+ if(!match)return NaN;
+ const max=match[3]?100:match[2]?Number(match[2]):Number(fallbackMax),score=Number(match[1]);
+ return Number.isFinite(max)&&max>0&&Number.isFinite(score)&&score<=max?score/max*100:NaN;
+}
+function docsGradeSummarize(rows,header,columns,max,threshold){
+ if(!Number.isFinite(max)||max<=0||max>10000)throw Error('أدخل نهاية عظمى صحيحة للمادة');
+ if(!Number.isFinite(threshold)||threshold<0||threshold>100)throw Error('حد المتابعة يجب أن يكون بين صفر و١٠٠٪؜');
+ if(!columns.length)throw Error('اختر عمود مادة واحدًا على الأقل');
+ const round=x=>Math.round(x*100)/100;
+ return columns.map(({index,label})=>{
+  let valid=0,invalid=0,missing=0,low=0,total=0;
+  for(let i=header+1;i<rows.length;i++){
+   const value=docsGradeValue(rows[i][index],max);
+   if(value===null)missing++;
+   else if(Number.isNaN(value))invalid++;
+   else{valid++;total+=value;if(value<threshold)low++;}
+  }
+  return {label,valid,invalid,missing,low,average:valid?round(total/valid):null};
+ });
+}
+/* DOCS_LOCAL_GRADE_ANALYSIS_END */
+function docsMountLocalGrades(host){
+ const owner=activeUser,database=db;
+ const panel=docsAcademicNode('section','panel');panel.id='docsLocalGradeAnalysis';
+ panel.innerHTML='<h2>تحليل درجات الطلاب</h2><p class="muted">افتح Excel ‏(.xlsx) أو CSV فيه أعمدة المواد. اختر الورقة وعناوين المواد، ثم اعرض المتوسطات وعدد الدرجات تحت حد المتابعة. الملف لا يُرفع ولا يُحفظ، ولا تُحسب قرارات نجاح أو رسوب.</p><div class="profile-grid"><label>ملف الدرجات<input data-grade-file type="file" accept=".xlsx,.csv,text/csv"></label><label>ورقة العمل<select data-grade-sheet disabled></select></label><label>صف العناوين<select data-grade-header disabled></select></label></div><fieldset data-grade-subjects hidden style="min-inline-size:0"><legend>أعمدة المواد (اختر حتى ٢٠)</legend><div class="profile-grid" data-grade-columns></div></fieldset><div class="profile-grid"><label>الدرجة النهائية للعمود<input data-grade-max type="number" min="1" max="10000" value="100" inputmode="decimal" required></label><label>حد المتابعة (%)<input data-grade-threshold type="number" min="0" max="100" value="60" inputmode="decimal" required></label></div><p class="muted">الأرقام مثل ٣٠/٥٠ أو ٨٥٪ تستخدم مقياسها المبيّن في الخلية. إن اختلفت النهاية العظمى بين المواد ذات الدرجات المجردة، حلل كل مجموعة ذات مقياس واحد على حدة.</p><div class="row"><button class="primary" data-grade-run type="button" disabled>احسب المؤشرات</button></div><p role="status" data-grade-status>اختر ملف درجات للبدء.</p><div class="profile-grid" data-grade-results></div>';
+ host.append(panel);
+ const q=selector=>panel.querySelector(selector),file=q('[data-grade-file]'),sheet=q('[data-grade-sheet]'),header=q('[data-grade-header]'),columns=q('[data-grade-columns]'),go=q('[data-grade-run]'),status=q('[data-grade-status]'),output=q('[data-grade-results]');
+ let sheets=[],request=0;
+ const valid=()=>panel.isConnected&&selectedEditorialSection==='achievement'&&activeWorkspace==='section'&&owner===activeUser&&database===db;
+ const clear=()=>{output.replaceChildren();};
+ const ready=()=>{go.disabled=!columns.querySelector('input:checked');clear();};
+ const syncColumns=()=>{
+  columns.replaceChildren();q('[data-grade-subjects]').hidden=!sheets.length;
+  const headers=sheets[Number(sheet.value)]?.rows[Number(header.value)]||[];
+  for(const [index,value] of headers.entries()){
+   const label=String(value??'').replace(/\s+/gu,' ').trim().slice(0,65);
+   if(!label||/الاسم|اسم الطالب|رقم|هوي[ةه]|السجل المدني|الصف|الفصل|الشعب[ةه]|تاريخ|المجموع|النسب[ةه]|الاجمالي|ملاحظات|\b(?:id|name|class|date|total)\b/iu.test(auditText(label)))continue;
+   const wrapper=docsAcademicNode('label','',label),check=docsAcademicNode('input');check.type='checkbox';check.dataset.gradeColumn=String(index);check.onchange=ready;wrapper.append(check);columns.append(wrapper);
+  }
+  ready();
+ };
+ const syncHeaders=()=>{
+  const rows=sheets[Number(sheet.value)]?.rows||[];
+  header.replaceChildren();for(let i=0;i<Math.min(12,rows.length-1);i++)header.add(new Option('الصف '+(i+1),String(i)));
+  header.disabled=!rows.length;syncColumns();
+ };
+ header.onchange=syncColumns;sheet.onchange=syncHeaders;
+ q('[data-grade-max]').oninput=q('[data-grade-threshold]').oninput=clear;
+ file.onchange=async()=>{
+  const selected=file.files?.[0],token=++request;sheets=[];sheet.replaceChildren();sheet.disabled=true;syncHeaders();
+  if(!selected){status.textContent='اختر ملف درجات للبدء.';return;}
+  status.textContent='جارٍ قراءة الملف على هذا الجهاز…';
+  try{
+   if(selected.size>docsGradeLimits.filesize)throw Error('الحد الأقصى ٥ ميجابايت لكل ملف');
+   let result;
+   if(/\.xlsx$/iu.test(selected.name))result=await docsGradeWorkbook(await selected.arrayBuffer());
+   else if(/\.csv$/iu.test(selected.name))result=[{name:'CSV',rows:docsGradeCsvRows(await selected.text())}];
+   else throw Error('اختر ملف XLSX أو CSV');
+   if(!valid()||request!==token)return;
+   if(!result.some(x=>x.rows.length>1))throw Error('الملف لا يحتوي عناوين وصفوف درجات');
+   sheets=result;for(const [i,s] of sheets.entries())sheet.add(new Option(s.name,String(i)));sheet.disabled=sheets.length<=1;
+   syncHeaders();status.textContent='اختر عناوين المواد التي تريد تحليلها وتحقق من الدرجة النهائية.';
+  }catch(error){if(valid()&&request===token){status.textContent='تعذرت قراءة الملف: '+error.message;file.value='';}}
+ };
+ go.onclick=()=>{
+  if(!valid())return;
+  clear();
+  try{
+   const selected=[...columns.querySelectorAll('input:checked')].map(input=>({index:Number(input.dataset.gradeColumn),label:input.closest('label').textContent}));
+   if(selected.length>20)throw Error('اختر ٢٠ عمودًا على الأكثر في كل تحليل');
+   const max=q('[data-grade-max]').valueAsNumber,threshold=q('[data-grade-threshold]').valueAsNumber;
+   const result=docsGradeSummarize(sheets[Number(sheet.value)].rows,Number(header.value),selected,max,threshold);
+   for(const summary of result){
+    const cell=docsAcademicNode('section','panel'),title=docsAcademicNode('h3','',summary.label),mean=summary.average===null?'غير متاح':summary.average+'٪';
+    cell.append(title,docsAcademicNode('p','','المتوسط: '+mean+' · الدرجات الصالحة: '+summary.valid),
+      docsAcademicNode('p','muted','تحت حد المتابعة: '+summary.low+' · فارغة: '+summary.missing+' · غير صالحة: '+summary.invalid));
+    output.append(cell);
+   }
+   status.textContent=result.some(r=>r.valid)?'تم حساب مؤشرات المواد المختارة محليًا، دون حفظ الأسماء أو الدرجات.':'لا توجد درجات رقمية صالحة في الأعمدة المختارة.';
+  }catch(error){status.textContent=error.message;}
+ };
+}
+function docsReportsSummarize(roster, originals, grade='', classroom=''){
+ const students=new Map();
+ for(const s of roster||[]){
+  const key=String(s.key||'').trim();
+  if(key&&!students.has(key))students.set(key,s);
+ }
+ const scoped=Boolean(grade||classroom);
+ const selected=new Set([...students].filter(([,s])=>(!grade||s.grade===grade)&&(!classroom||s.classroom===classroom)).map(([key])=>key));
+ const fields={students:roster===null?null:selected.size,records:0,attendance:0,achievement:0,reports:0,unassociated:0};
+ for(const row of originals){
+  const local=row.localRecord||row;
+  const keys=new Set([local.studentKey,row.student_key,row.studentKey,...(Array.isArray(local.studentKeys)?local.studentKeys:[]),...(Array.isArray(row.studentKeys)?row.studentKeys:[])].filter(k=>typeof k==='string'&&k));
+  if(scoped&&![...keys].some(k=>selected.has(k)))continue;
+  fields.records++;
+  const kind=row.kind||local.kind||'';
+  if(row.accountSourceTable==='attendance'||/غياب|مواظبة|تاخر|تاخير/u.test(auditText(kind)))fields.attendance++;
+  if(docsFixedRecordMatch(kind,'achievement'))fields.achievement++;
+  if(docsFixedRecordMatch(kind,'reports'))fields.reports++;
+  if(!scoped&&roster!==null&&![...keys].some(k=>students.get(k)?.grade&&students.get(k)?.classroom))fields.unassociated++;
+ }
+ return fields;
+}
+function docsMountSchoolReports(host){
+ const owner=activeUser,database=db;
+ const panel=docsAcademicNode('section','panel');panel.id='docsSchoolReports';
+ const h=docsAcademicNode('h2','','مؤشرات المدرسة والفصل');
+ const help=docsAcademicNode('p','muted','الأعداد من السجلات المتاحة، وليست إحصاءً رسميًا أو تقديرًا لدرجات الطلاب. عند اختيار صف أو فصل، تدخل فقط السجلات المرتبطة بطلاب ذلك النطاق.');
+ const form=docsAcademicNode('div','profile-grid'),gLabel=docsAcademicNode('label','','الصف الدراسي'),cLabel=docsAcademicNode('label','','الفصل');
+ const g=docsAcademicNode('select'),c=docsAcademicNode('select');g.id='docsSchoolReportsGrade';c.id='docsSchoolReportsClass';g.setAttribute('aria-label','الصف الدراسي');c.setAttribute('aria-label','الفصل');gLabel.append(g);cLabel.append(c);form.append(gLabel,cLabel);
+ const status=docsAcademicNode('p','muted','جارٍ قراءة دليل الطلاب…');status.setAttribute('role','status');
+ const summary=docsAcademicNode('dl','profile-grid');summary.dataset.schoolSummary='';
+ const actions=docsAcademicNode('div','row');
+ const print=docsAcademicNode('button','primary','طباعة المؤشرات A4');print.type='button';
+ const refresh=docsAcademicNode('button','btn','تحديث المؤشرات');refresh.type='button';
+ actions.append(print,refresh);panel.append(h,help,form,status,summary,actions);host.append(panel);
+ let roster=null,coverage='',entries=[],recordsNote='';
+ const valid=()=>panel.isConnected&&owner===activeUser&&database===db&&selectedEditorialSection==='reports'&&activeWorkspace==='section';
+ const number=n=>String(n);
+ const options=(select,title,items)=>{const old=select.value;select.replaceChildren(new Option(title,''));for(const v of [...new Set(items.filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar',{numeric:true})))select.add(new Option(v,v));if(Array.from(select.options).some(o=>o.value===old))select.value=old;};
+ const scope=()=>[g.value,c.value?'الفصل '+c.value:''].filter(Boolean).join(' · ')||'المدرسة (الحساب الحالي)';
+ const fields=()=>{const result=docsReportsSummarize(roster,docsAccountOriginals(),g.value,c.value);
+  const metrics=[['الطلاب في الدليل',result.students===null?'غير معلوم':number(result.students)],['السجلات المتاحة',number(result.records)],['سجلات المواظبة',number(result.attendance)],['سجلات التحصيل والدعم',number(result.achievement)],['التقارير المحفوظة',number(result.reports)]];
+  if(!g.value&&!c.value&&roster!==null)metrics.push(['سجلات لا ينسبها الدليل إلى فصل',number(result.unassociated)]);
+  return metrics;
+ };
+ const render=()=>{
+  if(!valid())return;
+  entries=fields();recordsNote=guidanceLoadedUser===owner&&migratedA4LoadedUser===owner?'الأعداد للسجلات المتاحة في الفهارس، وقد لا تشمل سجلات غير مفهرسة.':'تغطية جزئية: فهرس أحد مصادر السجلات غير متاح؛ الأعداد من السجلات الظاهرة فقط.';
+  summary.replaceChildren();
+  for(const [label,n] of entries){const cell=docsAcademicNode('div');cell.append(docsAcademicNode('dt','muted',label),docsAcademicNode('dd','',n));summary.append(cell);}
+  status.textContent=[coverage,recordsNote].filter(Boolean).join(' ');
+  print.disabled=roster===null&&!docsAccountOriginals().length;
+ };
+ const classes=()=>options(c,'جميع الفصول',(roster||[]).filter(s=>!g.value||s.grade===g.value).map(s=>s.classroom));
+ g.onchange=()=>{c.value='';classes();render()};c.onchange=render;
+ const onSources=()=>{if(valid())render();};
+ const load=async()=>{
+  if(!valid()||refresh.disabled)return;
+  refresh.disabled=true;coverage='جارٍ قراءة دليل الطلاب…';render();
+  const same=()=>valid()||((owner===activeUser&&database===db)&&panel.isConnected&&selectedEditorialSection==='reports');
+   const readLocal=async()=>{const saved=await docsCachedItem('index:students').catch(()=>null);if(Array.isArray(saved?.students))return saved;return docsMirrorCachedResponse('/api/students').catch(()=>null);};
+  let cacheTimeout;const local=await Promise.race([readLocal(),new Promise(resolve=>{cacheTimeout=setTimeout(()=>resolve(null),2500);})]);clearTimeout(cacheTimeout);
+  if(!same())return;
+  if(Array.isArray(local?.students))roster=local.students.map(cleanStudent).filter(s=>s.key);
+  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),7000);
+  try{
+   if(!navigator.onLine)throw Error('offline');
+   const response=await fetch('/api/students',{credentials:'same-origin',cache:'no-store',signal:controller.signal});
+   const data=await response.json();
+   if(!response.ok||data.ok!==true||!Array.isArray(data.students))throw Error('roster');
+   if(!same())return;
+   if(data.students.length||!roster?.length){roster=data.students.map(cleanStudent).filter(s=>s.key);coverage=roster.length?'الطلاب من دليل الحساب.':'دليل الحساب لا يحتوي على طلاب.';}
+   else coverage='الدليل المتصل فارغ؛ تعرض المؤشرات نسخة الدليل المحفوظة على الجهاز.';
+  }catch{
+   if(!same())return;
+   coverage=roster===null?'تعذر الوصول لدليل الطلاب. الفصول والعدد غير معلومين.':'الطلاب من النسخة المحفوظة على الجهاز؛ لم يكتمل الاتصال.';
+  }finally{clearTimeout(timeout);if(same())refresh.disabled=false;}
+  if(!same())return;
+  options(g,'جميع الصفوف',(roster||[]).map(s=>s.grade));classes();g.disabled=c.disabled=!roster?.length;render();
+  if(guidanceLoadedUser!==owner)loadGuidanceRecords().then(onSources,onSources);
+  if(migratedA4LoadedUser!==owner)loadMigratedA4().then(onSources,onSources);
+ };
+ print.onclick=()=>{
+  if(!valid()||print.disabled)return;
+  const model={id:'school-report-summary',title:'ملخص مؤشرات السجلات',organization:{country:'المملكة العربية السعودية',authority:'وزارة التعليم',department:a4Profile.department,school:a4Profile.school},reference:{hijriDate:hijriToday()},fields:[['النطاق',scope()],...fields(),['تغطية البيانات',[coverage,recordsNote].join(' ')]].map(([label,value],i)=>({id:'report-'+i,label,value,kind:label==='تغطية البيانات'?'paragraph':'text'})),attachments:[],signers:[],site:{logoUrl:'/icon.png?v=24',url:location.origin}};
+  printOriginalA4Docs([],[model]);
+ };
+ refresh.onclick=load;
+ options(g,'جميع الصفوف',[]);options(c,'جميع الفصول',[]);g.disabled=c.disabled=true;print.disabled=true;
+ // Run after the section's existing navigation has made the panel current.
+ queueMicrotask(load);
+}
+/* DOCS_ACADEMIC_REPORTS_END */
+
 const sectionDomains=new Set(['plans','behavior','cases','achievement','committees','reports']);
 const sectionGroups={
  work:[['المتابعة وإدارة الأعمال',[['الأعمال المطلوبة','المسودات والأعمال المنتظرة',()=>docsCommandJump('followup','docsWorkCenter','required')],['قيد التنفيذ','الأعمال الجارية',()=>docsCommandJump('followup','docsWorkCenter','active')],['الأعمال المكتملة','الأعمال الموسومة مكتملة',()=>docsCommandJump('followup','docsWorkCenter','done')],['الأعمال المعتمدة','السجلات المعتمدة',()=>docsCommandJump('followup','docsWorkCenter','approved')],['المتابعة اليومية','المواعيد والنواقص وقياس الأثر',()=>docsCommandJump('followup','docsFollowupCenter','')]]]],
@@ -7099,10 +7658,15 @@ const sectionGroups={
  plans:[['البرامج والمبادرات',[['الأدلة والبرامج المساندة','القوالب المرجعية',()=>openDocsView('programs')],['الشواهد والمرفقات','المكتبة المساندة',()=>openDocsView('support')]]]],
  behavior:[['إدارة السجلات',[['ملفات الطلاب والمتابعة','الانتقال إلى دليل الطلاب',()=>$('showStudent360').click()]]]],
  cases:[['المتابعة والإجراءات',[['متابعة الحالات','المواعيد والنواقص والإجراءات',()=>docsCommandJump('followup','docsFollowupCenter','')]]]],
- achievement:[['القياس والدعم الدراسي',[['القياس والتقويم','المقاييس والاستبانات',()=>workspaceGoto('measure')]]]],
+ achievement:[['النتائج وخطط الدعم',[
+  ['تحليل النتائج المحفوظة','افتح سجلات النتائج والتحليلات الموجودة',()=>docsOpenDomainRecords('academic_results'),'academic-results'],
+  ['خطط الدعم المحفوظة','افتح خطط المعالجة وسجلات التعثر الدراسي',()=>docsOpenDomainRecords('academic_support'),'academic-support'],
+  ['توثيق تحليل نتائج','افتح نموذج التحليل الرسمي لإضافة نتائج وتوصيات',()=>docsAcademicTemplate('تحليل النتائج'),'academic-create-analysis'],
+  ['إعداد خطة دعم','افتح نموذج الأهداف والإجراءات ومعايير النجاح',()=>docsAcademicTemplate('خطة الدعم'),'academic-create-support']
+ ]]],
  committees:[['التواصل والشراكة',[['مركز الرسائل','أولياء الأمور والمجموعات',()=>workspaceGoto('messages')]]]],
  records:[['إدارة المستندات',[['إنشاء من نموذج','النماذج الرسمية A4',()=>openDocsView('templates')],['الأرشيف','الأعمال المؤرشفة',()=>{openDocsView('works');activateDocsTab('archive')}],['مراجعة الجرد','سلامة السجلات والمرفقات',()=>openDocsView('review')]]]],
- reports:[['التحليلات والمتابعة',[['ملخص الأعمال','مؤشرات الأعمال الفعلية',()=>workspaceGoto('followup')],['القياس والتقويم','نتائج المقاييس والاستبانات',()=>workspaceGoto('measure')]]]],
+ reports:[],
  portfolio:[['الإنجاز المهني',[['السجلات الرسمية','العودة إلى الأعمال الموثقة',()=>docsOpenEditorialSection('records')]]]],
  tools:[['الخدمات التربوية',[['القياس والتقويم','المقاييس والاستبانات',()=>workspaceGoto('measure')],['المتابعة اليومية','المواعيد والحالات',()=>workspaceGoto('followup')],['الرسائل والتواصل','أولياء الأمور والمنشورات',()=>workspaceGoto('messages')],['الأدلة والبرامج المساندة','القوالب المرجعية',()=>openDocsView('programs')]]],['خدمات البيانات',[['النسخ الاحتياطية','الحفظ والاستعادة',()=>{workspaceGoto('settings');dsOpenTab('storage')}],['مزامنة الأجهزة','الاتصال بين الأجهزة',()=>{workspaceGoto('settings');dsOpenTab('sync')}]]]],
  settings:[['إدارة الحساب',[['الحساب والمدرسة','إعدادات الحساب',()=>{workspaceGoto('settings');dsOpenTab('account')}],['الحفظ والاستعادة','النسخ الاحتياطية',()=>{workspaceGoto('settings');dsOpenTab('storage')}],['مزامنة الأجهزة','الأجهزة والاتصال',()=>{workspaceGoto('settings');dsOpenTab('sync')}],['الخصوصية','إعدادات الخصوصية',()=>{workspaceGoto('settings');dsOpenTab('privacy')}]]]]
@@ -7129,8 +7693,13 @@ function docsOpenEditorialSection(id){
    card.onclick=()=>{if(activeUser&&db&&docsCanReplaceEditor())action()};grid.append(card);
   }
  };
- const mainLabels={work:'فتح مركز الأعمال',students:'دليل الطلاب الكامل',plans:'جميع سجلات الخطط والبرامج',behavior:'جميع سجلات السلوك والمواظبة',cases:'جميع سجلات الحالات الفردية',achievement:'جميع سجلات التحصيل الدراسي',committees:'جميع سجلات اللجان والتواصل',records:'جميع المستندات والسجلات',reports:'جميع التقارير والتحليلات',portfolio:'فتح ملف الإنجاز الفصلي',tools:'جميع الخدمات والأدوات',settings:'فتح الإعدادات'};
+ const mainLabels={work:'فتح مركز الأعمال',students:'دليل الطلاب الكامل',plans:'جميع سجلات الخطط والبرامج',behavior:'جميع سجلات السلوك والمواظبة',cases:'جميع سجلات الحالات الفردية',achievement:'جميع سجلات التحصيل الدراسي',committees:'جميع سجلات اللجان والتواصل',records:'جميع المستندات والسجلات',reports:'التقارير المحفوظة للطباعة',portfolio:'فتح ملف الإنجاز الفصلي',tools:'جميع الخدمات والأدوات',settings:'فتح الإعدادات'};
  const primary=()=>{if(id==='students')$('showStudent360').click();else entry[3]()};
+ if(id==='reports'){docsMountSchoolReports(sectionHub);sectionHub.insertBefore($('docsSchoolReports'),input);}
+ if(id==='achievement'){
+  docsMountLocalGrades(sectionHub);sectionHub.insertBefore($('docsLocalGradeAnalysis'),input);
+  for(const [title,items] of sectionGroups.achievement)addGroup(title,items);
+ }
  addGroup('استعراض القسم',[[mainLabels[id],entry[2],primary,'main']]);
  if(sectionDomains.has(id)||id==='records'){
   const rows=docsAccountOriginals(),counts=new Map();
@@ -7145,7 +7714,7 @@ function docsOpenEditorialSection(id){
   if(!items.length)content.append(make('p','docs-section-empty','لا توجد تصنيفات محفوظة متاحة حاليًا. يمكنك فتح جميع السجلات أو إنشاء مستند من نموذج.'));
   if(id!=='records')addGroup('إضافة عمل جديد',[['إنشاء من نموذج','اختيار نموذج رسمي',()=>{openDocsView('templates');const filter=$('docsTemplateDomain');if(filter&&Array.from(filter.options).some(o=>o.value===id)){filter.value=id;filter.dispatchEvent(new Event('change'))}}]]);
  }
- for(const [title,items] of sectionGroups[id]||[])addGroup(title,items);
+ if(id!=='achievement')for(const [title,items] of sectionGroups[id]||[])addGroup(title,items);
  input.oninput=()=>{
   const query=auditText(input.value);let found=0;
   for(const group of content.querySelectorAll('.docs-section-group')){
@@ -7166,7 +7735,7 @@ function docsSetSectionColor(id){const g=docsPrimaryFor(id);sectionHub.style.set
 
 /* DOCS_WORKDAY_BOARD_START */
 /* DOCS_WORKDAY_LINK_HELPERS */
-const workdayLabels={today:'اليوم',upcoming:'القادم',action:'يحتاج إجراء',all:'كل أعمال القسم'};
+const workdayLabels={today:'اليوم',upcoming:'القادم',overdue:'متأخر بموعد',unscheduled:'بدون موعد',all:'كل أعمال القسم'};
 let workdayFilter='today',workdayLimit=25,workdayRequest=0;
 function docsWorkdayDeadline(row){
  const keySet=['موعد التنفيذ حسب الخطة (هجري)','موعد التنفيذ الهجري','موعد التنفيذ','تاريخ التنفيذ الهجري','تاريخ التنفيذ','تاريخ الاستحقاق الهجري','تاريخ الاستحقاق','الموعد النهائي الهجري','الموعد النهائي الأصلي','الموعد النهائي','due_date','dueDate','due_hijri'];
@@ -7177,8 +7746,8 @@ function docsWorkdayDeadline(row){
  }
  return '';
 }
-function docsWorkdayProjection(originals,following,today){
- const todayKey=docsChronologyKey(today),out={today:[],upcoming:[],action:[],all:[]};
+function docsWorkdayProjection(originals,following,today,schedules){
+ const todayKey=docsChronologyKey(today),out={today:[],upcoming:[],overdue:[],unscheduled:[],all:[]};
  const plans=new Map(following.map(row=>[row.plan?.id,row.plan])),items=[],byPlan=new Map();
  for(const row of originals){
   const name=String(row.localRecord?.kind||row.kind||'');
@@ -7192,7 +7761,8 @@ function docsWorkdayProjection(originals,following,today){
   const role=knownSource?type:name==='مهام الخطة'?'plan_tasks':name==='البرامج والأعمال'?'programs':'';
   const meta={...workdayMetadata(row.localRecord?.fields||row.fields),...row.workday};
   const timing=workdayTiming(meta,docsWorkTitle(row));
-  const item={row,source,pendingPlan,status,scheduled,role,timing,meta,reason:''};
+  const override=source?schedules.get(docsWorkdayScheduleKey(source)):null;
+  const item={row,source,pendingPlan,status,scheduled,role,timing,meta,override,reason:''};
   items.push(item);
   if(role==='plan_tasks'){
    const id=String(row.source_record_id||row.id||'');
@@ -7222,19 +7792,26 @@ function docsWorkdayProjection(originals,following,today){
  for(const item of items){
   if(attached.has(item))continue;
   const {status,linked}=item,closed=status==='done'||status==='approved';
-  const pending=item.pendingPlan||linked?.pendingPlan;
-  const planDue=pending?docsChronologyKey(pending.due):'';
-  const due=/^14\d{2}-\d{2}-\d{2}$/.test(planDue)?planDue:closed?'':item.scheduled||linked?.scheduled||'';
+  const pending=[item.pendingPlan,linked?.pendingPlan].filter(Boolean);
+  const inheritedDate=linked?.override?docsChronologyKey(linked.override.due):linked?.scheduled;
+  const workDue=item.override?docsChronologyKey(item.override.due):item.scheduled||inheritedDate||'';
+  const weekOverride=item.override?item.override.week:linked?.override?.week;
+  if(weekOverride!==undefined){item.timing={...item.timing};delete item.timing.week;if(weekOverride)item.timing.week=weekOverride;}
+  item.workDue=workDue;
+  const appointments=[...pending.map(plan=>({date:docsChronologyKey(plan.due),kind:'المتابعة'})),...(!closed?[{date:workDue,kind:'العمل'}]:[])];
+  const next=appointments.filter(a=>/^14\d{2}-\d{2}-\d{2}$/.test(a.date)).sort((a,b)=>a.date.localeCompare(b.date))[0];
+  const due=next?.date||'';
   item.due=due;out.all.push(item);
-  if(closed&&!pending)continue;
-  if(due&&todayKey&&due===todayKey){item.reason='موعده اليوم';out.today.push(item);}
-  else if(due&&todayKey&&due>todayKey){item.reason='موعد قادم';out.upcoming.push(item);}
-  else{
-   item.reason=due&&todayKey&&due<todayKey?'مضى الموعد المحدد':status==='overdue'?'موسوم متأخرًا في السجل':status==='unknown'&&!pending?'راجع حالة السجل':pending?'حدد موعد المتابعة':'حدد موعد العمل أو تابع تنفيذه';
-   out.action.push(item);
+  if(closed&&!pending.length)continue;
+  if(due&&todayKey&&due===todayKey){item.reason='موعد '+next.kind+' اليوم';out.today.push(item);}
+  else if(due&&todayKey&&due>todayKey){item.reason='موعد '+next.kind+' القادم';out.upcoming.push(item);}
+  else if(due&&todayKey&&due<todayKey){item.reason='مضى موعد '+next.kind;out.overdue.push(item);}
+  else if(!due){
+   item.reason=status==='overdue'?'موسوم متأخرًا دون موعد موثق':status==='unknown'&&!pending.length?'راجع الحالة وحدد موعد العمل':pending.length?'حدد موعد العمل أو المتابعة':'حدد موعد العمل';
+   out.unscheduled.push(item);
   }
  }
- for(const rows of [out.today,out.upcoming,out.action])rows.sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999')||docsWorkTitle(a.row).localeCompare(docsWorkTitle(b.row),'ar'));
+ for(const rows of [out.today,out.upcoming,out.overdue,out.unscheduled])rows.sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999')||docsWorkTitle(a.row).localeCompare(docsWorkTitle(b.row),'ar'));
  return out;
 }
 function docsWorkdayActive(root){return activeWorkspace==='section'&&selectedEditorialSection==='management'&&root?.isConnected&&activeUser&&db;}
@@ -7252,8 +7829,77 @@ function docsWorkdayEdit(item,mode){
    else {document.querySelector('#editor [data-jump="docTitle"]')?.click();$('docStatus')?.scrollIntoView({block:'center'});$('docStatus')?.focus({preventScroll:true});}
   });
  }else if(mode==='status'&&row.accountRecordKind==='guidance'){
-  openGuidanceRecord(row.accountSourceTable,row.source_record_id);
+  const owner=activeUser,connection=db;
+  openGuidanceRecord(row.accountSourceTable,row.source_record_id).then(()=>{
+   if(owner===activeUser&&connection===db)$('docsGuidanceModal')?.querySelector('select[aria-label="حالة السجل"]')?.focus({preventScroll:true});
+  });
  }
+}
+async function docsWorkdayViewEvidence(row){
+ if(!docsCanReplaceEditor())return;
+ const owner=activeUser,connection=db,opening=docsWorkOpen(row);
+ if(!opening)return;
+ const epoch=docsArticleEpoch;
+ await opening;
+ if(owner!==activeUser||connection!==db||epoch!==docsArticleEpoch||activeWorkspace!=='article')return;
+ const body=$('docsWorkArticle')?.querySelector('[data-body]');
+ if(!body?.querySelector('.doc-a4'))return;
+ const existing=body.querySelector('.doc-attachments,[data-workday-retained-files]');
+ if(existing){existing.scrollIntoView({block:'start'});return}
+ const note=document.createElement('p');note.className='muted';note.setAttribute('role','status');
+ note.textContent='لا توجد شواهد متاحة للعرض في هذه النسخة من السجل.';body.prepend(note);
+}
+function docsWorkdayScheduleKey(source){return 'workday-schedule:'+source.type+':'+source.sourceId;}
+function docsWorkdayScheduleValue(entry,owner){
+ if(entry?.kind!=='local-workday-schedule'||entry.owner!==owner||!entry.source||entry.id!==docsWorkdayScheduleKey(entry.source)||
+    !docsFollowupKey(entry.source.type,entry.source.sourceId)||typeof entry.revision!=='string')return null;
+ try{return {...parseWorkdaySchedule(entry),revision:entry.revision};}catch{return null}
+}
+function docsCommitWorkdaySchedule(connection,owner,id,expected,change){
+ return new Promise((resolve,reject)=>{
+  const tx=connection.transaction('cloudSnapshots','readwrite'),table=tx.objectStore('cloudSnapshots'),read=table.get(id);let conflict=false;
+  read.onsuccess=()=>{
+   const old=read.result,saved=docsWorkdayScheduleValue(old,owner);
+   if(old&&!saved||(saved?.revision||'')!==expected){conflict=true;tx.abort();return}
+   if(change)table.put(change);else table.delete(id);
+  };
+  tx.oncomplete=()=>resolve();
+  tx.onabort=()=>reject(conflict?Error('تغير الموعد في تبويب آخر؛ أعد فتح البطاقة.'):tx.error||Error('تعذر حفظ الموعد'));
+  tx.onerror=()=>reject(tx.error||Error('تعذر حفظ الموعد'));
+ });
+}
+function docsOpenWorkdaySchedule(root,item){
+ if(!docsWorkdayActive(root)||!item.source||$('docsWorkdaySchedule'))return;
+ const owner=activeUser,connection=db,source={type:item.source.type,sourceId:item.source.sourceId};
+ const id=docsWorkdayScheduleKey(source);
+ const dialog=document.createElement('dialog');dialog.id='docsWorkdaySchedule';dialog.dir='rtl';dialog.setAttribute('aria-labelledby','docsWorkdayScheduleTitle');
+ dialog.innerHTML='<form><h2 id="docsWorkdayScheduleTitle">أسبوع التنفيذ وموعد العمل</h2><p data-work-title></p><p class="muted">يُحفظ هذا الموعد في لوحة العمل على هذا الجهاز فقط. لا يتغير السجل الأصلي ولا موعد المتابعة التربوية.</p><label>رقم الأسبوع<input inputmode="numeric" name="week" maxlength="2" placeholder="مثال: 10"></label><label>موعد العمل (هجري)<input name="due" dir="ltr" inputmode="numeric" maxlength="10" placeholder="1448/06/15"></label><p role="status"></p><div class="row"><button class="primary" type="submit">حفظ الموعد</button><button class="btn" type="button" data-reset>العودة إلى موعد السجل الأصلي</button><button class="btn" type="button" data-close>إغلاق</button></div></form>';
+ const form=dialog.querySelector('form'),week=form.elements.week,due=form.elements.due,notice=dialog.querySelector('[role=status]'),save=dialog.querySelector('[type=submit]'),reset=dialog.querySelector('[data-reset]'),close=dialog.querySelector('[data-close]');
+ dialog.querySelector('[data-work-title]').textContent=docsWorkTitle(item.row);
+ week.value=/^\d{1,2}$/.test(item.timing.week||'')?item.timing.week:'';
+ due.value=item.workDue.replace(/-/g,'/');
+ reset.hidden=!item.override;
+ document.body.append(dialog);
+ let saving=false;
+ const valid=()=>dialog.open&&owner===activeUser&&connection===db&&docsWorkdayActive(root);
+ const logout=()=>{if(dialog.open)dialog.close();};
+ document.addEventListener('athat-docs-logout',logout,{once:true});
+ dialog.addEventListener('close',()=>{document.removeEventListener('athat-docs-logout',logout);dialog.remove();},{once:true});
+ dialog.addEventListener('cancel',event=>{if(saving)event.preventDefault();});
+ close.onclick=()=>dialog.close();
+ const commit=async revert=>{
+  if(!valid()||saving)return;
+  try{
+   const values=revert?null:parseWorkdaySchedule({week:week.value,due:due.value});
+   const revision=crypto.randomUUID(),downloadedAt=new Date().toISOString();
+   saving=true;save.disabled=reset.disabled=close.disabled=true;
+   await docsCommitWorkdaySchedule(connection,owner,id,item.override?.revision||'',values?{id,kind:'local-workday-schedule',owner,source,revision,downloadedAt,...values}:null);
+   if(!valid())return;
+   dialog.close();await docsRefreshWorkday();if(docsWorkdayActive(root))say(revert?'تمت العودة إلى موعد السجل الأصلي.':'حُفظ موعد العمل على هذا الجهاز.');
+  }catch(error){if(valid())notice.textContent=error.message;}
+  finally{saving=false;save.disabled=reset.disabled=close.disabled=false;}
+ };
+ form.onsubmit=e=>{e.preventDefault();commit(false);};reset.onclick=()=>commit(true);dialog.showModal();
 }
 function docsWorkdayTimingLabel(timing){
  const parts=[['week','الأسبوع'],['period','الفترة'],['term','الفصل الدراسي'],['year','العام']].flatMap(([key,label])=>{
@@ -7275,13 +7921,13 @@ function docsRenderWorkdayRows(root,groups){
  list.replaceChildren();
  const result=document.createElement('h2');result.textContent=workdayLabels[workdayFilter]+' ('+found.length+')';list.append(result);
  if(!found.length){
-  const p=document.createElement('p');p.className='muted';p.textContent=all.length?'لا توجد أعمال تطابق البحث.':workdayFilter==='today'?'لا يوجد عمل بموعد اليوم في البيانات المتاحة. جرّب «يحتاج إجراء».':workdayFilter==='upcoming'?'لا توجد مواعيد قادمة موثقة. حدّد موعدًا من «متابعة العمل».':'لا توجد أعمال في هذا العرض حاليًا.';list.append(p);return;
+  const p=document.createElement('p');p.className='muted';p.textContent=all.length?'لا توجد أعمال تطابق البحث.':workdayFilter==='today'?'لا يوجد عمل بموعد اليوم في البيانات المتاحة. جرّب «متأخر بموعد» أو «بدون موعد».':workdayFilter==='upcoming'?'لا توجد مواعيد قادمة موثقة. حدّد موعدًا من «الأسبوع والموعد».':'لا توجد أعمال في هذا العرض حاليًا.';list.append(p);return;
  }
  for(const item of found.slice(0,workdayLimit)){
   const row=item.row, card=document.createElement('article');card.className='docs-workday-row';
   const summary=document.createElement('div');summary.className='docs-workday-summary';
   const heading=document.createElement('h3');heading.textContent=docsWorkTitle(row);
-  const meta=document.createElement('p');meta.textContent=[item.linked?'مهمة الخطة وسجل التنفيذ':row.localRecord?.kind||row.kind,String(row.status||'حالة غير مصنفة'),docsWorkdayTimingLabel(item.timing),(item.due||item.scheduled)?(item.due||item.scheduled).replace(/-/g,'/')+' هـ':'',item.reason,item.review?'اسم مشابه في سجل آخر؛ لم يُدمج':''].filter(Boolean).join(' · ');
+  const meta=document.createElement('p');meta.textContent=[item.linked?'مهمة الخطة وسجل التنفيذ':row.localRecord?.kind||row.kind,String(row.status||'حالة غير مصنفة'),docsWorkdayTimingLabel(item.timing),item.workDue?'موعد العمل: '+item.workDue.replace(/-/g,'/')+' هـ':'',item.due&&item.due!==item.workDue?'المتابعة: '+item.due.replace(/-/g,'/')+' هـ':'',item.reason,item.review?'اسم مشابه في سجل آخر؛ لم يُدمج':''].filter(Boolean).join(' · ');
   summary.append(heading,meta);card.append(summary);
   const actions=document.createElement('div');actions.className='docs-workday-actions';
   actions.append(docsWorkdayButton(item.linked?'فتح سجل التنفيذ':'فتح السجل',()=>{if(docsWorkdayActive(root)&&docsCanReplaceEditor())docsWorkOpen(row)},'primary'));
@@ -7289,9 +7935,11 @@ function docsRenderWorkdayRows(root,groups){
    actions.append(docsWorkdayButton('فتح مهمة الخطة',()=>{if(docsWorkdayActive(root)&&docsCanReplaceEditor())docsWorkOpen(item.linked.row)}));
    if(item.linked.pendingPlan&&item.linked.source)actions.append(docsWorkdayButton('متابعة مهمة الخطة',()=>{if(docsWorkdayActive(root))docsOpenFollowup(item.linked.source).catch(e=>say(e.message))}));
   }
+  if(item.source)actions.append(docsWorkdayButton('الأسبوع والموعد',()=>docsOpenWorkdaySchedule(root,item)));
   if(item.source)actions.append(docsWorkdayButton(item.pendingPlan?'فتح المتابعة':'متابعة العمل',()=>{if(docsWorkdayActive(root))docsOpenFollowup(item.source).catch(e=>say(e.message))}));
   const local=docsWorkdayLocal(row);
   if(local||row.accountRecordKind==='guidance')actions.append(docsWorkdayButton('تعديل الحالة',()=>{if(docsWorkdayActive(root))docsWorkdayEdit(item,'status')}));
+  actions.append(docsWorkdayButton('عرض الشواهد',()=>{if(docsWorkdayActive(root))docsWorkdayViewEvidence(row).catch(e=>say(e.message));}));
   if(local)actions.append(docsWorkdayButton('إضافة شاهد',()=>{if(docsWorkdayActive(root))docsWorkdayEdit(item,'evidence')}));
   card.append(actions);list.append(card);
  }
@@ -7319,10 +7967,14 @@ async function docsRefreshWorkday(){
   if(!known?.fields||row.updated_at&&known.updated_at&&row.updated_at!==known.updated_at)return row;
   return {...row,fields:known.fields};
  });
- const groups=docsWorkdayProjection(originals,following,hijriToday());
- if(!root.workdayGroups&&!root.workdayTouched&&workdayFilter==='today'&&!groups.today.length&&groups.action.length)workdayFilter='action';
+ const schedules=new Map();
+ for(const entry of snapshots){const value=docsWorkdayScheduleValue(entry,owner);if(value)schedules.set(entry.id,value);}
+ const groups=docsWorkdayProjection(originals,following,hijriToday(),schedules);
+ if(!root.workdayTouched){
+  workdayFilter=groups.today.length?'today':groups.overdue.length?'overdue':groups.upcoming.length?'upcoming':groups.unscheduled.length?'unscheduled':'today';
+ }
  root.workdayGroups=groups;
- message.textContent=readError?'تعذر تحميل مواعيد المتابعة المحلية؛ تعرض اللوحة السجلات المتاحة فقط.':guidanceLoadedUser===owner&&!guidanceLoadError?'المواعيد من الموعد المحدد للعمل أو من المتابعة المحفوظة. تاريخ الإنشاء لا يعني تأخر العمل.':'عرض جزئي: بعض سجلات الحساب غير مفهرسة حاليًا. تظهر البيانات المتاحة على هذا الجهاز.';
+ message.textContent=readError?'تعذر تحميل مواعيد المتابعة المحلية؛ تعرض اللوحة السجلات المتاحة فقط.':guidanceLoadedUser===owner&&!guidanceLoadError?'التأخر من موعد عمل أو متابعة موثق فقط. المواعيد المضافة من اللوحة تُحفظ على هذا الجهاز.':'عرض جزئي: بعض سجلات الحساب غير مفهرسة حاليًا. تظهر البيانات المتاحة على هذا الجهاز.';
  docsRenderWorkdayRows(root,groups);
 }
 function docsOpenWorkday(){
@@ -8066,7 +8718,7 @@ body[data-docs-theme] #workspace-home #docsCompactHomeGrid button:focus-visible{
 #docsWorkdayBoard .docs-workday-hero h1{margin:2px 0;font-size:clamp(24px,4vw,35px)}
 #docsWorkdayBoard p{margin-block:4px;overflow-wrap:anywhere}
 #docsWorkdayBoard [data-workday-primary],#docsWorkdayBoard .docs-workday-actions{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
-#docsWorkdayBoard [data-workday-filters]{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#docsWorkdayBoard [data-workday-filters]{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 #docsWorkdayBoard [data-workday-filter]{display:flex;justify-content:space-between;align-items:center;gap:4px;text-align:start;min-width:0;background:#fff;color:#484443}
 #workspace-section #docsWorkdayBoard [data-workday-filter][aria-pressed=true],#workspace-section #docsWorkdayBoard button.primary{background:#484443!important;color:#fff!important;border-color:#484443!important;border-radius:10px!important;}
 #docsWorkdayBoard button{min-height:44px;height:auto;white-space:normal;overflow-wrap:anywhere}
@@ -8074,11 +8726,12 @@ body[data-docs-theme] #workspace-home #docsCompactHomeGrid button:focus-visible{
 #docsWorkdayBoard [data-workday-search]{min-height:44px;min-width:0;width:100%}
 #docsWorkdayBoard .docs-workday-list{display:grid;gap:7px;min-width:0}
 #docsWorkdayBoard .docs-workday-list>h2{font-size:19px;margin:0 0 4px}
-#docsWorkdayBoard .docs-workday-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;background:#fff;border:1px solid #dedbd4;border-radius:12px;padding:10px 12px;min-width:0}
+#docsWorkdayBoard .docs-workday-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:12px;align-items:center;background:#fff;border:1px solid #dedbd4;border-radius:12px;padding:10px 12px;min-width:0}
 #docsWorkdayBoard .docs-workday-summary{min-width:0;overflow-wrap:anywhere}
 #docsWorkdayBoard .docs-workday-summary h3{font-size:16px;margin:0}
 #docsWorkdayBoard .docs-workday-summary p{color:#605b57;font-size:13px}
 #docsWorkdayBoard button:focus-visible{outline:2px solid #484443;outline-offset:2px}
+#docsWorkdaySchedule{width:min(94vw,480px);max-height:85dvh;overflow:auto;border:1px solid #dedbd4;border-radius:16px;padding:16px;color:inherit;background:#fff}#docsWorkdaySchedule label{display:grid;gap:4px;margin:10px 0}#docsWorkdaySchedule input{width:100%;min-height:44px}#docsWorkdaySchedule .row{display:flex;flex-wrap:wrap;gap:6px}
 @media(max-width:650px){#docsWorkdayBoard .docs-workday-hero{padding:13px;gap:8px}#docsWorkdayBoard [data-workday-primary]{gap:5px}#docsWorkdayBoard [data-workday-primary] button{padding-inline:8px;font-size:13px}#docsWorkdayBoard [data-workday-filters]{grid-template-columns:repeat(2,minmax(0,1fr))}#docsWorkdayBoard .docs-workday-row{grid-template-columns:minmax(0,1fr);gap:7px}#docsWorkdayBoard .docs-workday-actions{justify-content:flex-start}}
 </style>
 </body></html>
