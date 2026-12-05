@@ -1,5 +1,6 @@
 import {readFile, writeFile} from 'node:fs/promises';
 import {Script} from 'node:vm';
+import {docsDarkScreen} from './docs-dark-screen.mjs';
 
 // Keep the standalone Worker deployable without changing its bindings or entry point.
 const root = new URL('../', import.meta.url);
@@ -36,11 +37,11 @@ const lockSources=await Promise.all(['app-lock-verifier.mjs','app-lock-session.m
 const screenLockBundle='window.docsScreenLock=(()=>{'+lockSources.join('\n')+';return Object.freeze({mountDocsScreenLock});})();';
 new Script(screenLockBundle,{filename:'screen-lock-bundle.js'});
 if(screenLockBundle.includes('</script'))throw Error('Unsafe screen lock bundle');
-const page = insertWorkday(pageSource).replace(marker,()=>'<script>'+bundle+'</script><script>'+recoveryBundle+'</script><script>'+accountExcelBundle+'</script><script>'+screenLockBundle+'</script>');
+const page = insertWorkday(docsDarkScreen(pageSource)).replace(marker,()=>'<script>'+bundle+'</script><script>'+recoveryBundle+'</script><script>'+accountExcelBundle+'</script><script>'+screenLockBundle+'</script>');
 const brandFiles = ['brand','icon-192','icon-512','mask-192','mask-512'];
 const brandAssets = Object.fromEntries(await Promise.all(brandFiles.map(async name =>
-  [name,(await readFile(new URL('assets/amber/'+name+'.png',root))).toString('base64')])));
-const brandMarker = '/* DOCS_AMBER_BRAND_ASSETS */{}';
+  [name,(await readFile(new URL('assets/hulul/'+name+'.png',root))).toString('base64')])));
+const brandMarker = '/* DOCS_HULUL_BRAND_ASSETS */{}';
 const runtimeSource = await readFile(new URL('src/worker-runtime.js', root), 'utf8');
 if(runtimeSource.split(brandMarker).length!==2)throw Error('Missing amber brand assets marker');
 const runtime = insertWorkday(runtimeSource).replace(brandMarker,()=>JSON.stringify(brandAssets));

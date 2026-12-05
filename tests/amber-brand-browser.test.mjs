@@ -4,8 +4,8 @@ import {createServer} from 'node:http';
 import {chromium,webkit} from 'playwright-core';
 import worker from '../worker.js';
 
-test('amber branding keeps the mobile and tablet home, menu and theme preference usable',{timeout:55000},async()=>{
- const user={id:'usr_amber_fixture',name:'حساب تجربة',loginIdentifier:'fixture@example.invalid'};
+test('Hulul-inspired dark branding keeps the mobile and tablet home, menu and theme preference usable',{timeout:55000},async()=>{
+ const user={id:'usr_hulul_fixture',name:'حساب تجربة',loginIdentifier:'fixture@example.invalid'};
  const server=createServer(async(req,res)=>{
   try{
    const url=new URL(req.url,'https://docs.athat.app');
@@ -32,7 +32,7 @@ test('amber branding keeps the mobile and tablet home, menu and theme preference
    const logo=page.locator('#docsFixedHome img'), menu=page.locator('#docsFixedMenu'),content=menu.locator('.docs-account-menu-content');
    await logo.waitFor();
    await page.waitForFunction(()=>document.querySelector('#docsFixedHome img')?.naturalWidth===1254);
-   assert.match(await logo.getAttribute('src'),/^\/brand-amber\.png\?v=25$/);
+   assert.match(await logo.getAttribute('src'),/^\/brand-hulul\.png\?v=26$/);
    assert.equal(await logo.evaluate(el=>getComputedStyle(el).objectFit),'contain');
    const box=await logo.boundingBox();assert.ok(box.width>=64&&Math.abs(box.width-box.height)<=1);
    const styles=await page.evaluate(()=>{
@@ -42,11 +42,11 @@ test('amber branding keeps the mobile and tablet home, menu and theme preference
      primary:css('#newBtn').backgroundColor,overflow:document.documentElement.scrollWidth>innerWidth
     };
    });
-   assert.deepEqual(styles,{bg:'rgb(248, 245, 238)',card:'rgb(255, 255, 255)',primary:'rgb(38, 38, 38)',overflow:false},'viewport '+width);
+   assert.deepEqual(styles,{bg:'rgb(5, 13, 15)',card:'rgb(16, 35, 38)',primary:'rgb(34, 197, 209)',overflow:false},'viewport '+width);
    if(process.env.DOCS_BRAND_SCREENSHOTS)await page.screenshot({path:process.env.DOCS_BRAND_SCREENSHOTS+'/home-'+width+'.png'});
    await menu.locator('summary').first().click();
    await content.waitFor();
-   assert.equal(await content.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(38, 38, 38)');
+   assert.equal(await content.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(16, 35, 38)');
    const bounds=await content.boundingBox();
    assert.ok(bounds.x>=0&&bounds.x+bounds.width<=width+1,'menu fits viewport '+width);
    if(process.env.DOCS_BRAND_SCREENSHOTS)await page.screenshot({path:process.env.DOCS_BRAND_SCREENSHOTS+'/menu-'+width+'.png'});
@@ -66,7 +66,7 @@ test('amber branding keeps the mobile and tablet home, menu and theme preference
    await menu.locator('summary').first().click();
    await page.locator('#docsCompactHomeGrid button[data-home-group=student-affairs]').click();
    await page.locator('#workspace-section').waitFor({state:'visible'});
-   assert.equal(await page.locator('#workspace-section .docs-section-hero').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 255, 255)');
+   assert.equal(await page.locator('#workspace-section .docs-section-hero').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(16, 35, 38)');
    await page.locator('#workspace-section .docs-section-crumb').getByRole('button',{name:'الرئيسية',exact:true}).click();
    const manage=page.locator('#docsCompactHomeGrid button[data-home-group=management]');
    await manage.click();
@@ -83,7 +83,7 @@ test('amber branding keeps the mobile and tablet home, menu and theme preference
      plans:css('[data-subsection=plans]').color,number:css('[data-workday-filter]>strong').whiteSpace
     };
    });
-   assert.deepEqual(classes,{home:'rgb(255, 240, 214)',filter:'rgb(38, 38, 38)',inactive:'rgb(255, 255, 255)',selected:'rgb(255, 240, 214)',plans:'rgb(38, 38, 38)',number:'nowrap'},'workday controls at '+width);
+   assert.deepEqual(classes,{home:'rgb(21, 48, 52)',filter:'rgb(242, 247, 246)',inactive:'rgb(16, 35, 38)',selected:'rgb(21, 48, 52)',plans:'rgb(242, 247, 246)',number:'nowrap'},'workday controls at '+width);
    if(process.env.DOCS_BRAND_SCREENSHOTS)await page.screenshot({path:process.env.DOCS_BRAND_SCREENSHOTS+'/workday-'+width+'.png'});
    await home.click();
    await manage.waitFor();
@@ -91,8 +91,19 @@ test('amber branding keeps the mobile and tablet home, menu and theme preference
    assert.equal(await workday.isVisible(),false);
    const newQuick=page.locator('#docsProfessionalQuick [data-quick=new]');
    const emergency=page.locator('#docsProfessionalQuick [data-quick=emergency]');
-   assert.equal(await newQuick.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 240, 214)');
-   assert.equal(await emergency.evaluate(el=>getComputedStyle(el).color),'rgb(152, 39, 30)');
+   assert.equal(await newQuick.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(21, 48, 52)');
+   assert.equal(await emergency.evaluate(el=>getComputedStyle(el).color),'rgb(255, 211, 211)');
+   const health=page.locator('#docsMobileHealth>summary');
+   assert.equal(await health.evaluate(el=>getComputedStyle(el).color),'rgb(242, 247, 246)');
+   await page.locator('#docsCompactHomeGrid button[data-home-group=configuration]').click();
+   await page.locator('#workspace-section [data-subsection=storage]').click();
+   const settings=page.locator('#docsSettingsHub');
+   await settings.waitFor({state:'visible'});
+   const settingsPanel=settings.locator('.ds-nav').first();
+   assert.equal(await settingsPanel.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(16, 35, 38)');
+   if(process.env.DOCS_BRAND_SCREENSHOTS)await page.screenshot({path:process.env.DOCS_BRAND_SCREENSHOTS+'/settings-'+width+'.png'});
+   await page.emulateMedia({media:'print'});
+   assert.equal(await page.locator('html').evaluate(el=>getComputedStyle(el).getPropertyValue('--hulul-bg').trim()),'','dark palette must not affect print');
    assert.deepEqual(errors,[]);
    await context.close();
   }
