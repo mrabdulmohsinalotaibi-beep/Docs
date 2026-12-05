@@ -125,6 +125,9 @@ test('print official editor preview on phone and tablet without a footer-only pa
    await page.locator('#docsEditorSaveStatus[data-state="saved"]').waitFor({timeout:12000});
    await page.locator('#previewDoc').click();
    await page.locator('#docsUnifiedPreview[open]').waitFor({state:'visible'});
+   const title=page.locator('#docsOriginalPreview .doc-title');
+   assert.equal(await title.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(105, 67, 31)');
+   assert.equal(await title.evaluate(el=>getComputedStyle(el).color),'rgb(255, 255, 255)');
    const popup=await popupFrom(page,()=>page.locator('#docsUnifiedPrint').click());
    try{
     await assertSheets(popup,1);

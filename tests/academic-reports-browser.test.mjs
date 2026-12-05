@@ -127,6 +127,22 @@ test('academic records and school reports are distinct, usable and scoped on pho
     assert.match(printable,/ملخص مؤشرات السجلات/);
     assert.match(printable,/الأول المتوسط · الفصل 1/);
     assert.doesNotMatch(printable,/اسم طالب تجريبي|نتائج اختبار تجريبي|تقرير إداري تجريبي/);
+    await popup.getByRole('button',{name:'طباعة / حفظ PDF',exact:true}).waitFor();
+    const official=popup.locator('.doc-a4').first();
+    for(const media of ['screen','print']){
+     await popup.emulateMedia({media});
+     const colors=await official.evaluate(el=>{
+      const css=sel=>getComputedStyle(el.querySelector(sel));
+      return {paper:getComputedStyle(el).backgroundColor,title:css('.doc-title').backgroundColor,titleText:css('.doc-title').color,
+       band:css('.doc-field strong').backgroundColor,bandText:css('.doc-field strong').color,letterhead:css('.doc-header').borderTopColor};
+     });
+     assert.deepEqual(colors,{paper:'rgb(255, 255, 255)',title:'rgb(105, 67, 31)',titleText:'rgb(255, 255, 255)',band:'rgb(245, 235, 219)',bandText:'rgb(105, 67, 31)',letterhead:'rgb(105, 67, 31)'},media);
+    }
+    assert.match(await official.locator('.doc-ministry-logo').getAttribute('src'),/^data:image\/svg\+xml/);
+    assert.match(await popup.locator('.original-print-footer img').first().getAttribute('src'),/\/brand-copper\.png\?v=27$/);
+    if(process.env.DOCS_COPPER_PDF_SAMPLE&&process.env.DOCS_BROWSER_ENGINE!=='webkit'&&viewport.width===800){
+     await popup.pdf({path:process.env.DOCS_COPPER_PDF_SAMPLE,preferCSSPageSize:true,printBackground:true});
+    }
     await popup.close();
     await home();await page.locator('#docsCompactHomeGrid [data-home-group="education"]').click();
     await section.locator('[data-subsection="measure"]').click();await page.locator('#docsMeasureCenter').waitFor({state:'visible'});
