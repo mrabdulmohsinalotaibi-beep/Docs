@@ -89,7 +89,7 @@ test("regional plans and local import work in browser without network upload", {
   assert.equal(await page.locator('#editor .a4-steps').isVisible(),false);
   const expectedParts=new Intl.DateTimeFormat('en-US-u-ca-islamic-umalqura-nu-latn',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:'Asia/Riyadh'}).formatToParts(new Date());
   const today=['year','month','day'].map(type=>expectedParts.find(part=>part.type===type).value).join('/');
-  assert.equal(await page.locator('#hijriDate').inputValue(),today);
+  assert.equal(await page.locator('#hijriDate').inputValue(),'','a new program is unscheduled until the user selects a date');
   await page.locator('.official-head .docs-hijri-picker').click();
   const calendar=page.getByRole('dialog',{name:'اختيار تاريخ هجري'});
   await calendar.getByRole('button',{name:'السابق',exact:true}).click();
