@@ -8246,7 +8246,7 @@ async function docsWorkTrashChange(row,restore=false){
 
 let docsTableVisit=null;
 docsWorksTableInstance=window.docsWorkTable.mountWorkTable({
- root:docsWorksTableElement,readColumns:()=>docsTableMetaDb===db&&docsTableMetaOwner===activeUser?docsTableColumnConfig:null,saveColumns:docsSaveColumnConfig,saveProperty:docsSaveColumnProperty,canTrash:row=>Boolean(docsWorkTrashTarget(row.original)),trashRow:docsWorkTrashChange,listTrash:docsWorkTrashList,restoreRow:entry=>docsWorkTrashChange(entry,true),saveRowMetadata:docsSaveTableMetadata,canEditMetadata:()=>docsTableMetaReady&&docsTableMetaDb===db&&docsTableMetaOwner===activeUser,storage:localStorage,key:()=>activeUser?'docs-work-table-v1:'+activeUser+':':'',
+ root:docsWorksTableElement,readColumns:()=>docsTableMetaDb===db&&docsTableMetaOwner===activeUser?docsTableColumnConfig:null,saveColumns:docsSaveColumnConfig,saveProperty:docsSaveColumnProperty,canTrash:row=>Boolean(docsWorkTrashTarget(row.original)),trashScope:row=>docsWorkTrashTarget(row.original)?.scope,trashRow:docsWorkTrashChange,listTrash:docsWorkTrashList,restoreRow:entry=>docsWorkTrashChange(entry,true),saveRowMetadata:docsSaveTableMetadata,canEditMetadata:()=>docsTableMetaReady&&docsTableMetaDb===db&&docsTableMetaOwner===activeUser,storage:localStorage,key:()=>activeUser?'docs-work-table-v1:'+activeUser+':':'',
  readRows:()=>docsAccountOriginals().map(original=>{
   const title=docsWorkTitle(original);
   const date=docsChronologyKey(original.hijriDate||original.date_hijri||original.date_text||original.created);

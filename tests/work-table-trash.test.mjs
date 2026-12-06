@@ -21,7 +21,7 @@ test('work recycle is reversible, owner scoped, origin checked, and keeps the ex
   const st=db.prepare(str);
   return {all:async()=>({results:st.all(...args)}),first:async()=>st.get(...args),run:async()=>({meta:st.run(...args)})};
  }}}};
- const owners=['usr_trash_fixture_one','usr_trash_fixture_two'],tokens=owners.map((_,i)=>'dsk_'+String(i+1).repeat(64));
+ const owners=['usr_trash_fixture_one','usr_trash_fixture_two','usr_trash_fixture_one'],tokens=owners.map((_,i)=>'dsk_'+String(i+1).repeat(64));
  const kv=new Map(await Promise.all(tokens.map(async(token,i)=>['session:'+Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))).toString('hex'),{user:{id:owners[i]}}])));
  const env={DOCS_DB:d1,DOCS_AUTH_KV:{get:async key=>kv.get(key)}};
  const origin='https://docs.athat.app', route='/api/works/trash';
@@ -42,10 +42,11 @@ test('work recycle is reversible, owner scoped, origin checked, and keeps the ex
  assert.equal((await call(route,{actor:1}))[1].records.length,0);
  const record='/api/guidance/record?type=programs&id=program-1';
  assert.equal((await call(record))[0],410);
+ assert.equal((await call(record,{actor:2}))[0],410,'the second session on the same account also sees account trash');
  assert.equal((await call(record,{actor:1}))[0],200);
  assert.deepEqual((await call('/api/guidance/records'))[1].records.map(x=>x.source_record_id),['program-2']);
  assert.equal((await call(route,{body:{...remove,action:'restore'}}))[0],200);
- assert.equal((await call(record))[1].record.fields.description,'original payload');
+ assert.equal((await call(record,{actor:2}))[1].record.fields.description,'original payload');
  const a4={...remove,scope:'a4',type:'',id:'a4-1'};
  assert.equal((await call(route,{body:a4}))[0],200);
  assert.equal((await call())[1].records[0].title,'مستند تجريبي');
