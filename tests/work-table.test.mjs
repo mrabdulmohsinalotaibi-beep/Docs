@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {workTableDate,workTableDefaults,workTableFilter,workTableNormalize,workTableSaved,workTableAvailableValues,workTableMetadataId,workTableMetadataValid} from '../src/work-table.mjs';
+import {workTableDate,workTableDefaults,workTableFilter,workTableNormalize,workTableSaved,workTableAvailableValues,workTableMetadataId,workTableMetadataValid,workTableAnalysis,workTableCsv} from '../src/work-table.mjs';
 const rows=Object.freeze([
  Object.freeze({title:'برنامج الانضباط',kind:'برنامج',status:'active',date:'1448-05-18',term:'1448-1',source:'account'}),
  Object.freeze({title:'جلسة متابعة',kind:'جلسة',status:'done',date:'1448-05-28',term:'1448-1',source:'local'}),
@@ -41,4 +41,24 @@ test('quick filters list real values and counts; selected values combine within 
  assert.deepEqual(workTableNormalize({rules}).rules[0].values,['1448-05-28','']);
  assert.deepEqual(workTableFilter(rows,{rules}),[rows[1],rows[2]]);
  assert.deepEqual(workTableFilter(rows,{rules:[{field:'kind',op:'one-of',values:[]}]}),rows);
+});
+test('analysis uses just filtered records, groups observed metadata and reports undated rows separately',()=>{
+ const filtered=workTableFilter(rows,{rules:[{field:'status',op:'is',value:'done'}]});
+ const report=workTableAnalysis(filtered,'kind');
+ assert.equal(report.total,2);assert.equal(report.done,2);assert.equal(report.undated,1);
+ assert.deepEqual(report.months,[['1448/05',1]]);
+ assert.deepEqual(report.statuses,[['مكتمل',2]]);
+ assert.equal(report.groups.length,2);
+ assert.equal(workTableAnalysis([]).total,0);
+});
+test('shareable CSV never copies free text; private table excludes content and neutralizes spreadsheet formulas',()=>{
+ const example=[{title:'  =1+1',kind:'خاص',status:'غير معروف خاص',date:'1448-05-18',body:'ملاحظات خاصة',labels:{kind:'نص خاص',status:'"سلام",\n=42'}}];
+ const summary=workTableCsv(example);
+ assert.equal(summary.charCodeAt(0),0xfeff);
+ assert.match(summary,/"الحالة","غير محدد","1"/);
+ assert.doesNotMatch(summary,/خاص|سلام|=1/);
+ const detail=workTableCsv(example,'table');
+ assert.match(detail,/"'  =1\+1"/);
+ assert.match(detail,/""سلام"",\n=42/);
+ assert.doesNotMatch(detail,/ملاحظات خاصة/);
 });

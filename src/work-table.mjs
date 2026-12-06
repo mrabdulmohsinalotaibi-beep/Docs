@@ -86,12 +86,44 @@ export function workTableMetadataValid(item,owner){
   typeof item.workKind==='string'&&item.workKind.length<=180&&
   typeof item.workStatus==='string'&&(!item.workStatus||Object.hasOwn(WORK_TABLE_EDITABLE_STATUS,item.workStatus));
 }
+const WORK_ANALYSIS_GROUPS={kind:'نوع السجل',section:'التقسيم',status:'الحالة',term:'الفصل الدراسي',source:'المصدر',linked:'الارتباط'};
+const WORK_SHARE_STATUS={approved:'معتمد',done:'مكتمل',active:'قيد التنفيذ',required:'مسودة أو مطلوب',overdue:'متأخر',archived:'مؤرشف',unknown:'غير محدد'};
+export function workTableAnalysis(rows,field='kind'){
+ const groups=workTableAvailableValues(rows,Object.hasOwn(WORK_ANALYSIS_GROUPS,field)?field:'kind').sort((a,b)=>b.count-a.count||a.label.localeCompare(b.label,'ar'));
+ const months=new Map(),statuses=new Map();
+ let undated=0,done=0;
+ for(const row of rows){
+  const date=workTableDate(row.date);
+  if(date){const month=date.slice(0,7).replace('-','/');months.set(month,(months.get(month)||0)+1);}else undated++;
+  const status=Object.hasOwn(WORK_SHARE_STATUS,row.status)?row.status:'unknown';
+  statuses.set(status,(statuses.get(status)||0)+1);
+  if(status==='done'||status==='approved')done++;
+ }
+ return {total:rows.length,done,undated,groups,months:[...months].sort(([a],[b])=>a.localeCompare(b)),statuses:[...statuses].map(([k,n])=>[WORK_SHARE_STATUS[k],n]).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'ar'))};
+}
+function workShareRows(analysis){
+ return [['المؤشر','القيمة','العدد'],['الإجمالي','الأعمال المطابقة',analysis.total],['الإنجاز','مكتمل أو معتمد',analysis.done],...analysis.statuses.map(([label,count])=>['الحالة',label,count]),...analysis.months.map(([month,count])=>['الشهر الهجري',month,count]),...(analysis.undated?[['التاريخ','بدون تاريخ هجري',analysis.undated]]:[])];
+}
+function workCsvCell(value){
+ const text=String(value??'').replace(/\u0000/g,'');
+ const safe=/^[\s\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]*[=+\-@＝＋－＠]|^[\t\r\n]/u.test(text)?"'"+text:text;
+ return '"'+safe.replaceAll('"','""')+'"';
+}
+export function workTableCsv(rows,mode='summary'){
+ const matrix=mode==='table'?[
+  ['الموضوع','نوع السجل','التقسيم','الفصل الدراسي','التاريخ الهجري','الحالة','المصدر','الارتباط'],
+  ...rows.map(row=>[row.title,row.labels?.kind||row.kind,row.labels?.section||'',row.labels?.term||'',workTableDate(row.date).replaceAll('-','/'),row.labels?.status||'',row.labels?.source||'',row.labels?.linked||''])
+ ]:workShareRows(workTableAnalysis(rows));
+ return '\ufeff'+matrix.map(row=>row.map(workCsvCell).join(',')).join('\r\n')+'\r\n';
+}
 export function mountWorkTable({root,storage,key,readRows,openRow,newWork,openList,visit,coverage,saveRowMetadata,canEditMetadata}){
  const h=(tag,text)=>{const x=document.createElement(tag);if(text!==undefined)x.textContent=text;return x};
  const button=(label,action,style='btn')=>{const b=h('button',label);b.type='button';b.className=style;b.onclick=action;return b};
  const select=(label,options,value)=>{const el=h('select');el.setAttribute('aria-label',label);
   for(const [v,l] of options)el.add(new Option(l,v));el.value=value;return el};
  const read=(base,fallback)=>{try{return JSON.parse(storage.getItem(key()+base)??'null')??fallback}catch{return fallback}};
+ const digits=n=>n.toLocaleString('ar-SA');
+ let view='table',group='kind',showAllGroups=false;
  let state=workTableDefaults(),saved=[],chosen='',ownerKey='',limit=50,search='',opened=false;
  const top=h('div'),topActions=h('div'),heading=h('h2','جدول أعمالي');
  top.className='work-table-top';topActions.className='work-table-actions';
@@ -112,7 +144,19 @@ export function mountWorkTable({root,storage,key,readRows,openRow,newWork,openLi
  quickDialog.id='docsWorkColumnFilter';quickDialog.className='panel work-table-filter-dialog';quickDialog.setAttribute('aria-label','فلتر العمود');
  viewsDialog.id='docsWorkSavedViews';viewsDialog.className='panel work-table-filter-dialog';viewsDialog.setAttribute('aria-label','العروض والشروط');
  viewsDialog.append(h('h3','العروض والشروط'),criteria,button('إغلاق',()=>viewsDialog.close()));
- root.append(top,query,stats,result,editNote,editStatus,menuBar,grid,foot,quickDialog,viewsDialog);
+ const viewBar=h('nav'),insights=h('div'),exportBox=h('section'),exportStatus=h('p'),exportCount=h('p');
+ viewBar.className='work-report-tabs';viewBar.setAttribute('aria-label','طرق عرض جدول أعمالي');
+ insights.className='work-report-insights';exportBox.className='work-report-card work-report-export';exportStatus.setAttribute('role','status');
+ const tabButtons=[['table','الجدول'],['analysis','التحليل'],['export','التصدير']].map(([id,label])=>{
+  const tab=button(label,()=>{view=id;exportStatus.textContent='';renderRows()});tab.dataset.workView=id;return tab;
+ });viewBar.append(...tabButtons);
+ const exportSummary=button('تنزيل ملخص CSV',()=>downloadReport('summary'),'primary'),exportTable=button('تنزيل جدول الأعمال CSV',()=>{if(confirm('هذا الملف يشمل عناوين الأعمال وقد تتضمن معلومات خاصة. احفظه لنفسك ولا تشاركه. تنزيل الملف؟'))downloadReport('table')});
+ const print=button('فتح ملخص A4 للطباعة',printSummary);
+ const safeCard=h('div'),privateCard=h('div'),safeActions=h('div');safeActions.className='work-table-actions';safeActions.append(exportSummary,print);
+ safeCard.append(h('h3','ملخص إحصائي بدون أسماء'),h('p','أعداد بحسب الحالة والشهر الهجري، بدون عناوين أو ملاحظات أو مرفقات.'),safeActions);
+ privateCard.append(h('h3','جدول الأعمال للاستخدام الخاص'),h('p','تصدير أعمدة الجدول في ملف يفتح في إكسل. يشمل عناوين الأعمال، ولا يشمل نصوص المستندات أو المرفقات. ليس نسخة احتياطية.'),exportTable);
+ exportBox.append(h('h3','تصدير النتائج الحالية'),exportCount,safeCard,privateCard,exportStatus);
+ root.append(top,viewBar,query,stats,result,menuBar,editNote,editStatus,grid,foot,insights,exportBox,quickDialog,viewsDialog);
  let rows=[],visible=[];
  function saveStorage(){
   try{storage.setItem(key()+'active',JSON.stringify({state,chosen}));storage.setItem(key()+'views',JSON.stringify(saved));}
@@ -256,6 +300,74 @@ export function mountWorkTable({root,storage,key,readRows,openRow,newWork,openLi
   };
   td.replaceChildren(control);
  }
+ function renderInsights(){
+  const a=workTableAnalysis(visible,group);insights.replaceChildren();
+  if(!a.total){insights.append(h('p','لا توجد نتائج للتحليل. غيّر الفلاتر أو كلمة البحث.'));return;}
+  const toolbar=h('div'),pick=select('تجميع التحليل حسب',Object.entries(WORK_ANALYSIS_GROUPS),group);
+  toolbar.className='work-table-actions';toolbar.append(h('strong','جمّع الأعمال حسب'),pick);
+  pick.onchange=()=>{group=pick.value;showAllGroups=false;renderInsights();insights.querySelector('select')?.focus()};
+  const percent=Math.round(a.done/a.total*100);
+  const completion=h('section');completion.className='work-report-card work-report-completion';
+  const dial=h('div');dial.className='work-report-dial';dial.style.setProperty('--work-percent',percent+'%');dial.append(h('strong',digits(percent)+'٪'));
+  const desc=h('div');desc.append(h('h3','نسبة الإنجاز'),h('p',digits(a.done)+' مكتمل أو معتمد من '+digits(a.total)+' عمل مطابق.'),h('p','تعكس حالات المتابعة الظاهرة في الجدول.'));
+  completion.append(dial,desc);
+  const charts=h('div');charts.className='work-report-grid';
+  const bars=h('section');bars.className='work-report-card';bars.append(h('h3','توزيع الأعمال حسب '+WORK_ANALYSIS_GROUPS[group]),toolbar);
+  const list=h('ul');list.className='work-report-bars';
+  for(const bucket of showAllGroups?a.groups:a.groups.slice(0,8)){
+   const item=h('li'),caption=h('span',bucket.label),n=h('strong',digits(bucket.count)),track=h('div');track.className='work-report-track';
+   const fill=h('i');fill.style.width=(bucket.count/a.groups[0].count*100)+'%';track.setAttribute('aria-hidden','true');track.append(fill);
+   item.append(caption,n,track);list.append(item);
+  }
+  bars.append(list);
+  if(a.groups.length>8)bars.append(button(showAllGroups?'عرض أول ٨ مجموعات':'عرض كل المجموعات ('+digits(a.groups.length)+')',()=>{showAllGroups=!showAllGroups;renderInsights();insights.querySelector('.work-report-bars + button')?.focus()}));
+  const trend=h('section');trend.className='work-report-card';trend.append(h('h3','الأعمال عبر الشهور الهجرية'));
+  if(a.months.length){
+   const show=a.months.slice(-12);
+   const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),line=document.createElementNS(ns,'polyline');
+   const ceiling=Math.max(...show.map(([,n])=>n));
+   const points=show.map(([,n],i)=>[show.length===1?160:12+i*296/(show.length-1),98-n/ceiling*80]);
+   svg.setAttribute('viewBox','0 0 320 110');svg.setAttribute('aria-hidden','true');line.setAttribute('points',points.map(p=>p.join(',')).join(' '));svg.append(line);
+   for(const [x,y] of points){const dot=document.createElementNS(ns,'circle');dot.setAttribute('cx',x);dot.setAttribute('cy',y);dot.setAttribute('r','3.5');svg.append(dot);}
+   const monthly=h('ul');monthly.className='work-report-months';
+   for(const [month,n] of a.months){const item=h('li');item.append(h('span',month+' هـ'),h('strong',digits(n)));monthly.append(item);}
+   trend.append(h('p',a.months.length>12?'الرسم يعرض آخر ١٢ شهرًا لها أعمال. القائمة تشمل كل الشهور المطابقة.':'الرسم يعرض الشهور التي فيها أعمال مطابقة.'),svg,monthly);
+  }else trend.append(h('p','لا توجد تواريخ هجرية في هذه النتائج.'));
+  if(a.undated)trend.append(h('p',digits(a.undated)+' عمل بلا تاريخ هجري، لم يدخل في الرسم الزمني.'));
+  charts.append(bars,trend);insights.append(completion,charts);
+ }
+ function downloadReport(mode){
+  if(!visible.length||!key()||key()!==ownerKey)return;
+  const blob=new Blob([workTableCsv(visible,mode)],{type:'text/csv;charset=utf-8'});
+  const url=URL.createObjectURL(blob),link=h('a');
+  link.href=url;link.download=mode==='table'?'جدول-أعمالي.csv':'ملخص-أعمالي.csv';document.body.append(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
+  exportStatus.textContent='بدأ تنزيل الملف. تأكد من وجوده في التنزيلات.';
+ }
+ function syncReportPanels(){
+  for(const tab of tabButtons)tab.setAttribute('aria-pressed',String(tab.dataset.workView===view));
+  [grid,foot,editNote,editStatus].forEach(el=>el.hidden=view!=='table');
+  insights.hidden=view!=='analysis';exportBox.hidden=view!=='export';
+  exportSummary.disabled=exportTable.disabled=print.disabled=!visible.length;
+  exportCount.textContent=digits(visible.length)+' عملًا يطابق البحث والفلاتر الحالية.';
+  if(view==='analysis')renderInsights();else insights.replaceChildren();
+ }
+ function printSummary(){
+  if(!visible.length||!key()||key()!==ownerKey)return;
+  const w=window.open('','_blank');
+  if(!w){exportStatus.textContent='اسمح بفتح نافذة الطباعة ثم حاول مرة ثانية.';return;}
+  w.opener=null;
+  const d=w.document;d.documentElement.lang='ar';d.documentElement.dir='rtl';d.title='مستندات الذات | ملخص أعمالي';
+  const style=d.createElement('style');style.textContent='@page{size:A4;margin:16mm}body{font:16px system-ui;color:#292625}h1{margin:0}p{margin-block:10px 22px}table{width:100%;border-collapse:collapse}td,th{padding:8px;border:1px solid #938880;text-align:start}th{background:#ece9e0}@media print{button{display:none}}';
+  d.head.append(style);const title=d.createElement('h1');title.textContent='ملخص أعمالي';
+  const note=d.createElement('p');note.textContent='مستندات الذات · نتائج البحث والفلاتر الحالية، بدون أسماء أو عناوين.';
+  const table=d.createElement('table'),thead=d.createElement('thead'),body=d.createElement('tbody');
+  workShareRows(workTableAnalysis(visible)).forEach((values,i)=>{
+   const tr=d.createElement('tr');values.forEach(value=>{const td=d.createElement(i?'td':'th');td.textContent=value;if(!i)td.scope='col';tr.append(td)});(i?body:thead).append(tr);
+  });table.append(thead,body);
+  const print=d.createElement('button');print.type='button';print.textContent='طباعة أو حفظ PDF';print.onclick=()=>w.print();
+  d.body.append(title,note,table,print);print.focus();
+ }
  function renderRows(){
   intro.textContent='تخصيص الفلاتر · '+state.rules.length;
   visible=workTableFilter(rows,state,search);
@@ -267,6 +379,9 @@ export function mountWorkTable({root,storage,key,readRows,openRow,newWork,openLi
   menuBar.append(columnButton('section','التقسيم'),columnButton('term','الفصل الدراسي'),columnButton('source','المصدر'),columnButton('linked','الارتباط'));
   const savedButton=button('العروض والشروط',()=>{renderCriteria();viewsDialog.showModal()});savedButton.setAttribute('aria-haspopup','dialog');menuBar.append(savedButton);
   if(state.rules.some(workTableRuleActive))menuBar.append(button('مسح كل الفلاتر',()=>{state=workTableDefaults();chosen='';changed(true)}));
+  if(view!=='table')menuBar.prepend(columnButton('kind','النوع'),columnButton('date','التاريخ الهجري'),columnButton('status','الحالة'));
+  syncReportPanels();
+  if(view!=='table')return;
   const table=h('table'),head=h('thead'),hr=h('tr'),body=h('tbody');
   table.setAttribute('aria-label','جدول الأعمال');
   const columns=['العمل','النوع','التاريخ الهجري','الحالة'];
@@ -290,7 +405,7 @@ export function mountWorkTable({root,storage,key,readRows,openRow,newWork,openLi
   refresh(){
    if(!key())return;
    const k=key(); const reset=k!==ownerKey;
-   if(reset){ownerKey=k;opened=false;criteria.open=true;search='';query.value='';limit=50;
+   if(reset){ownerKey=k;opened=false;view='table';group='kind';showAllGroups=false;exportStatus.textContent='';criteria.open=true;search='';query.value='';limit=50;
     const persisted=read('active',null);state=persisted?.state?workTableNormalize(persisted.state):workTableDefaults();
     saved=workTableSaved(read('views',[]));chosen=saved.some(x=>x.id===persisted?.chosen)?persisted.chosen:'';
    }
@@ -299,6 +414,6 @@ export function mountWorkTable({root,storage,key,readRows,openRow,newWork,openLi
    else if(!criteria.contains(document.activeElement))renderCriteria();
    renderRows();
   },
-  clear(){if(quickDialog.open)quickDialog.close();if(viewsDialog.open)viewsDialog.close();menuBar.replaceChildren();ownerKey='';state=workTableDefaults();saved=[];chosen='';rows=[];visible=[];opened=false;search='';query.value='';criteria.open=false;rules.replaceChildren();views.replaceChildren();controls.replaceChildren();stats.replaceChildren();grid.replaceChildren();foot.replaceChildren();result.textContent='';ruleStatus.textContent='';editStatus.textContent='';}
+  clear(){if(quickDialog.open)quickDialog.close();if(viewsDialog.open)viewsDialog.close();menuBar.replaceChildren();insights.replaceChildren();insights.hidden=exportBox.hidden=true;exportStatus.textContent=exportCount.textContent='';ownerKey='';state=workTableDefaults();saved=[];chosen='';rows=[];visible=[];opened=false;search='';query.value='';criteria.open=false;rules.replaceChildren();views.replaceChildren();controls.replaceChildren();stats.replaceChildren();grid.replaceChildren();foot.replaceChildren();result.textContent='';ruleStatus.textContent='';editStatus.textContent='';}
  };
 }
