@@ -26,14 +26,14 @@ test('custom work filters keep originals, save variants and open the actual prin
    page.on('dialog',dialog=>dialog.accept(dialog.type()==='prompt'?'عرض التجربة':undefined));
    try{
     const origin='http://127.0.0.1:'+server.address().port;
-    await page.route('**/*',route=>route.request().url().startsWith(origin+'/')?route.continue():route.abort());
+    await page.route(new RegExp('^(?!'+origin+'/).*://'),route=>route.abort());
     await page.goto(origin);await page.locator('#appMain').waitFor({state:'visible'});
     await page.evaluate(({owner,fixture})=>new Promise((ok,no)=>{
      const open=indexedDB.open('athat-docs-unified-v2-'+owner);
      open.onerror=()=>no(open.error);
      open.onsuccess=()=>{const data=open.result,tx=data.transaction('documents','readwrite');for(const record of fixture)tx.objectStore('documents').put(record);tx.oncomplete=()=>{data.close();ok()};tx.onabort=()=>no(tx.error)};
     }),{owner,fixture});
-    await page.reload();await page.locator('#appMain').waitFor({state:'visible'});
+    await page.waitForLoadState('networkidle');await page.reload();await page.locator('#appMain').waitFor({state:'visible'});
     await page.locator('#docsOpenWorksTable').click();const root=page.locator('#docsWorksTable');
     await root.getByRole('button',{name:fixture[0].title}).waitFor();
     assert.equal(await root.locator('tbody tr').count(),2);
@@ -48,7 +48,7 @@ test('custom work filters keep originals, save variants and open the actual prin
      q.onsuccess=()=>{const database=q.result,r=database.transaction('documents').objectStore('documents').get('test-works-1');r.onsuccess=()=>{database.close();ok(r.result)};r.onerror=()=>no(r.error)};
     }),owner);
     assert.equal(original.kind,'برنامج');assert.equal(original.status,'قيد التنفيذ');assert.equal(original.body,'شاهد تجريبي خاص');
-    await page.reload();await page.locator('#appMain').waitFor({state:'visible'});
+    await page.waitForLoadState('networkidle');await page.reload();await page.locator('#appMain').waitFor({state:'visible'});
     await statusEdit.waitFor();assert.equal(await statusEdit.inputValue(),'done');
     assert.equal(await kindEdit.inputValue(),'المواظبة');
     await root.getByRole('button',{name:'فلترة النوع',exact:true}).click();
@@ -80,7 +80,7 @@ test('custom work filters keep originals, save variants and open the actual prin
     assert.doesNotMatch(await visit.textContent(),/لقاء تجريبي خاص|شاهد تجريبي خاص/);
     await visit.getByRole('button',{name:'إغلاق'}).click();
     assert.equal(new URL(page.url()).pathname,'/works');
-    await page.goto(origin+'/works');await page.locator('#appMain').waitFor({state:'visible'});
+    await page.waitForLoadState('networkidle');await page.goto(origin+'/works');await page.locator('#appMain').waitFor({state:'visible'});
     await root.getByRole('button',{name:fixture[1].title}).waitFor();
     assert.equal(await root.locator('tbody tr').count(),1);
     assert.equal(await root.evaluate(el=>el.scrollWidth<=el.clientWidth+2),true);
