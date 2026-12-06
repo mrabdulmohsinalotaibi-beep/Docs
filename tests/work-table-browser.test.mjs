@@ -1,0 +1,68 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {chromium,webkit} from 'playwright-core';
+import worker from '../worker.js';
+const owner='usr_works_table_fixture';
+const fixture=[{id:'test-works-1',title:'برنامج الانضباط التجريبي',kind:'برنامج',status:'قيد التنفيذ',hijriDate:'1448/05/18',body:'شاهد تجريبي خاص'},{id:'test-works-2',title:'لقاء تجريبي خاص',kind:'لقاء',status:'مكتمل',hijriDate:'1448/05/22'}];
+test('custom work filters keep originals, save variants and open the actual print-ready document',{timeout:60000},async()=>{
+ const server=createServer(async(req,res)=>{
+  const path=new URL(req.url,'http://127.0.0.1').pathname;
+  if(path.startsWith('/api/')){
+   const signed=path==='/api/auth/me';
+   res.writeHead(signed?200:503,{'content-type':'application/json','cache-control':'no-store'});
+   res.end(JSON.stringify(signed?{ok:true,user:{id:owner,name:'حساب تجريبي',loginIdentifier:'works@example.invalid'}}:{ok:false,code:'OFFLINE_FIXTURE'}));return;
+  }
+  const response=await worker.fetch(new Request('https://docs.athat.app'+path),{});
+  res.writeHead(response.status,Object.fromEntries(response.headers));res.end(Buffer.from(await response.arrayBuffer()));
+ });
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ let browser;
+ try{
+  browser=process.env.DOCS_BROWSER_ENGINE==='webkit'?await webkit.launch():await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage']});
+  for(const width of [390,820]){
+   const page=await browser.newPage({viewport:{width,height:900},serviceWorkers:'block'});page.setDefaultTimeout(10000);
+   const errors=[];page.on('pageerror',e=>errors.push(e.message));
+   page.on('dialog',dialog=>dialog.accept(dialog.type()==='prompt'?'عرض التجربة':undefined));
+   try{
+    const origin='http://127.0.0.1:'+server.address().port;
+    await page.route('**/*',route=>route.request().url().startsWith(origin+'/')?route.continue():route.abort());
+    await page.goto(origin);await page.locator('#appMain').waitFor({state:'visible'});
+    await page.evaluate(({owner,fixture})=>new Promise((ok,no)=>{
+     const open=indexedDB.open('athat-docs-unified-v2-'+owner);
+     open.onerror=()=>no(open.error);
+     open.onsuccess=()=>{const data=open.result,tx=data.transaction('documents','readwrite');for(const record of fixture)tx.objectStore('documents').put(record);tx.oncomplete=()=>{data.close();ok()};tx.onabort=()=>no(tx.error)};
+    }),{owner,fixture});
+    await page.reload();await page.locator('#appMain').waitFor({state:'visible'});
+    await page.locator('#docsOpenWorksTable').click();const root=page.locator('#docsWorksTable');
+    await root.getByRole('button',{name:fixture[0].title}).waitFor();
+    assert.equal(await root.locator('tbody tr').count(),2);
+    await root.getByLabel('قيمة الفلتر 3',{exact:true}).selectOption('done');
+    await root.getByRole('button',{name:fixture[0].title}).waitFor({state:'hidden'});
+    await root.getByRole('button',{name:'＋ إضافة فلتر'}).click();
+    await root.getByLabel('تاريخ الفلتر 4',{exact:true}).fill('١٤٤٨/٠٥/٢٢');await root.getByLabel('تاريخ الفلتر 4',{exact:true}).press('Tab');
+    assert.equal(await root.locator('tbody tr').count(),1);
+    await root.getByRole('button',{name:'حفظ كعرض جديد'}).click();
+    await root.getByLabel('إزالة الفلتر 4',{exact:true}).click();
+    await root.getByLabel('إزالة الفلتر 3',{exact:true}).click();
+    assert.equal(await root.locator('tbody tr').count(),2);
+    await root.getByRole('button',{name:'إعادة تطبيق العرض'}).click();
+    assert.equal(await root.locator('tbody tr').count(),1);
+    await root.getByRole('button',{name:'عرض للزيارة'}).click();
+    const visit=page.locator('#docsTableVisit');await visit.waitFor();
+    assert.doesNotMatch(await visit.textContent(),/لقاء تجريبي خاص|شاهد تجريبي خاص/);
+    await visit.getByRole('button',{name:'إغلاق'}).click();
+    await page.reload();await page.locator('#appMain').waitFor({state:'visible'});
+    await page.locator('#docsOpenWorksTable').click();await root.getByRole('button',{name:fixture[1].title}).waitFor();
+    assert.equal(await root.locator('tbody tr').count(),1);
+    assert.equal(await root.evaluate(el=>el.scrollWidth<=el.clientWidth+2),true);
+    await root.getByRole('button',{name:fixture[1].title}).click();
+    const article=page.locator('#docsWorkArticle');await article.locator('[data-print]:enabled').waitFor();
+    assert.equal(await article.locator('#docsWorkArticleTitle').textContent(),fixture[1].title);
+    await article.locator('[data-close]').click();
+    await root.waitFor();
+    assert.deepEqual(errors,[]);
+   }finally{await page.close();}
+  }
+ }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}
+});

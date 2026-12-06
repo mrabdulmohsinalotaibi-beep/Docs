@@ -1,0 +1,32 @@
+#docsWorksTable{direction:rtl;display:grid;min-width:0;gap:12px;box-sizing:border-box}
+#docsWorksTable .work-table-top,#docsWorksTable .work-table-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-width:0}
+#docsWorksTable .work-table-top{justify-content:space-between}
+#docsWorksTable .work-table-top h2{margin:0;font-size:clamp(1.25rem,3vw,1.8rem)}
+#docsWorksTable :is(input,select,button){box-sizing:border-box;max-width:100%;min-height:44px}
+#docsWorksTable :is(input,select){min-width:0;width:100%}
+#docsWorksTable .work-table-actions select{width:auto}
+#docsWorksTable .work-table-criteria,#docsWorksTable .work-table-stats div{background:var(--hulul-raised,#f8f2eb);border:1px solid var(--hulul-border,#bb9878);border-radius:12px;padding:10px}
+#docsWorksTable summary{font-weight:700;cursor:pointer;padding-block:6px}
+#docsWorksTable .work-table-criteria>div{margin-top:8px}
+#docsWorksTable .work-table-rules{display:grid;gap:6px}
+#docsWorksTable .work-table-rule{display:grid;grid-template-columns:1fr 1fr 1.5fr auto;align-items:center;gap:6px;min-width:0}
+#docsWorksTable .work-table-rule>button{justify-self:end}
+#docsWorksTable .work-table-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#docsWorksTable .work-table-stats div{display:grid;gap:4px}
+#docsWorksTable .work-table-stats strong{font-size:1.35rem}
+#docsWorksTable p{margin:0}
+#docsWorksTable .work-table-grid{min-width:0}
+#docsWorksTable table{width:100%;table-layout:fixed;border-collapse:collapse}
+#docsWorksTable th:first-child{width:43%}
+#docsWorksTable :is(th,td){text-align:start;padding:6px;border-bottom:1px solid var(--hulul-border,#bb9878);overflow-wrap:anywhere}
+#docsWorksTable .work-table-link{text-align:start;background:transparent;border:0;color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;padding:4px 0}
+@media(max-width:600px){
+ #docsWorksTable .work-table-rule{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #docsWorksTable .work-table-stats div{padding:6px;font-size:13px}
+ #docsWorksTable thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ #docsWorksTable table,#docsWorksTable tbody{display:block}
+ #docsWorksTable tr{display:flex;flex-wrap:wrap;gap:2px 8px;border:1px solid var(--hulul-border,#bb9878);border-radius:9px;padding:3px 7px;margin-block:5px}
+ #docsWorksTable td{border:0;padding:2px 0;font-size:13px}
+ #docsWorksTable td:first-child{flex:0 0 100%}
+ #docsWorksTable .work-table-link{font-size:16px}
+}
