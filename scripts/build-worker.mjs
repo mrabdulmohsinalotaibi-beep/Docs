@@ -54,7 +54,11 @@ const brandAssets = Object.fromEntries(await Promise.all(brandFiles.map(async na
 const brandMarker = '/* DOCS_HULUL_BRAND_ASSETS */{}';
 const runtimeSource = await readFile(new URL('src/worker-runtime.js', root), 'utf8');
 if(runtimeSource.split(brandMarker).length!==2)throw Error('Missing amber brand assets marker');
-const runtime = insertWorkday(runtimeSource).replace(brandMarker,()=>JSON.stringify(brandAssets));
+const autoSyncMarker = '/* DOCS_AUTO_SYNC_CLIENT */""';
+const autoSyncSource = await readFile(new URL('src/auto-sync.js',root),'utf8');
+new Script(autoSyncSource,{filename:'auto-sync.js'});
+if(runtimeSource.split(autoSyncMarker).length!==2)throw Error('Invalid auto sync build marker');
+const runtime = insertWorkday(runtimeSource).replace(brandMarker,()=>JSON.stringify(brandAssets)).replace(autoSyncMarker,()=>JSON.stringify(autoSyncSource));
 for (const [index, match] of [...page.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].entries()) {
   new Script(match[1], {filename: `page-inline-${index + 1}.js`});
 }

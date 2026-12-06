@@ -4,6 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {chromium,webkit} from 'playwright-core';
 import worker from '../worker.js';
+import {watchFixtureNetwork} from './browser-fixture-settle.mjs';
 const owner='usr_works_table_fixture';
 const fixture=[{id:'test-works-1',title:'برنامج الانضباط التجريبي',studentName:'طالب تجريبي ألف',studentKey:'fixture-student-1',kind:'برنامج',status:'قيد التنفيذ',hijriDate:'1448/05/18',body:'شاهد تجريبي خاص'},{id:'test-works-2',title:'لقاء تجريبي خاص',student_name:'طالب تجريبي باء',student_key:'fixture-student-2',kind:'لقاء',status:'مكتمل',hijriDate:'1448/05/22'}];
 test('custom work filters keep originals, save variants and open the actual print-ready document',{timeout:90000},async()=>{
@@ -26,6 +27,7 @@ test('custom work filters keep originals, save variants and open the actual prin
    const errors=[];
    const fixtureReads=new Set(), fixturePaths=new Set(['/api/students','/api/students/insights','/api/students/care/categories','/api/students/a4','/api/guidance/records']);
    const address='127.0.0.1:'+server.address().port;
+   const waitQuiet=await watchFixtureNetwork(page,'http://'+address);
    const fixturePath=url=>{const u=new URL(url);return u.host===address&&fixturePaths.has(u.pathname)?u.pathname:''};
    const canceled=new Map();let navigationAt=-Infinity;
    const recordCanceled=(path,at)=>canceled.set(path,[...(canceled.get(path)||[]),at]);
@@ -37,6 +39,7 @@ test('custom work filters keep originals, save variants and open the actual prin
    });
    page.on('pageerror',e=>errors.push({message:e.message,at:Date.now(),navigationAt}));
    const settleFixture=async()=>{
+    if(process.env.DOCS_BROWSER_ENGINE==='webkit'||process.env.DOCS_TEST_SETTLE==='1')await waitQuiet();
     for(let i=0;i<25;i++){await new Promise(resolve=>setTimeout(resolve,40));if(!fixtureReads.size)break;}
     navigationAt=Date.now();
     // A knowingly interrupted fixture read may surface as a WebKit navigation cancellation.
@@ -308,7 +311,7 @@ test('custom work filters keep originals, save variants and open the actual prin
     assert.equal(await article.locator('#docsWorkArticleTitle').textContent(),fixture[1].title);
     await article.locator('[data-close]').click();
     await root.waitFor();assert.equal(new URL(page.url()).pathname,'/works');
-    await page.locator('#workspace-worktable').getByRole('button',{name:'← الرئيسية',exact:true}).click();
+    await settleFixture();await page.locator('#workspace-worktable').getByRole('button',{name:'← الرئيسية',exact:true}).click();
     assert.equal(new URL(page.url()).pathname,'/');
     if(width===390){
      await page.locator('#docsOpenWorksTable').click();

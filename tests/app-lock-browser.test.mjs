@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {chromium,webkit} from 'playwright-core';
 import worker from '../worker.js';
+import {watchFixtureNetwork} from './browser-fixture-settle.mjs';
 
 const userA='usr_screen_lock_browser_primary',userB='usr_screen_lock_browser_other';
 const phrase='synthetic screen phrase';
@@ -38,7 +39,9 @@ test('local screen lock settings, shortcut, guarded recovery, and privacy across
    active=userA;
    const context=await browser.newContext({viewport:{width,height},serviceWorkers:'block'});
    const page=await context.newPage(),errors=[];
-   const settledReload=async()=>{await page.waitForLoadState('networkidle');await page.reload()};
+   const waitQuiet=await watchFixtureNetwork(page,url);
+   const settleBeforeNavigation=()=>process.env.DOCS_BROWSER_ENGINE==='webkit'||process.env.DOCS_TEST_SETTLE==='1'?waitQuiet():page.waitForLoadState('networkidle');
+   const settledReload=async()=>{await settleBeforeNavigation();await page.reload()};
    page.on('pageerror',error=>{
     // WebKit reports canceled fixture GETs as access-control exceptions when a tab reloads or signs out.
     const canceledFixtureRequest=process.env.DOCS_BROWSER_ENGINE==='webkit'&&
@@ -97,7 +100,7 @@ test('local screen lock settings, shortcut, guarded recovery, and privacy across
     assert.ok(retry>0);
     await settledReload();await gate.waitFor({state:'visible'});
     // Account-level controls still allow signing out while this screen is hidden.
-    await page.waitForLoadState('networkidle');
+    await settleBeforeNavigation();
     await gate.getByRole('button',{name:'تسجيل الخروج',exact:true}).click();
     await page.locator('#authGate').waitFor({state:'visible'});
     assert.equal(await page.evaluate(k=>localStorage.getItem(k)!==null,storageKey(userA)),true);

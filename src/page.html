@@ -6446,8 +6446,8 @@ settingsHub.innerHTML=`
  <div class="ds-quick"><button type="button" class="primary" id="dsTransfer">نقل البيانات إلى الجهاز</button><button type="button" class="btn" id="dsRefresh">تحديث عدد العناصر المحلية</button></div>
  <p class="ds-status" id="dsTransferStatus" role="status" aria-live="polite"></p></article>
  <article class="ds-card ds-legacy"><h3>🔄 مزامنة جهاز متصل</h3><span class="ds-pill" id="dsPeerBadge">غير متصل</span>
- <p>افتح الموقع على جهازك الأصلي والجديد بالحساب نفسه، وابدأ الاتصال من «مزامنة أجهزتي»، ثم أكد رمز المطابقة على الجهازين. يبدأ نقل المستندات بعد موافقتك.</p>
- <div class="ds-quick"><button type="button" class="primary" id="dsPairOpen">إعداد اتصال الجهازين</button><button type="button" class="btn" id="dsPairStatus">فحص الاتصال</button></div>
+ <p>تبدأ المزامنة التلقائية بفتح الموقع على الجهازين بنفس الحساب. الاتصال بالرمز أدناه خيار يدوي منفصل عند الحاجة.</p>
+ <div class="ds-quick"><button type="button" class="primary" id="dsPairOpen">إعداد اتصال يدوي</button><button type="button" class="btn" id="dsPairStatus">فحص الاتصال</button></div>
  <p class="ds-status" id="dsPeerStatus" role="status"></p></article>
  <article class="ds-card"><h3>حماية شغلك</h3>
  <p id="dsBackupLocalState" aria-live="polite"></p>
@@ -7102,7 +7102,7 @@ dsModern.innerHTML=
 '<section id="dsPanelOverview" class="ds-pane" role="tabpanel"><h3 class="ds-pane-title">نظرة عامة</h3><p class="ds-pane-desc">إعداداتك الشخصية وأعمالك المحفوظة على هذا الجهاز.</p><div class="ds-overview-actions"><button type="button" class="ds-shortcut" data-ds-open="account"><span><strong>بيانات المدرسة والحساب</strong><small>المدرسة والموجّه وتفعيل العمل دون إنترنت</small></span><span class="ds-arrow">‹</span></button><button type="button" class="ds-shortcut" data-ds-open="storage"><span><strong>الحفظ والنسخ الاحتياطي</strong><small>تصدير نسخة مشفرة أو استعادتها</small></span><span class="ds-arrow">‹</span></button><button type="button" class="ds-shortcut" data-ds-open="sync"><span><strong>الأجهزة والمزامنة</strong><small>ربط الأجهزة ونقل المستندات</small></span><span class="ds-arrow">‹</span></button><button type="button" class="ds-shortcut" data-ds-open="privacy"><span><strong>الخصوصية والأمان</strong><small>التحكم بالبيانات المحلية</small></span><span class="ds-arrow">‹</span></button></div><p class="ds-notice">مهم: احتفظ بنسخة احتياطية مشفرة خارج المتصفح. لا يُحذف أي مستند عند تعديل هذه الإعدادات.</p></section>'+
 '<section id="dsPanelAccount" class="ds-pane" role="tabpanel" hidden><h3 class="ds-pane-title">المدرسة والحساب</h3><p class="ds-pane-desc">تعديل بيانات المدرسة والموجّه وإعدادات حسابك الشخصي فقط.</p></section>'+
 '<section id="dsPanelStorage" class="ds-pane" role="tabpanel" hidden><h3 class="ds-pane-title">الحفظ والنسخ</h3><p class="ds-pane-desc">الحفظ داخل الموقع غير ملف النسخة الاحتياطية.</p></section>'+
-'<section id="dsPanelSync" class="ds-pane" role="tabpanel" hidden><h3 class="ds-pane-title">الأجهزة والمزامنة</h3><p class="ds-pane-desc">افحص اتصال أجهزتك وابدأ النقل حسب الإمكانات المتاحة.</p></section>'+
+'<section id="dsPanelSync" class="ds-pane" role="tabpanel" hidden><h3 class="ds-pane-title">الأجهزة والمزامنة</h3><p class="ds-pane-desc">تبدأ مزامنة المستندات تلقائيًا عندما يكون الموقع مفتوحًا على أجهزتك المتصلة بالإنترنت والمسجلة بنفس الحساب. لا تحتاج إلى رمز، ولا تُرفع المستندات إلى السحابة.</p></section>'+
 '<section id="dsPanelPrivacy" class="ds-pane" role="tabpanel" hidden><h3 class="ds-pane-title">الخصوصية والأمان</h3><p class="ds-pane-desc">إعدادات الخصوصية وإدارة حذف البيانات المحلية بأمان.</p></section>'+
 '</div></div>';
 settingsHub.append(dsModern);
