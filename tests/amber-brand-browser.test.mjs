@@ -40,7 +40,7 @@ test('Copper dark branding keeps the mobile and tablet home, menu and theme pref
    };
    const copperFrame={background:'rgb(29, 21, 16)',band:'rgb(53, 37, 25)',text:'rgb(255, 241, 223)'};
    const errors=[];page.on('pageerror',err=>errors.push(err.message));
-   await page.addInitScript(id=>localStorage.setItem('athat-docs-local-write-consent-v1-'+id,'yes'),user.id);
+   await page.addInitScript(id=>{localStorage.setItem('athat-docs-local-write-consent-v1-'+id,'yes');if(!localStorage.getItem('athat-docs-ui-theme-v4'))localStorage.setItem('athat-docs-ui-theme-v4','terracotta')},user.id);
    await page.goto(origin);
    await page.locator('#appMain').waitFor({state:'visible'});await openSections(page);
    const logo=page.locator('#docsFixedHome img'), menu=page.locator('#docsFixedMenu'),content=menu.locator('.docs-account-menu-content');
