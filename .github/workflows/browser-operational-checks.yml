@@ -271,7 +271,7 @@ jobs:
                       const downloadPromise=page.waitForEvent('download',{timeout:30000}).then(value=>({value}),error=>({error}));
                       await page.locator('#dsBackup').click();
                       const downloaded=await downloadPromise;
-                      if(downloaded.error)throw Error('Backup download failed: '+await page.locator('#dsTransferStatus').textContent()+' | '+downloaded.error.message);
+                      if(downloaded.error)throw Error('Backup download failed: '+await page.locator('#dsBackupSaveStatus').textContent()+' | '+downloaded.error.message);
                       const download=downloaded.value;
                       const bytes=await readFile(await download.path());
                       const envelope=JSON.parse(bytes.toString());
@@ -279,10 +279,10 @@ jobs:
                       assert.equal(envelope.algorithm,'AES-256-GCM');
                       assert.ok(envelope.ciphertext.length>0&&!bytes.toString().includes(title));
                       const restore=async(buffer)=>{
-                        const chooserPromise=page.waitForEvent('filechooser',{timeout:10000});
-                        await page.locator('#dsRestore').click();
-                        const chooser=await chooserPromise;
+                        const [chooser]=await Promise.all([page.waitForEvent('filechooser',{timeout:10000}),page.locator('#dsVerifyBackup').click()]);
                         await chooser.setFiles({name:'fixture-backup.json',mimeType:'application/json',buffer});
+                        await page.locator('#dsBackupSecret').fill(backupPassword);
+                        await page.locator('#dsBackupPasswordDialog button[value=check]').click();
                       };
                       const status=page.locator('#dsBackupFileStatus');
                       backupPassword='IncorrectFixturePassword';
@@ -290,6 +290,8 @@ jobs:
                       await expect(status).toContainText('كلمة مرور النسخة غير صحيحة',{timeout:20000});
                       backupPassword='FixturePassword123';
                       await restore(bytes);
+                      await expect(status).toContainText('لم تُستعد أو تتغير بيانات');
+                      await page.locator('#dsApplyCheckedBackup').click();
                       await expect(status).toContainText('لم يُستبدل أي أصل',{timeout:30000});
                       assert.equal((await readDocuments()).filter(row=>row.title===title).length,1);
                       // Simulate loss of exactly the synthetic record, then recover via the exported encrypted file.
@@ -308,6 +310,9 @@ jobs:
                       }),{owner:user.id,id:lost.id});
                       assert.ok(!(await readDocuments()).some(row=>row.id===lost.id));
                       await restore(bytes);
+                      await expect(status).toContainText('لم تُستعد أو تتغير بيانات');
+                      assert.ok(!(await readDocuments()).some(row=>row.id===lost.id),'preview must not restore the missing record');
+                      await page.locator('#dsApplyCheckedBackup').click();
                       await expect(status).toContainText('الاستعادة: 1 عنصر مضاف',{timeout:30000});
                       assert.deepEqual((await readDocuments()).find(row=>row.id===lost.id),lost,'restored record must match original exactly');
                       console.log('PASS missing synthetic document recovery '+label+' '+owner);
