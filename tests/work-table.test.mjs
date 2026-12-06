@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {workTableDate,workTableDefaults,workTableFilter,workTableNormalize,workTableSaved} from '../src/work-table.mjs';
+import {workTableDate,workTableDefaults,workTableFilter,workTableNormalize,workTableSaved,workTableMetadataId,workTableMetadataValid} from '../src/work-table.mjs';
 const rows=Object.freeze([
  Object.freeze({title:'برنامج الانضباط',kind:'برنامج',status:'active',date:'1448-05-18',term:'1448-1',source:'account'}),
  Object.freeze({title:'جلسة متابعة',kind:'جلسة',status:'done',date:'1448-05-28',term:'1448-1',source:'local'}),
@@ -20,4 +20,15 @@ test('supports AND or OR, date comparisons, inactive rules and safe validation',
  assert.equal(workTableDate('1448/13/2'),'');
  assert.deepEqual(workTableNormalize({rules:[{field:'constructor',op:'is',value:'1'},{field:'term',op:'rm -rf',value:'1448-1'}]}).rules,[{field:'term',op:'is',value:'1448-1'}]);
  assert.equal(workTableSaved([{id:'bad',name:'other'}, {id:'184fa87b',name:' الشهر ',match:'any',rules}])[0].name,'الشهر');
+});
+
+test('metadata keys distinguish originals without rewriting the record type',()=>{
+ const original={accountRecordKind:'a4',accountSourceTable:'a4',source_record_id:'fixture-1'};
+ const recovered={accountSourceTable:'local',sourceA4:'fixture-1',source_record_id:'fixture-1'};
+ assert.equal(workTableMetadataId(original),workTableMetadataId(recovered));
+ assert.notEqual(workTableMetadataId({accountRecordKind:'guidance',accountSourceTable:'attendance',source_record_id:'fixture-1'}),workTableMetadataId(original));
+ const item={owner:'test-owner',kind:'local-work-table-metadata',id:workTableMetadataId(original),workKind:'المواظبة',workStatus:'done'};
+ assert.equal(workTableMetadataValid(item,'test-owner'),true);
+ assert.equal(workTableMetadataValid(item,'other-owner'),false);
+ assert.equal(workTableMetadataValid({...item,workStatus:'approved'},'test-owner'),false);
 });
