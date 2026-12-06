@@ -1430,7 +1430,7 @@ for(const source of IMPORTED_SOURCE_A4_FIELDS){
 
 const groups=[...new Set(catalog.map(t=>t.group))];let db,docs=[],current=null,photos=[],tab='all',group=groups[0],selected=new Set(),activeTemplate=null;
 const storage='athat-docs-unified-v2';
-let studentIndex=[],studentActive=null,studentImportRows=[],studentImportHeaders=[],studentImportHeaderMap={};
+let studentIndex=[],studentIndexOwner=null,studentIndexConnection=null,studentActive=null,studentImportRows=[],studentImportHeaders=[],studentImportHeaderMap={};
 let openedStudentRecord=null,studentRecordScroll=0;
 const sourceRecordFields=[
  ['title','عنوان السجل',240,'input'],
@@ -4822,7 +4822,7 @@ $('docStudentSelect')?.addEventListener('change',()=>{
  const search=$('docStudentSearch');if(search&&student)search.value=student.name;
 });
 async function refreshStudentDirectoryCore(){
- if(!activeUser)return;const target=activeUser;$('studentsRosterCount').textContent='جارٍ تحميل دليل الطلاب…';
+ if(!activeUser)return;const target=activeUser,connection=db;$('studentsRosterCount').textContent='جارٍ تحميل دليل الطلاب…';
  let data=null;
  const cached=await Promise.race([(typeof docsCachedItem==='function'?docsCachedItem('index:students'):Promise.resolve(null)).catch(()=>null),new Promise(resolve=>setTimeout(()=>resolve(null),2500))]);
  if(Array.isArray(cached?.students))data={ok:true,students:cached.students};
@@ -4830,8 +4830,9 @@ async function refreshStudentDirectoryCore(){
   const mirror=await Promise.race([docsMirrorCachedResponse('/api/students').catch(()=>null),new Promise(resolve=>setTimeout(()=>resolve(null),2500))]);
   if(Array.isArray(mirror?.students))data=mirror;
  }
+ if(activeUser!==target||db!==connection)return;
  if(data?.students?.length){
-  studentIndex=data.students.map(cleanStudent).filter(s=>s.name&&s.key);
+  studentIndex=data.students.map(cleanStudent).filter(s=>s.name&&s.key);studentIndexOwner=target;studentIndexConnection=connection;
   drawStudentFilters();renderStudentRoster();
   $('studentsRosterCount').textContent='الطلاب: '+studentIndex.length+' · نسخة الجهاز (جارٍ التحديث)';
  }
@@ -4848,8 +4849,8 @@ async function refreshStudentDirectoryCore(){
    if(!data)throw Error('لا توجد قائمة طلاب محفوظة على الجهاز؛ افتح دليل الطلاب مرة واحدة عند توفر الاتصال. '+e.message);
   }
  }else if(!data)throw Error('لا توجد أسماء طلاب مخزنة على هذا الجهاز؛ انقلها مرة واحدة عند توفر الاتصال.');
- if(activeUser!==target)return;
- studentIndex=(data.students||[]).map(cleanStudent).filter(s=>s.name&&s.key);
+ if(activeUser!==target||db!==connection)return;
+ studentIndex=(data.students||[]).map(cleanStudent).filter(s=>s.name&&s.key);studentIndexOwner=target;studentIndexConnection=connection;
  drawStudentFilters();
  // Preserve unique student identities from the original ATHAT records.
  // Never infer a match from a name alone.
@@ -8247,7 +8248,13 @@ async function docsWorkTrashChange(row,restore=false){
 let docsTableVisit=null;
 docsWorksTableInstance=window.docsWorkTable.mountWorkTable({
  root:docsWorksTableElement,readColumns:()=>docsTableMetaDb===db&&docsTableMetaOwner===activeUser?docsTableColumnConfig:null,saveColumns:docsSaveColumnConfig,saveProperty:docsSaveColumnProperty,canTrash:row=>Boolean(docsWorkTrashTarget(row.original)),trashScope:row=>docsWorkTrashTarget(row.original)?.scope,trashRow:docsWorkTrashChange,listTrash:docsWorkTrashList,restoreRow:entry=>docsWorkTrashChange(entry,true),saveRowMetadata:docsSaveTableMetadata,canEditMetadata:()=>docsTableMetaReady&&docsTableMetaDb===db&&docsTableMetaOwner===activeUser,storage:localStorage,key:()=>activeUser?'docs-work-table-v1:'+activeUser+':':'',
- readRows:()=>docsAccountOriginals().map(original=>{
+ readRows:()=>{
+ const nameByKey=new Map(studentIndexOwner===activeUser&&studentIndexConnection===db?studentIndex.map(student=>[student.key,student.name]):[]);
+ return docsAccountOriginals().map(original=>{
+  const local=original.localRecord;
+  const primaryKey=local?.studentLinkReviewed?(local.studentKey||''):(original.studentKey||original.student_key||local?.studentKey||'');
+  const sourceName=local?.studentLinkReviewed?(local.studentName||''):(original.studentName||original.student_name||original.source_student_name||local?.studentName||'');
+  const studentName=String(nameByKey.get(primaryKey)||sourceName||'').trim().slice(0,180);
   const title=docsWorkTitle(original);
   const date=docsChronologyKey(original.hijriDate||original.date_hijri||original.date_text||original.created);
   const dated=/^14\d\d-\d\d-\d\d$/.test(date)?date:'';
@@ -8259,8 +8266,9 @@ docsWorksTableInstance=window.docsWorkTable.mountWorkTable({
   const kind=meta?.workKind||originalKind,status=meta?.workStatus||originalStatus,source=original.accountSourceTable==='local'||original.localRecord?'local':'account';
   const linked=original.studentKey||original.student_key||original.linked?'linked':'unlinked';
   const section=docsRecordDomain(kind),sectionLabel=docsHomeGroups.find(group=>group[0]===section)?.[1]||'مستندات عامة';
-  return {original,metadataId,properties:docsTableMeta.workColumnProperties(meta?.workProperties),originalKind,originalStatusLabel,editKind:meta?.workKind,editStatus:meta?.workStatus,title,date:dated,term:term?.key||'',kind,status,source,linked,section,labels:{kind,section:sectionLabel,term:term?.label,status:docsTableStatuses[status]||original.status||'غير محدد',source:source==='local'?'هذا الجهاز':'سجل حساب منقول',linked:linked==='linked'?'مرتبط':'غير مرتبط'}};
- }).sort((a,b)=>b.date.localeCompare(a.date)||a.title.localeCompare(b.title,'ar')),
+  return {original,metadataId,properties:docsTableMeta.workColumnProperties(meta?.workProperties),originalKind,originalStatusLabel,editKind:meta?.workKind,editStatus:meta?.workStatus,title,studentName,date:dated,term:term?.key||'',kind,status,source,linked,section,labels:{kind,section:sectionLabel,term:term?.label,status:docsTableStatuses[status]||original.status||'غير محدد',source:source==='local'?'هذا الجهاز':'سجل حساب منقول',linked:linked==='linked'?'مرتبط':'غير مرتبط'}};
+ }).sort((a,b)=>b.date.localeCompare(a.date)||a.title.localeCompare(b.title,'ar'));
+ },
  openRow:row=>{if(activeUser&&db)docsWorkOpen(row)},
  newWork:()=>{if(docsCanReplaceEditor())openDocsView('templates')},
  openList:()=>{activateDocsTab('all');openDocsView('works')},

@@ -202,7 +202,7 @@ export function mountWorkTable({root,storage,key,readRows,openRow,newWork,openLi
   layoutDialog.replaceChildren(dialogTop(h('h3','الأعمدة'),layoutDialog),button('＋ إضافة عمود',()=>edit(''),'primary'),list);
   layoutDialog.showModal();
  },'btn work-mobile-tool');layoutButton.setAttribute('aria-haspopup','dialog');
- topActions.append(button('＋ عمل جديد',newWork,'primary work-main-action'),layoutButton,moreTools,button('عرض القائمة',openList,'btn work-desktop-tool'),button('عرض للزيارة',()=>visit(visible),'btn work-desktop-tool'));
+ topActions.append(button('＋ عمل جديد',newWork,'primary work-main-action'),layoutButton,moreTools);
  top.append(heading,topActions);
  const stats=h('div'),result=h('p'),grid=h('div'),foot=h('div'),menuBar=h('div'),criteria=h('details'),intro=h('summary','شروط متقدمة');
  menuBar.className='work-filter-bar';
@@ -213,7 +213,6 @@ export function mountWorkTable({root,storage,key,readRows,openRow,newWork,openLi
  let columnConfig=workColumnConfig(null),columnSaving=false;
  const columnDialog=h('dialog');
  columnDialog.id='docsWorkColumnSettings';columnDialog.className='panel work-table-filter-dialog work-column-settings';columnDialog.setAttribute('aria-label','إعدادات الأعمدة');
- const addColumn=button('＋ عمود',()=>openColumnSettings(),'btn work-add-column work-desktop-tool');addColumn.setAttribute('aria-haspopup','dialog');addColumn.setAttribute('aria-label','إضافة عمود');topActions.append(addColumn);
  function columnStyle(el,col){el.dataset.columnColor=col.color;el.dataset.columnFont=col.font;return el;}
  async function writeColumnConfig(next){
   const owner=key();if(!owner||owner!==ownerKey||columnSaving)return false;
@@ -293,16 +292,12 @@ export function mountWorkTable({root,storage,key,readRows,openRow,newWork,openLi
     if(old)next.custom=next.custom.map(x=>x.id===id?c:x);else next.custom.push(c);
    }
    submit.disabled=true;
-   try{if(await writeColumnConfig(next)){columnDialog.close();editStatus.textContent='تم حفظ العمود على هذا الجهاز.';addColumn.focus();}}
+   try{if(await writeColumnConfig(next)){columnDialog.close();editStatus.textContent='تم حفظ العمود على هذا الجهاز.';layoutButton.focus();}}
    catch{error.textContent='ما انحفظ العمود. حاول مرة ثانية.';}
    finally{submit.disabled=false;}
   };
   columnDialog.replaceChildren(heading,panel);
   if(!columnDialog.open)columnDialog.showModal();label.focus();
- }
- function columnSettingButton(id,name){
-  const b=button('⋯',()=>openColumnSettings(id),'btn work-column-more');
-  b.setAttribute('aria-label','إعدادات عمود: '+name);b.setAttribute('aria-haspopup','dialog');return b;
  }
  function propertyCell(row,col){
   const td=columnStyle(h('td'),col),stored=row.properties?.[col.id]||'',label=col.label+' · '+row.title;
@@ -336,8 +331,6 @@ export function mountWorkTable({root,storage,key,readRows,openRow,newWork,openLi
  deleteDialog.className=trashDialog.className='panel work-table-filter-dialog work-record-action-dialog';
  deleteDialog.setAttribute('aria-label','تأكيد حذف السجل');trashDialog.setAttribute('aria-label','سلة محذوفات الأعمال');
  let working=false;
- const trashButton=button('سلة المحذوفات',showTrash,'btn work-desktop-tool');
- if(listTrash)topActions.append(trashButton);
  async function showTrash(){
   const owner=key();if(!owner||owner!==ownerKey)return;
   const list=h('div'),status=h('p','جارٍ تحميل المحذوفات…');status.setAttribute('role','status');
@@ -367,7 +360,7 @@ export function mountWorkTable({root,storage,key,readRows,openRow,newWork,openLi
   actions.className='work-table-actions';status.setAttribute('role','status');
   const cancel=button('لا، إلغاء',()=>deleteDialog.close()),yes=button('نعم، احذف',async()=>{
    if(owner!==key()||working)return;working=true;yes.disabled=cancel.disabled=true;
-   try{await trashRow(row);if(owner===key()){deleteDialog.close();editStatus.textContent='نُقل السجل إلى سلة المحذوفات.';(trashButton.getClientRects().length?trashButton:moreTools).focus({preventScroll:true})}}
+   try{await trashRow(row);if(owner===key()){deleteDialog.close();editStatus.textContent='نُقل السجل إلى سلة المحذوفات.';moreTools.focus({preventScroll:true})}}
    catch(e){if(owner===key())status.textContent=e.message||'تعذّر حذف السجل.'}
    finally{working=false;yes.disabled=cancel.disabled=false;}
   },'btn danger');
@@ -418,6 +411,11 @@ export function mountWorkTable({root,storage,key,readRows,openRow,newWork,openLi
  grid.tabIndex=0;grid.setAttribute('role','region');grid.setAttribute('aria-label','أعمدة جدول الأعمال');grid.setAttribute('aria-describedby',scrollHint.id);
  root.append(top,viewBar,query,stats,menuBar,editStatus,scrollHint,grid,foot,insights,exportBox,filterDrawer,quickDialog,viewsDialog,helpDialog,deleteDialog,trashDialog,columnDialog,layoutDialog,toolsDialog,rowActionsDialog);
  let rows=[],visible=[];
+ function updateScrollHint(){
+  const overflow=view==='table'&&grid.scrollWidth>grid.clientWidth+2;
+  scrollHint.hidden=!overflow;grid.tabIndex=overflow?0:-1;
+ }
+ if(typeof ResizeObserver==='function')new ResizeObserver(updateScrollHint).observe(grid);
  function saveStorage(){
   try{storage.setItem(key()+'active',JSON.stringify({state,chosen}));storage.setItem(key()+'views',JSON.stringify(saved));}
   catch{(viewsDialog.open?ruleStatus:editStatus).textContent='لم تُحفظ التعديلات بعد إغلاق الصفحة على هذا الجهاز.';}
@@ -483,7 +481,7 @@ export function mountWorkTable({root,storage,key,readRows,openRow,newWork,openLi
   b.dataset.columnFilter=field;b.setAttribute('aria-label','فلترة '+label);b.setAttribute('aria-haspopup','dialog');b.setAttribute('aria-pressed',String(Boolean(applied)));return b;
  }
  function focusFilter(field){
-  const surface=filterDrawer.open?filterDrawer:grid;
+  const surface=filterDrawer;
   const target=[...surface.querySelectorAll('[data-column-filter]')].find(b=>b.dataset.columnFilter===field);
   (target||(filterDrawer.open?filterDrawer.querySelector('button'):showFilters))?.focus({preventScroll:true});
  }
@@ -690,25 +688,19 @@ export function mountWorkTable({root,storage,key,readRows,openRow,newWork,openLi
   if(custom.length){grid.classList.add('work-grid-custom');table.style.setProperty('--work-extra-count',String(custom.length));}else grid.classList.remove('work-grid-custom');
   columns.forEach((col,i)=>{
    if(columnConfig.builtins[fields[i]].hidden)return;
-   const th=columnStyle(h('th'),columnConfig.builtins[fields[i]]);th.scope='col';const field=['','kind','date','status'][i];
-   if(field){
-    th.append(columnButton(field,col));
-    if(field==='kind'){
-     const info=button('ⓘ',()=>helpDialog.showModal(),'btn work-filter-info');
-     info.setAttribute('aria-label','كيف أعدّل النوع والحالة؟');info.setAttribute('aria-haspopup','dialog');th.append(info);
-    }
-   }else th.textContent=col;
-   if(field){const mobileLabel=h('span',col);mobileLabel.className='work-scroll-header-label';th.append(mobileLabel);}
-   th.append(columnSettingButton(fields[i],col));hr.append(th);
+   const name=i===0&&col==='العمل'?'الطالب / العمل':col;
+   const th=columnStyle(h('th',name),columnConfig.builtins[fields[i]]);th.scope='col';hr.append(th);
   });
-  for(const col of custom){const th=columnStyle(h('th',col.label),col);th.scope='col';th.classList.add('work-column-head');th.append(columnSettingButton(col.id,col.label));hr.append(th);}
+  for(const col of custom){const th=columnStyle(h('th',col.label),col);th.scope='col';th.classList.add('work-column-head');hr.append(th);}
   if(!visible.length){table.classList.add('work-scroll-empty');const tr=h('tr'),td=h('td','لا توجد أعمال تطابق الفلاتر الحالية.');td.colSpan=fields.filter(f=>!columnConfig.builtins[f].hidden).length+custom.length;tr.append(td);body.append(tr);}
   head.append(hr);
   const kindOptions=[...new Set([...WORK_TABLE_TRACKING_KINDS,...rows.map(r=>r.originalKind).filter(Boolean).sort((a,b)=>a.localeCompare(b,'ar'))])].slice(0,35).map(x=>[x,x]);
   for(const row of visible.slice(0,limit)){
    const tr=h('tr'),title=columnStyle(h('td'),columnConfig.builtins.title);
    const titleLine=h('div');title.classList.add('work-title-style');titleLine.className='work-title-line';
-   titleLine.append(button(row.title,()=>openRow(row.original),'work-table-link'));
+   const titleText=h('div');titleText.className='work-record-heading';
+   if(row.studentName){const student=h('bdi',row.studentName);student.className='work-pinned-student';titleText.append(student);}
+   titleText.append(button(row.title,()=>openRow(row.original),'work-table-link'));titleLine.append(titleText);
    const removable=canTrash?.(row);
    if(removable){
     const actions=button('⋯',()=>{
@@ -721,7 +713,6 @@ export function mountWorkTable({root,storage,key,readRows,openRow,newWork,openLi
     },'btn work-mobile-row-menu');
     actions.setAttribute('aria-label','خيارات السجل: '+row.title);actions.setAttribute('aria-haspopup','dialog');titleLine.append(actions);
    }
-   if(removable){const remove=button('حذف',()=>confirmTrash(row,remove),'btn work-record-delete');remove.setAttribute('aria-label','حذف: '+row.title);remove.setAttribute('aria-haspopup','dialog');titleLine.append(remove);}
    title.append(titleLine);tr.append(title);
    [row.labels.kind||'—',row.date?row.date.replaceAll('-','/')+' هـ':'—',row.labels.status||'غير محدد'].forEach((value,i)=>{
     if(columnConfig.builtins[fields[i+1]].hidden)return;
@@ -733,7 +724,7 @@ export function mountWorkTable({root,storage,key,readRows,openRow,newWork,openLi
    body.append(tr);
   }
   table.append(head,body);grid.append(table);grid.scrollLeft=scrollLeft;
-  scrollHint.hidden=!visible.length||table.style.getPropertyValue('--work-mobile-columns')==='0';
+  updateScrollHint();
   if(visible.length>limit)foot.append(button('عرض المزيد',()=>{limit+=50;renderRows()}));
  }
  return {
@@ -745,7 +736,7 @@ export function mountWorkTable({root,storage,key,readRows,openRow,newWork,openLi
     saved=workTableSaved(read('views',[]));chosen=saved.some(x=>x.id===persisted?.chosen)?persisted.chosen:'';
    }
    columnConfig=workColumnConfig(readColumns?.());
-   addColumn.disabled=layoutButton.disabled=!canEditMetadata?.();
+   layoutButton.disabled=!canEditMetadata?.();
    rows=readRows();
    if(!opened){renderCriteria();opened=true;}
    else if(!criteria.contains(document.activeElement))renderCriteria();

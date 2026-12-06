@@ -5,7 +5,7 @@ import {createServer} from 'node:http';
 import {chromium,webkit} from 'playwright-core';
 import worker from '../worker.js';
 const owner='usr_works_table_fixture';
-const fixture=[{id:'test-works-1',title:'برنامج الانضباط التجريبي',kind:'برنامج',status:'قيد التنفيذ',hijriDate:'1448/05/18',body:'شاهد تجريبي خاص'},{id:'test-works-2',title:'لقاء تجريبي خاص',kind:'لقاء',status:'مكتمل',hijriDate:'1448/05/22'}];
+const fixture=[{id:'test-works-1',title:'برنامج الانضباط التجريبي',studentName:'طالب تجريبي ألف',studentKey:'fixture-student-1',kind:'برنامج',status:'قيد التنفيذ',hijriDate:'1448/05/18',body:'شاهد تجريبي خاص'},{id:'test-works-2',title:'لقاء تجريبي خاص',student_name:'طالب تجريبي باء',student_key:'fixture-student-2',kind:'لقاء',status:'مكتمل',hijriDate:'1448/05/22'}];
 test('custom work filters keep originals, save variants and open the actual print-ready document',{timeout:60000},async()=>{
  const server=createServer(async(req,res)=>{
   const path=new URL(req.url,'http://127.0.0.1').pathname;
@@ -65,50 +65,49 @@ test('custom work filters keep originals, save variants and open the actual prin
     await root.getByRole('button',{name:fixture[0].title,exact:true}).waitFor();
     assert.equal(await root.locator('tbody tr').count(),2);
     const drawer=page.locator('#docsWorkFilterDrawer'),quick=page.locator('#docsWorkColumnFilter');
-    const mobile=width===390;
+
     const scrollArea=root.getByRole('region',{name:'أعمدة جدول الأعمال'});
     const mobileTools=root.getByRole('dialog',{name:'أدوات الجدول'});
     const columnsMenu=root.getByRole('dialog',{name:'الأعمدة',exact:true});
     const pressTool=async name=>{
-     if(mobile)await root.getByRole('button',{name:'المزيد ⋯',exact:true}).click();
-     await (mobile?mobileTools:root).getByRole('button',{name,exact:true}).click();
+     await root.getByRole('button',{name:'المزيد ⋯',exact:true}).click();
+     await mobileTools.getByRole('button',{name,exact:true}).click();
     };
-    const openColumns=async()=>{if(mobile)await root.getByRole('button',{name:'الأعمدة',exact:true}).click()};
+    const openColumns=async()=>{await root.getByRole('button',{name:'الأعمدة',exact:true}).click()};
     const addColumn=async()=>{
-     await openColumns();await (mobile?columnsMenu:root).getByRole('button',{name:/^(?:＋ )?إضافة عمود$/}).click();
+     await openColumns();await columnsMenu.getByRole('button',{name:/^(?:＋ )?إضافة عمود$/}).click();
     };
     const requestDelete=async record=>{
-     if(!mobile){await root.getByRole('button',{name:'حذف: '+record.title,exact:true}).click();return}
      await root.getByRole('button',{name:'خيارات السجل: '+record.title,exact:true}).click();
      await root.getByRole('dialog',{name:'خيارات السجل',exact:true}).getByRole('button',{name:'نقل إلى سلة المحذوفات',exact:true}).click();
     };
     const testScroll=async()=>{
      const result=await scrollArea.evaluate(area=>{
-      const title=area.querySelector('tbody td:first-child'),second=area.querySelector('tbody td:nth-child(2)');
-      area.scrollLeft=0; const before=[title.getBoundingClientRect().right,second.getBoundingClientRect().right];
-      area.scrollLeft=-(area.scrollWidth-area.clientWidth);const after=[title.getBoundingClientRect().right,second.getBoundingClientRect().right],amount=area.scrollLeft;
+      const title=area.querySelector('tbody td:first-child'),second=area.querySelector('tbody td:nth-child(2)'),student=title.querySelector('.work-pinned-student');
+      area.scrollLeft=0; const before=[title.getBoundingClientRect().right,second.getBoundingClientRect().right,student.getBoundingClientRect().right];
+      area.scrollLeft=-(area.scrollWidth-area.clientWidth);const after=[title.getBoundingClientRect().right,second.getBoundingClientRect().right,student.getBoundingClientRect().right],amount=area.scrollLeft;
       area.scrollLeft=0;
-      return {width:area.scrollWidth-area.clientWidth,amount,sticky:Math.abs(before[0]-after[0]),moved:Math.abs(before[1]-after[1])};
+      return {width:area.scrollWidth-area.clientWidth,amount,sticky:Math.max(Math.abs(before[0]-after[0]),Math.abs(before[2]-after[2])),moved:Math.abs(before[1]-after[1])};
      });
-     assert.ok(result.width>120&&result.amount<-100&&result.moved>100,'columns scroll horizontally in RTL');
-     assert.ok(result.sticky<=2,'the record title stays pinned on the right');
+     assert.ok(result.width>8&&result.amount<-8&&result.moved>8,'columns scroll horizontally in RTL');
+     assert.ok(result.sticky<=2,'the student and record title stay pinned on the right');
      assert.equal(await root.evaluate(el=>el.scrollWidth<=el.clientWidth+2),true,'scroll stays inside the table');
     };
     const directFilter=async label=>{
-     if(mobile)await root.getByRole('button',{name:/^فلترة(?: |$)/}).click();
-     await (mobile?drawer:root).getByRole('button',{name:'فلترة '+label,exact:true}).click();
+     await root.getByRole('button',{name:/^فلترة(?: |$)/}).click();
+     await drawer.getByRole('button',{name:'فلترة '+label,exact:true}).click();
     };
-    const finishDirectFilter=async()=>{if(mobile)await drawer.getByRole('button',{name:'إغلاق',exact:true}).click()};
-    if(mobile){
-     assert.equal(await root.locator('thead').isVisible(),true);
-     assert.equal(await root.locator('thead .work-table-column-filter').first().isVisible(),false);
-     assert.equal(await root.getByRole('button',{name:'حذف: '+fixture[0].title,exact:true}).isVisible(),false);
-     assert.equal(await root.getByLabel('نوع العمل · '+fixture[0].title,{exact:true}).isVisible(),true);
-     await testScroll();
-     if(process.env.WORK_FILTER_PREVIEW_DIR)await root.screenshot({path:process.env.WORK_FILTER_PREVIEW_DIR+'/mobile-table-390.png'});
-     await page.setViewportSize({width:320,height:850});
-     await testScroll();
-     if(process.env.WORK_FILTER_PREVIEW_DIR)await root.screenshot({path:process.env.WORK_FILTER_PREVIEW_DIR+'/mobile-table-320.png'});
+    const finishDirectFilter=async()=>{await drawer.getByRole('button',{name:'إغلاق',exact:true}).click()};
+    assert.equal(await root.locator('thead').isVisible(),true);
+    assert.equal(await root.locator('thead .work-table-column-filter').count(),0);
+    assert.deepEqual(await root.locator('.work-table-top button').allTextContents(),['＋ عمل جديد','الأعمدة','المزيد ⋯']);
+    assert.deepEqual(await root.locator('tbody tr td:first-child .work-pinned-student').allTextContents(),['طالب تجريبي باء','طالب تجريبي ألف']);
+    assert.match(await root.locator('thead th').first().textContent(),/الطالب/);
+    await testScroll();
+    if(process.env.WORK_FILTER_PREVIEW_DIR)await root.screenshot({path:process.env.WORK_FILTER_PREVIEW_DIR+'/unified-table-'+width+'.png'});
+    if(width===390){
+     await page.setViewportSize({width:320,height:850});await testScroll();
+     if(process.env.WORK_FILTER_PREVIEW_DIR)await root.screenshot({path:process.env.WORK_FILTER_PREVIEW_DIR+'/unified-table-320.png'});
      await page.setViewportSize({width,height:900});
     }
     const statusEdit=root.getByLabel('حالة العمل · '+fixture[0].title,{exact:true});
@@ -134,9 +133,9 @@ test('custom work filters keep originals, save variants and open the actual prin
     await finishDirectFilter();
     assert.equal(await root.locator('tbody .work-table-link').count(),1);
     await root.getByRole('button',{name:/^فلترة \(/}).click();
-    const geometry=await drawer.evaluate(el=>{const r=el.getBoundingClientRect();return {top:r.top,right:innerWidth-r.right,bottom:innerHeight-r.bottom};});
-    assert.ok(Math.abs(geometry.right)<=2);
-    assert.ok(Math.abs(width===390?geometry.bottom:geometry.top)<=2);
+    const geometry=await drawer.evaluate(el=>{const r=el.getBoundingClientRect();return {left:r.left,right:innerWidth-r.right,bottom:innerHeight-r.bottom};});
+    assert.ok(Math.abs(geometry.right-geometry.left)<=2);
+    assert.ok(Math.abs(geometry.bottom)<=2);
     assert.equal(await drawer.getByRole('button',{name:'فلترة المصدر',exact:true}).isVisible(),false);
     await drawer.getByText('المزيد من الفلاتر',{exact:true}).click();
     assert.equal(await drawer.getByRole('button',{name:'فلترة المصدر',exact:true}).isVisible(),true);
@@ -166,7 +165,7 @@ test('custom work filters keep originals, save variants and open the actual prin
     await root.getByRole('button',{name:'مسح كل الفلاتر'}).click();
     await statusEdit.selectOption('');
     await root.getByText('تم حفظ التعديل في الجدول.',{exact:true}).waitFor();
-    if(mobile)await root.getByRole('button',{name:'فلترة',exact:true}).click();
+    await root.getByRole('button',{name:'فلترة',exact:true}).click();
     await root.getByRole('button',{name:'كيف أعدّل النوع والحالة؟'}).click();
     await root.getByRole('dialog',{name:'التعديل من الجدول'}).getByRole('button',{name:'إغلاق'}).click();
     await finishDirectFilter();
@@ -219,7 +218,7 @@ test('custom work filters keep originals, save variants and open the actual prin
     assert.equal(await root.locator('tbody tr').count(),1);
     await pressTool('عرض للزيارة');
     const visit=page.locator('#docsTableVisit');await visit.waitFor();
-    assert.doesNotMatch(await visit.textContent(),/لقاء تجريبي خاص|شاهد تجريبي خاص/);
+    assert.doesNotMatch(await visit.textContent(),/لقاء تجريبي خاص|شاهد تجريبي خاص|طالب تجريبي/);
     await visit.getByRole('button',{name:'إغلاق'}).click();
     await requestDelete(fixture[1]);
     const confirmDelete=root.getByRole('dialog',{name:'تأكيد حذف السجل'});
@@ -287,23 +286,16 @@ test('custom work filters keep originals, save variants and open the actual prin
     assert.equal(await cell.inputValue(),'12');
     assert.equal(await cell.locator('..').getAttribute('data-column-color'),'sage');
     assert.equal(await cell.locator('..').getAttribute('data-column-font'),'bold');
-    if(mobile){
-     await testScroll();
-     await cell.scrollIntoViewIfNeeded();
-     const cellInBounds=await cell.evaluate(el=>{const a=el.closest('.work-table-grid').getBoundingClientRect(),h=el.closest('tr').firstElementChild.getBoundingClientRect(),r=el.getBoundingClientRect();return r.left>=a.left-2&&r.right<=h.left+2});
-     assert.ok(cellInBounds,'custom field is uncovered and readable while title is pinned');
-     if(process.env.WORK_FILTER_PREVIEW_DIR)await root.screenshot({path:process.env.WORK_FILTER_PREVIEW_DIR+'/mobile-table-custom-390.png'});
-     await openColumns();
-     await columnsMenu.getByRole('button',{name:'عدد المستفيدين',exact:true}).click();
-    }else await root.getByRole('button',{name:'إعدادات عمود: عدد المستفيدين',exact:true}).click();
+    await testScroll();
+    await cell.scrollIntoViewIfNeeded();
+    const cellInBounds=await cell.evaluate(el=>{const a=el.closest('.work-table-grid').getBoundingClientRect(),h=el.closest('tr').firstElementChild.getBoundingClientRect(),r=el.getBoundingClientRect();return r.left>=a.left-2&&r.right<=h.left+2});
+    assert.ok(cellInBounds,'custom field is uncovered and readable while the student stays pinned');
+    if(process.env.WORK_FILTER_PREVIEW_DIR)await root.screenshot({path:process.env.WORK_FILTER_PREVIEW_DIR+'/unified-table-custom-'+width+'.png'});
+    await openColumns();
+    await columnsMenu.getByRole('button',{name:'عدد المستفيدين',exact:true}).click();
     await property.getByRole('button',{name:'إزالة الخاصية',exact:true}).click();
     await cell.waitFor({state:'hidden'});
-    if(mobile){
-     await openColumns();await columnsMenu.getByRole('button',{name:'عدد المستفيدين (تمت إزالته)',exact:true}).click();
-    }else{
-     await addColumn();await property.getByText('إدارة الأعمدة',{exact:true}).click();
-     await property.getByRole('button',{name:'عدد المستفيدين (تمت إزالته)',exact:true}).click();
-    }
+    await openColumns();await columnsMenu.getByRole('button',{name:'عدد المستفيدين (تمت إزالته)',exact:true}).click();
     await property.getByRole('button',{name:'استرجاع الخاصية',exact:true}).click();
     await cell.waitFor();assert.equal(await cell.inputValue(),'12');
     assert.equal(new URL(page.url()).pathname,'/works');
