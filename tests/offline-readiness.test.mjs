@@ -9,7 +9,7 @@ assert.ok(match,'Embedded Service Worker source exists');
 const sw=JSON.parse(match[1]);
 const page=JSON.parse(worker.match(/^const PAGE=("(?:\\.|[^"\\])*");/)[1]);
 test('offline shell installs only when all executable assets are cached',()=>{
- assert.match(sw,/const CACHE_NAME='athat-docs-shell-v66';/);
+ assert.match(sw,/const CACHE_NAME='athat-docs-shell-v67';/);
  assert.doesNotMatch(sw,/const CACHE_NAME='athat-docs-shell-v47';/);
  for(const asset of ['/brand.svg?v=24','/brand-copper.png?v=27','/app-icon.svg?v=27','/pwa-icon-192.png?v=27','/pwa-icon-512.png?v=27','/icon.png?v=27','/share-logo.png?v=27']) assert.ok(sw.includes(asset), 'Offline brand asset missing: '+asset);
  assert.match(sw,/OFFLINE_CORE_MISSING/);
@@ -34,7 +34,7 @@ test('home counts persisted original and local derived record only once',()=>{
 
 test('explicit update link checks service worker without clearing local data or forcing reload',()=>{assert.match(page,/searchParams\.get\('update'\)==='1'/);assert.match(page,/await registration\.update\(\)/);assert.match(page,/addEventListener\('online',\(\)=>check\(true\)\)/);assert.match(page,/pending\.state==='activated'/);});
 
-test('PWA manifest and service worker are permitted by restrictive application CSP',async()=>{const {default:app}=await import('data:text/javascript;base64,'+Buffer.from(worker).toString('base64'));const base='https://docs.athat.app';const home=await app.fetch(new Request(base+'/'),{});assert.equal(home.status,200);const csp=home.headers.get('content-security-policy');assert.match(csp,/default-src 'none'/);assert.match(csp,/manifest-src 'self'/);assert.match(csp,/worker-src 'self'/);const manifest=await app.fetch(new Request(base+'/manifest.webmanifest?v=19'),{});assert.equal(manifest.status,200);assert.match(manifest.headers.get('content-type'),/application\/manifest\+json/);const data=await manifest.json();assert.equal(data.theme_color,'#120e0a');assert.equal(data.id,'/');assert.equal(data.start_url,'/');assert.equal(data.display,'standalone');for(const size of [192,512]){const icon=data.icons.find(i=>i.sizes===size+'x'+size);assert.ok(icon);const response=await app.fetch(new Request(base+icon.src),{});assert.equal(response.status,200);assert.equal(response.headers.get('content-type'),'image/png');const png=Buffer.from(await response.arrayBuffer());assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a');assert.equal(png.readUInt32BE(16),size);assert.equal(png.readUInt32BE(20),size);}});
+test('PWA manifest and service worker are permitted by restrictive application CSP',async()=>{const {default:app}=await import('data:text/javascript;base64,'+Buffer.from(worker).toString('base64'));const base='https://docs.athat.app';const home=await app.fetch(new Request(base+'/'),{});assert.equal(home.status,200);const csp=home.headers.get('content-security-policy');assert.match(csp,/default-src 'none'/);assert.match(csp,/manifest-src 'self'/);assert.match(csp,/worker-src 'self'/);const manifest=await app.fetch(new Request(base+'/manifest.webmanifest?v=19'),{});assert.equal(manifest.status,200);assert.match(manifest.headers.get('content-type'),/application\/manifest\+json/);const data=await manifest.json();assert.equal(data.theme_color,'#fbf6ee');assert.equal(data.background_color,'#fbf6ee');assert.equal(data.id,'/');assert.equal(data.start_url,'/');assert.equal(data.display,'standalone');for(const size of [192,512]){const icon=data.icons.find(i=>i.sizes===size+'x'+size);assert.ok(icon);const response=await app.fetch(new Request(base+icon.src),{});assert.equal(response.status,200);assert.equal(response.headers.get('content-type'),'image/png');const png=Buffer.from(await response.arrayBuffer());assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a');assert.equal(png.readUInt32BE(16),size);assert.equal(png.readUInt32BE(20),size);}});
 
 test('legacy manifest URLs serve the same updated metadata and maskable icons keep all artwork safe',async()=>{
  const {default:app}=await import('data:text/javascript;base64,'+Buffer.from(worker).toString('base64'));
@@ -93,7 +93,7 @@ test('the original uploaded copper logo is served verbatim, independently of the
  assert.match(page,/siteLogo\.src=location\.origin\+DOCS_COPPER_A4_FOOTER_LOGO/);
 });
 
-test('explicit PWA update accepts the deployed manifest theme',()=>{assert.match(page,/manifest\.theme_color!==['"]#120e0a['"]/);assert.doesNotMatch(page,/manifest\.theme_color!==['"]#484443['"]/);});
+test('explicit PWA update accepts the deployed manifest theme',()=>{assert.match(page,/manifest\.theme_color!==['"]#fbf6ee['"]/);assert.doesNotMatch(page,/manifest\.theme_color!==['"]#484443['"]/);});
 
  test('install and update keep the same app identity and expose a user-driven installation control',()=>{assert.ok(page.includes('docsInstallApp'));assert.ok(page.includes('beforeinstallprompt'));assert.ok(page.includes('docsInstallConfirm'));assert.ok(page.includes('href="/?update=1"'));assert.ok(page.includes('docs-complete-brand'));});
 
