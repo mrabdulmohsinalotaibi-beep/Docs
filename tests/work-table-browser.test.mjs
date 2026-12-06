@@ -64,6 +64,29 @@ test('custom work filters keep originals, save variants and open the actual prin
     await page.locator('#docsOpenWorksTable').click();const root=page.locator('#docsWorksTable');
     await root.getByRole('button',{name:fixture[0].title,exact:true}).waitFor();
     assert.equal(await root.locator('tbody tr').count(),2);
+    const drawer=page.locator('#docsWorkFilterDrawer'),quick=page.locator('#docsWorkColumnFilter');
+    const mobile=width===390;
+    const openRowActions=async record=>{
+     if(!mobile)return;
+     const actions=root.getByRole('button',{name:'خيارات السجل: '+record.title,exact:true});
+     if(await actions.getAttribute('aria-expanded')!=='true')await actions.click();
+    };
+    const directFilter=async label=>{
+     if(mobile)await root.getByRole('button',{name:/^فلترة(?: |$)/}).click();
+     await (mobile?drawer:root).getByRole('button',{name:'فلترة '+label,exact:true}).click();
+    };
+    const finishDirectFilter=async()=>{if(mobile)await drawer.getByRole('button',{name:'إغلاق',exact:true}).click()};
+    if(mobile){
+     assert.equal(await root.locator('thead').isVisible(),false);
+     assert.equal(await root.getByRole('button',{name:'حذف: '+fixture[0].title,exact:true}).isVisible(),false);
+     assert.equal(await root.getByLabel('نوع العمل · '+fixture[0].title,{exact:true}).isVisible(),false);
+     if(process.env.WORK_FILTER_PREVIEW_DIR)await root.screenshot({path:process.env.WORK_FILTER_PREVIEW_DIR+'/mobile-cards-390.png'});
+     await page.setViewportSize({width:320,height:850});
+     assert.equal(await root.evaluate(el=>el.scrollWidth<=el.clientWidth+2),true);
+     if(process.env.WORK_FILTER_PREVIEW_DIR)await root.screenshot({path:process.env.WORK_FILTER_PREVIEW_DIR+'/mobile-cards-320.png'});
+     await page.setViewportSize({width,height:900});
+    }
+    await openRowActions(fixture[0]);
     const statusEdit=root.getByLabel('حالة العمل · '+fixture[0].title,{exact:true});
     await statusEdit.selectOption('done');
     await root.getByText('تم حفظ التعديل في الجدول.',{exact:true}).waitFor();
@@ -76,17 +99,16 @@ test('custom work filters keep originals, save variants and open the actual prin
     }),owner);
     assert.equal(original.kind,'برنامج');assert.equal(original.status,'قيد التنفيذ');assert.equal(original.body,'شاهد تجريبي خاص');
     await settleFixture();await page.reload();await page.locator('#appMain').waitFor({state:'visible'});
-    await statusEdit.waitFor();assert.equal(await statusEdit.inputValue(),'done');
+    await openRowActions(fixture[0]);await statusEdit.waitFor();assert.equal(await statusEdit.inputValue(),'done');
     assert.equal(await kindEdit.inputValue(),'المواظبة');
-    await root.getByRole('button',{name:'فلترة النوع',exact:true}).click();
-    let quick=page.locator('#docsWorkColumnFilter');
+    await directFilter('النوع');
     assert.doesNotMatch(await quick.innerText(),/يساوي/);
     assert.equal(await quick.getByRole('checkbox').count(),2);
     assert.equal(await quick.getByRole('checkbox',{name:'المواظبة',exact:true}).count(),1);
     await quick.getByRole('checkbox',{name:'المواظبة',exact:true}).check();
     await quick.getByRole('button',{name:'تطبيق',exact:true}).click();
+    await finishDirectFilter();
     assert.equal(await root.locator('tbody .work-table-link').count(),1);
-    const drawer=page.locator('#docsWorkFilterDrawer');
     await root.getByRole('button',{name:/^فلترة \(/}).click();
     const geometry=await drawer.evaluate(el=>{const r=el.getBoundingClientRect();return {top:r.top,right:innerWidth-r.right,bottom:innerHeight-r.bottom};});
     assert.ok(Math.abs(geometry.right)<=2);
@@ -111,16 +133,19 @@ test('custom work filters keep originals, save variants and open the actual prin
     assert.equal(await root.locator('.work-filter-chip').count(),1);
     assert.equal(await root.locator('tbody .work-table-link').count(),1);
     await root.getByRole('button',{name:'مسح كل الفلاتر'}).click();
-    await root.getByRole('button',{name:'فلترة التاريخ الهجري',exact:true}).click();
+    await directFilter('التاريخ الهجري');
     await quick.getByRole('checkbox',{name:'1448/05/18 هـ',exact:true}).check();
     await quick.getByRole('checkbox',{name:'1448/05/22 هـ',exact:true}).check();
     await quick.getByRole('button',{name:'تطبيق',exact:true}).click();
+    await finishDirectFilter();
     assert.equal(await root.locator('tbody .work-table-link').count(),2);
     await root.getByRole('button',{name:'مسح كل الفلاتر'}).click();
-    await statusEdit.selectOption('');
+    await openRowActions(fixture[0]);await statusEdit.selectOption('');
     await root.getByText('تم حفظ التعديل في الجدول.',{exact:true}).waitFor();
+    if(mobile)await root.getByRole('button',{name:'فلترة',exact:true}).click();
     await root.getByRole('button',{name:'كيف أعدّل النوع والحالة؟'}).click();
     await root.getByRole('dialog',{name:'التعديل من الجدول'}).getByRole('button',{name:'إغلاق'}).click();
+    await finishDirectFilter();
     await root.getByRole('button',{name:'فلترة',exact:true}).click();
     await drawer.locator('summary').filter({hasText:'شروط متقدمة'}).click();
     await root.getByLabel('قيمة الفلتر 3',{exact:true}).selectOption('done');
@@ -172,16 +197,50 @@ test('custom work filters keep originals, save variants and open the actual prin
     const visit=page.locator('#docsTableVisit');await visit.waitFor();
     assert.doesNotMatch(await visit.textContent(),/لقاء تجريبي خاص|شاهد تجريبي خاص/);
     await visit.getByRole('button',{name:'إغلاق'}).click();
+    await openRowActions(fixture[1]);
     await root.getByRole('button',{name:'حذف: '+fixture[1].title,exact:true}).click();
     const confirmDelete=root.getByRole('dialog',{name:'تأكيد حذف السجل'});
     await confirmDelete.waitFor();
     assert.match(await confirmDelete.innerText(),/هل تؤكد حذف «لقاء تجريبي خاص»/);
+    assert.match(await confirmDelete.innerText(),/سلة هذا الجهاز فقط/);
     await confirmDelete.getByRole('button',{name:'لا، إلغاء',exact:true}).click();
     assert.equal(await root.getByRole('button',{name:fixture[1].title,exact:true}).count(),1);
     await root.getByRole('button',{name:'حذف: '+fixture[1].title,exact:true}).click();
     await confirmDelete.getByRole('button',{name:'نعم، احذف',exact:true}).click();
     await root.getByText('نُقل السجل إلى سلة المحذوفات.',{exact:true}).waitFor();
     assert.equal(await root.getByRole('button',{name:fixture[1].title,exact:true}).count(),0);
+    // A separate device has a newer copy. Exercise the shipped receive function against the device's real IndexedDB.
+    const other=await browser.newPage({serviceWorkers:'block'});
+    try{
+     await other.route(new RegExp('^(?!'+origin+'/).*://'),route=>route.abort());
+     await other.goto(origin);
+     await other.locator('#appMain').waitFor({state:'visible'});
+     const peerCopy=await other.evaluate(({owner,record})=>new Promise((ok,no)=>{
+      const q=indexedDB.open('athat-docs-unified-v2-'+owner,3);
+      q.onupgradeneeded=()=>{for(const name of ['documents','deletions','cloudSnapshots'])if(!q.result.objectStoreNames.contains(name))q.result.createObjectStore(name,{keyPath:'id'})};
+      q.onerror=()=>no(q.error);
+      q.onsuccess=()=>{const db=q.result,tx=db.transaction('documents','readwrite');tx.objectStore('documents').put(record);tx.oncomplete=()=>{db.close();ok(record)};tx.onabort=()=>no(tx.error)};
+     }),{owner,record:{...fixture[1],updated:'2030-01-01T00:00:00.000Z',body:'نسخة تجريبية من الجهاز الآخر'}});
+     const syncResponse=await page.request.get(origin+'/auto-sync.js');
+     assert.ok(syncResponse.ok());
+     const contents=await syncResponse.text(), begin=contents.indexOf('(()=>'), end=contents.indexOf("document.addEventListener('athat-docs-login'");
+     assert.ok(begin>=0&&end>begin,'automatic sync receive fixture');
+     const syncResult=await page.evaluate(contents.slice(begin,end)+'userId='+JSON.stringify(owner)+';return integrate('+JSON.stringify([peerCopy])+');})();');
+     const present=await page.evaluate(({owner,peerCopy})=>{
+      const inspect=()=>new Promise((ok,no)=>{
+       const q=indexedDB.open('athat-docs-unified-v2-'+owner);
+       q.onerror=()=>no(q.error);
+       q.onsuccess=()=>{const db=q.result,tx=db.transaction('documents'),r=tx.objectStore('documents').get(peerCopy.id);r.onsuccess=()=>{db.close();ok(r.result??null)};r.onerror=()=>no(r.error)};
+      });
+      return inspect();
+     },{owner,peerCopy});
+     assert.equal(syncResult.added,0,'do not recreate a locally trashed record during automatic sync');
+     assert.equal(present,null);
+     assert.equal(await other.evaluate(({owner,id})=>new Promise((ok,no)=>{
+      const q=indexedDB.open('athat-docs-unified-v2-'+owner);
+      q.onerror=()=>no(q.error);q.onsuccess=()=>{const db=q.result,r=db.transaction('documents').objectStore('documents').get(id);r.onsuccess=()=>{db.close();ok(r.result?.id)};r.onerror=()=>no(r.error)};
+     }),{owner,id:peerCopy.id}),peerCopy.id,'local trash did not remove the other device copy');
+    }finally{await other.close()}
     await root.getByRole('button',{name:'سلة المحذوفات',exact:true}).click();
     const bin=root.getByRole('dialog',{name:'سلة محذوفات الأعمال'});
     await bin.getByRole('button',{name:'استرجاع: '+fixture[1].title,exact:true}).click();
@@ -198,14 +257,19 @@ test('custom work filters keep originals, save variants and open the actual prin
     await property.getByRole('button',{name:'حفظ',exact:true}).click();
     await root.getByText('تم حفظ العمود على هذا الجهاز.',{exact:true}).waitFor();
     const cell=root.getByLabel('عدد المستفيدين · '+fixture[1].title,{exact:true});
+    await openRowActions(fixture[1]);
     await cell.fill('١٢');await cell.press('Tab');
     await root.getByText('حُفظت قيمة العمود على هذا الجهاز.',{exact:true}).waitFor();
     await settleFixture();await page.reload();await page.locator('#appMain').waitFor({state:'visible'});
-    await cell.waitFor();
+    await openRowActions(fixture[1]);await cell.waitFor();
     assert.equal(await cell.inputValue(),'12');
     assert.equal(await cell.locator('..').getAttribute('data-column-color'),'sage');
     assert.equal(await cell.locator('..').getAttribute('data-column-font'),'bold');
-    await root.getByRole('button',{name:'إعدادات عمود: عدد المستفيدين',exact:true}).click();
+    if(mobile){
+     await root.getByRole('button',{name:'إضافة عمود',exact:true}).click();
+     await property.getByText('إدارة الأعمدة',{exact:true}).click();
+     await property.getByRole('button',{name:'عدد المستفيدين',exact:true}).click();
+    }else await root.getByRole('button',{name:'إعدادات عمود: عدد المستفيدين',exact:true}).click();
     await property.getByRole('button',{name:'إزالة الخاصية',exact:true}).click();
     await cell.waitFor({state:'hidden'});
     await root.getByRole('button',{name:'إضافة عمود',exact:true}).click();

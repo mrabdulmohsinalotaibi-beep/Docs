@@ -137,3 +137,31 @@
  #docsWorksTable .work-column-cell::before{content:attr(data-label);display:block;font-weight:700;margin-block-end:.15rem}
  #docsWorksTable .work-column-settings{position:fixed;inset:auto 0 0;margin:0;width:100%;max-width:100%;max-block-size:88dvh;border-radius:14px 14px 0 0}
 }
+
+/* Mobile uses a record card, not overlapping table header controls. */
+#docsWorksTable .work-mobile-row-menu,#docsWorksTable .work-mobile-value,#docsWorksTable .work-mobile-filter-help{display:none}
+#docsWorksTable .work-title-line .work-table-link{max-width:100%}
+@media(max-width:600px){
+ #docsWorksTable .work-table-grid thead{display:none}
+ #docsWorksTable .work-mobile-filter-help{display:inline-block;margin-block-start:7px}
+ #docsWorksTable .work-table-grid tbody tr{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 8px;padding:7px 10px;margin:0 0 7px}
+ #docsWorksTable .work-table-grid tbody tr:has(td:only-child){grid-template-columns:minmax(0,1fr)}
+ #docsWorksTable .work-title-line{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 8px;min-width:0}
+ #docsWorksTable .work-title-line .work-table-link{min-width:0;line-height:1.38;font-size:.96rem;justify-self:start}
+ #docsWorksTable .work-mobile-row-menu{display:inline-grid;place-items:center;width:44px;min-width:44px;height:44px;padding:0;line-height:1;grid-column:2}
+ #docsWorksTable .work-mobile-row-menu[aria-expanded=true]{box-shadow:inset 0 -2px var(--hulul-accent,#8a602d)}
+ #docsWorksTable .work-title-line .work-record-delete{display:none;margin:0;grid-column:1/-1;justify-self:end}
+ #docsWorksTable .work-mobile-row-open .work-record-delete{display:inline-block}
+ #docsWorksTable .work-table-grid .work-basic-cell{min-width:0;line-height:1.4;font-size:.8rem;padding-block:2px 4px}
+ #docsWorksTable .work-basic-cell::before{display:block;content:attr(data-label);font-size:.71rem;color:var(--hulul-muted,#625a56);margin-block-end:2px}
+ #docsWorksTable .work-table-grid .work-editable-cell select,#docsWorksTable .work-table-grid .work-column-cell{display:none}
+ #docsWorksTable .work-mobile-value{display:inline}
+ #docsWorksTable .work-mobile-row-open .work-editable-cell select,#docsWorksTable .work-mobile-row-open .work-column-cell{display:block}
+ #docsWorksTable .work-mobile-row-open .work-mobile-value{display:none}
+ #docsWorksTable .work-mobile-row-open .work-basic-cell{grid-column:1/-1}
+ #docsWorksTable .work-filter-summary{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center}
+ #docsWorksTable .work-filter-summary button:nth-child(2){justify-self:start}
+ #docsWorksTable .work-filter-summary>p{grid-column:1/-1;margin:0;font-weight:600}
+ #docsWorksTable .work-table-stats{gap:5px}
+ #docsWorksTable .work-table-stats div{padding:4px 7px;font-size:.78rem}
+}

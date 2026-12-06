@@ -172,7 +172,7 @@ export function workTableCsv(rows,mode='summary',columns=null){
  ]:workShareRows(workTableAnalysis(rows));
  return '\ufeff'+matrix.map(row=>row.map(workCsvCell).join(',')).join('\r\n')+'\r\n';
 }
-export function mountWorkTable({root,storage,key,readRows,openRow,newWork,openList,visit,coverage,saveRowMetadata,canEditMetadata,canTrash,trashRow,listTrash,restoreRow,readColumns,saveColumns,saveProperty}){
+export function mountWorkTable({root,storage,key,readRows,openRow,newWork,openList,visit,coverage,saveRowMetadata,canEditMetadata,canTrash,trashScope,trashRow,listTrash,restoreRow,readColumns,saveColumns,saveProperty}){
  const h=(tag,text)=>{const x=document.createElement(tag);if(text!==undefined)x.textContent=text;return x};
  const button=(label,action,style='btn')=>{const b=h('button',label);b.type='button';b.className=style;b.onclick=action;return b};
  const select=(label,options,value)=>{const el=h('select');el.setAttribute('aria-label',label);
@@ -180,7 +180,7 @@ export function mountWorkTable({root,storage,key,readRows,openRow,newWork,openLi
  const read=(base,fallback)=>{try{return JSON.parse(storage.getItem(key()+base)??'null')??fallback}catch{return fallback}};
  const digits=n=>n.toLocaleString('ar-SA');
  let view='table',group='kind',showAllGroups=false,expandedChips=false;
- let state=workTableDefaults(),saved=[],chosen='',ownerKey='',limit=50,search='',opened=false;
+ let state=workTableDefaults(),saved=[],chosen='',ownerKey='',limit=50,search='',opened=false,mobileRow=null;
  const top=h('div'),topActions=h('div'),heading=h('h2','جدول أعمالي');
  top.className='work-table-top';topActions.className='work-table-actions';
  topActions.append(button('＋ عمل جديد',newWork,'primary'),button('عرض القائمة',openList),button('عرض للزيارة',()=>visit(visible)));
@@ -336,7 +336,7 @@ export function mountWorkTable({root,storage,key,readRows,openRow,newWork,openLi
      finally{working=false;restore.disabled=false;}
     });
     restore.setAttribute('aria-label','استرجاع: '+entry.title);
-    line.className='work-record-trash-row';line.append(h('bdi',entry.title),restore);list.append(line);
+    line.className='work-record-trash-row';line.append(h('bdi',entry.title),h('small',entry.scope==='local'?'على هذا الجهاز':'في حسابك'),restore);list.append(line);
    }
   }catch{if(owner===key())status.textContent='تعذّر تحميل السلة. حاول مرة ثانية.'}
  }
@@ -353,12 +353,14 @@ export function mountWorkTable({root,storage,key,readRows,openRow,newWork,openLi
    finally{working=false;yes.disabled=cancel.disabled=false;}
   },'btn danger');
   actions.append(cancel,yes);
-  deleteDialog.replaceChildren(h('h3','تأكيد حذف السجل'),title,h('p','ينتقل هذا السجل وحده إلى السلة، وتقدر تسترجعه.'),actions,status);
+  const scope=trashScope?.(row);
+  const impact=scope==='local'?'ينتقل إلى سلة هذا الجهاز فقط. النسخة على جهازك الآخر تبقى.':(scope==='a4'||scope==='guidance')?'ينتقل إلى سلة حسابك، ويختفي من الأجهزة الأخرى عند تحديثها.':'ينتقل هذا السجل وحده إلى السلة.';
+  deleteDialog.replaceChildren(h('h3','تأكيد حذف السجل'),title,h('p',impact+' تقدر تسترجعه من السلة.'),actions,status);
   deleteDialog.showModal();cancel.focus();
   deleteDialog.addEventListener('close',()=>{if(trigger.isConnected)trigger.focus()},{once:true});
  }
  deleteDialog.addEventListener('cancel',e=>{if(working)e.preventDefault()});
- const query=h('input');query.type='search';query.placeholder='ابحث عن عمل بالعنوان';query.setAttribute('aria-label','ابحث عن عمل بالعنوان');query.maxLength=150;
+ const query=h('input');query.className='work-table-search';query.type='search';query.placeholder='ابحث عن عمل بالعنوان';query.setAttribute('aria-label','ابحث عن عمل بالعنوان');query.maxLength=150;
  query.oninput=()=>{search=query.value;limit=50;renderRows()};
  const editNote=h('p','غيّر النوع أو الحالة من القائمة في نفس الصف. تُحفظ التصنيفات على هذا الجهاز، ولا تغيّر المستند الأصلي أو اعتماده.');
  const editStatus=h('p');editStatus.setAttribute('role','status');editStatus.className='muted work-filter-edit-status';
@@ -372,7 +374,7 @@ export function mountWorkTable({root,storage,key,readRows,openRow,newWork,openLi
  function dialogTop(title,dialog){
   const bar=h('div');bar.className='work-filter-dialog-top';const close=button('إغلاق',()=>dialog.close());bar.append(title,close);return bar;
  }
- filterDrawer.append(dialogTop(filterTitle,filterDrawer),h('p','اختر عمودًا لتظهر القيم الموجودة في سجلاتك.'),filterMain,moreFilters,criteria);
+ filterDrawer.append(dialogTop(filterTitle,filterDrawer),h('p','اختر عمودًا لتظهر القيم الموجودة في سجلاتك.'),filterMain,moreFilters,criteria,button('كيف أعدّل النوع والحالة؟',()=>helpDialog.showModal(),'btn work-mobile-filter-help'));
  viewsDialog.append(dialogTop(h('h3','العروض المحفوظة'),viewsDialog),h('p','احفظ فلاترك وأعد استخدامها على هذا الجهاز.'),views,ruleStatus);
  helpDialog.className='panel work-table-filter-dialog';helpDialog.setAttribute('aria-label','التعديل من الجدول');helpDialog.append(dialogTop(h('h3','التعديل من الجدول'),helpDialog),editNote);
  criteria.open=false;
@@ -577,7 +579,8 @@ export function mountWorkTable({root,storage,key,readRows,openRow,newWork,openLi
     if(hadFocus)next?.focus({preventScroll:true});
    }catch(error){if(account===ownerKey&&control.isConnected){control.disabled=false;control.value=override||'';editStatus.textContent=error?.message||'تعذّر حفظ التعديل.'}}
   };
-  td.replaceChildren(control);
+  td.classList.add('work-editable-cell');
+  td.replaceChildren(h('span',td.textContent),control);td.firstElementChild.className='work-mobile-value';
  }
  function renderInsights(){
   const a=workTableAnalysis(visible,group);insights.replaceChildren();
@@ -681,12 +684,25 @@ export function mountWorkTable({root,storage,key,readRows,openRow,newWork,openLi
   head.append(hr);
   const kindOptions=[...new Set([...WORK_TABLE_TRACKING_KINDS,...rows.map(r=>r.originalKind).filter(Boolean).sort((a,b)=>a.localeCompare(b,'ar'))])].slice(0,35).map(x=>[x,x]);
   for(const row of visible.slice(0,limit)){
-   const tr=h('tr'),title=columnStyle(h('td'),columnConfig.builtins.title);title.classList.add('work-title-style');title.append(button(row.title,()=>openRow(row.original),'work-table-link'));
-    if(canTrash?.(row)){const remove=button('حذف',()=>confirmTrash(row,remove),'btn work-record-delete');remove.setAttribute('aria-label','حذف: '+row.title);remove.setAttribute('aria-haspopup','dialog');title.append(remove);}
-    tr.append(title);
+   const tr=h('tr'),title=columnStyle(h('td'),columnConfig.builtins.title);
+   const titleLine=h('div');title.classList.add('work-title-style');titleLine.className='work-title-line';
+   titleLine.append(button(row.title,()=>openRow(row.original),'work-table-link'));
+   const rowKey=row.metadataId||row.original,removable=canTrash?.(row);
+   if(row.metadataId||removable){
+    const actions=button('⋯',()=>{
+     const opening=mobileRow!==rowKey;
+     const old=body.querySelector('.work-mobile-row-open');
+     if(old&&old!==tr){old.classList.remove('work-mobile-row-open');old.querySelector('.work-mobile-row-menu')?.setAttribute('aria-expanded','false');}
+     mobileRow=opening?rowKey:null;tr.classList.toggle('work-mobile-row-open',opening);actions.setAttribute('aria-expanded',String(opening));
+    },'btn work-mobile-row-menu');
+    actions.setAttribute('aria-label','خيارات السجل: '+row.title);actions.setAttribute('aria-expanded',String(mobileRow===rowKey));
+    tr.classList.toggle('work-mobile-row-open',mobileRow===rowKey);titleLine.append(actions);
+   }
+   if(removable){const remove=button('حذف',()=>confirmTrash(row,remove),'btn work-record-delete');remove.setAttribute('aria-label','حذف: '+row.title);remove.setAttribute('aria-haspopup','dialog');titleLine.append(remove);}
+   title.append(titleLine);tr.append(title);
    [row.labels.kind||'—',row.date?row.date.replaceAll('-','/')+' هـ':'—',row.labels.status||'غير محدد'].forEach((value,i)=>{
     if(columnConfig.builtins[fields[i+1]].hidden)return;
-    const cell=columnStyle(h('td',value),columnConfig.builtins[fields[i+1]]);cell.dataset.label=columns[i+1];
+    const cell=columnStyle(h('td',value),columnConfig.builtins[fields[i+1]]);cell.classList.add('work-basic-cell');cell.dataset.label=columns[i+1];
     if(i!==1)rowEditCell(row,i===0?'kind':'status',cell,kindOptions);
     tr.append(cell);
    });
@@ -700,7 +716,7 @@ export function mountWorkTable({root,storage,key,readRows,openRow,newWork,openLi
   refresh(){
    if(!key())return;
    const k=key(); const reset=k!==ownerKey;
-   if(reset){ownerKey=k;opened=false;view='table';group='kind';showAllGroups=false;expandedChips=false;exportStatus.textContent='';criteria.open=false;moreFilters.open=false;search='';query.value='';limit=50;
+   if(reset){ownerKey=k;opened=false;mobileRow=null;view='table';group='kind';showAllGroups=false;expandedChips=false;exportStatus.textContent='';criteria.open=false;moreFilters.open=false;search='';query.value='';limit=50;
     const persisted=read('active',null);state=persisted?.state?workTableNormalize(persisted.state):workTableDefaults();
     saved=workTableSaved(read('views',[]));chosen=saved.some(x=>x.id===persisted?.chosen)?persisted.chosen:'';
    }
