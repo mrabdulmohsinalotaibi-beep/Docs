@@ -5721,10 +5721,12 @@ async function enterDocs(user){
    loginNotice.hidden=false;loginNotice.textContent='تم تسجيل الدخول بنجاح، لكن التخزين المحلي غير متاح على هذا الجهاز: '+(storageError?.message||'خطأ التخزين')+'. سجلات A4 السحابية ما زالت محفوظة. جرّب تحديث الصفحة دون مسح بيانات الموقع.';
    throw Object.assign(new Error('LOCAL_STORAGE_UNAVAILABLE'),{authSucceeded:true});
  }
- $('authGate').hidden=true;$('appMain').hidden=false;$('sessionPanel').hidden=false;
  $('accountName').textContent=String(user.name||user.loginIdentifier||'حسابي').slice(0,90);
  // Existing local records are never erased during login. A verified backup and explicit migration are required.
  try{loadA4Profile(user)}catch(e){loginNotice.hidden=false;loginNotice.textContent='تم الدخول. تعذر تحميل إعدادات المدرسة: '+String(e.message||'').slice(0,120)}
+ // Choose the workspace before revealing the shell, so delayed record reads cannot steal navigation.
+ try{docsOpenWorksTable({replace:true})}catch(e){console.warn('Work table startup:',e?.message)}
+ $('authGate').hidden=true;$('appMain').hidden=false;$('sessionPanel').hidden=false;
  // Authenticated access must not depend on the integrity of a single record or render method.
  try{await refresh()}catch(e){
    loginNotice.hidden=false;
@@ -8363,8 +8365,6 @@ workspaceGoto=function(target){
   history.replaceState(history.state,'','/'+location.search+location.hash);
  }
 };
-// Direct routes and sign-in share the same home without introducing a second copy of any record.
-document.addEventListener('athat-docs-login',()=>docsOpenWorksTable({replace:true}));
 const docsHubNewKinds=[
  ['program','برنامج','البرامج والأعمال',''],
  ['session','جلسة إرشادية','الجلسات الفردية','interview'],
