@@ -7,7 +7,24 @@ export const WORK_TABLE_FIELDS=Object.freeze({
  source:{label:'مصدر السجل',ops:['is','is-not']},
  linked:{label:'الارتباط بملف طالب',ops:['is','is-not']}
 });
-export const WORK_TABLE_OPS=Object.freeze({is:'يساوي','is-not':'لا يساوي',before:'قبل',after:'بعد',empty:'فارغ'});
+export const WORK_TABLE_OPS=Object.freeze({is:'يعرض','is-not':'يستبعد',before:'قبل',after:'بعد',empty:'بدون قيمة','one-of':'اختيارات العمود'});
+const WORK_TABLE_MAX_PICKED=500;
+function workTableRuleActive(rule){return rule.op==='empty'||(rule.op==='one-of'?Boolean(rule.values?.length):Boolean(rule.value));}
+export function workTableAvailableValues(rows,field){
+ if(!Object.hasOwn(WORK_TABLE_FIELDS,field))return [];
+ const missing=field==='date'?'بدون تاريخ':field==='term'?'فصل دراسي غير محدد':'غير محدد';
+ const result=new Map();
+ for(const row of rows){
+  const value=String(row[field]??'').trim();
+  const label=field==='date'&&value?value.replaceAll('-','/')+' هـ':String(row.labels?.[field]||value||missing);
+  const old=result.get(value);
+  if(old)old.count++;else result.set(value,{value,label,count:1});
+ }
+ return [...result.values()].sort((a,b)=>{
+  if(!a.value)return b.value?1:0;if(!b.value)return -1;
+  return field==='date'?b.value.localeCompare(a.value):a.label.localeCompare(b.label,'ar');
+ });
+}
 export function workTableDefaults(){
  return {match:'all',rules:['term','kind','status'].map(field=>({field,op:'is',value:''}))};
 }
@@ -21,7 +38,16 @@ export function workTableNormalize(input){
  const rules=[];
  for(const r of Array.isArray(input?.rules)?input.rules.slice(0,16):[]){
   if(!r||!Object.hasOwn(WORK_TABLE_FIELDS,r.field))continue;
-  const f=WORK_TABLE_FIELDS[r.field],op=f.ops.includes(r.op)?r.op:f.ops[0];
+  const f=WORK_TABLE_FIELDS[r.field],op=r.op==='one-of'||f.ops.includes(r.op)?r.op:f.ops[0];
+  if(op==='one-of'){
+   const clean=(Array.isArray(r.values)?r.values:[]).slice(0,WORK_TABLE_MAX_PICKED).filter(x=>typeof x==='string');
+   const values=[...new Set(clean.flatMap(value=>{
+    const cleanValue=value.trim().slice(0,180);
+    if(r.field!=='date'||!cleanValue)return [cleanValue];
+    const date=workTableDate(cleanValue);return date?[date]:[];
+   }))];
+   rules.push({field:r.field,op,value:'',values});continue;
+  }
   const value=op==='empty'?'':r.field==='date'?workTableDate(r.value):String(r.value??'').trim().slice(0,180);
   rules.push({field:r.field,op,value});
  }
@@ -29,10 +55,11 @@ export function workTableNormalize(input){
 }
 const workTableText=s=>String(s??'').normalize('NFKC').replace(/[\u064b-\u065f\u0670\u0640]/g,'').replace(/[أإآ]/g,'ا').toLocaleLowerCase('ar').trim();
 export function workTableFilter(rows,config,search=''){
- const c=workTableNormalize(config),rules=c.rules.filter(r=>r.op==='empty'||r.value),needle=workTableText(search);
+ const c=workTableNormalize(config),rules=c.rules.filter(workTableRuleActive),needle=workTableText(search);
  const meets=(row,rule)=>{
-  const v=String(row[rule.field]??'');
+  const v=String(row[rule.field]??'').trim();
   if(rule.op==='empty')return !v;
+  if(rule.op==='one-of')return rule.values.includes(v);
   if(rule.op==='is')return v===rule.value;
   if(rule.op==='is-not')return v!==rule.value;
   if(!v)return false;
@@ -101,37 +128,48 @@ export function mountWorkTable({root,storage,key,readRows,openRow,newWork,openLi
   if(rule.value&&!map.has(rule.value))map.set(rule.value,rule.value+' (غير ظاهر حاليًا)');
   return [['','الكل'],...[...map].sort((a,b)=>String(a[1]).localeCompare(String(b[1]),'ar'))];
  }
- function fieldRules(field){return state.rules.filter(r=>r.field===field&&(r.op==='empty'||r.value))}
+ function fieldRules(field){return state.rules.filter(r=>r.field===field&&workTableRuleActive(r))}
  function openColumnFilter(field){
   if(quickDialog.open)return;
-  const def=WORK_TABLE_FIELDS[field],initial=fieldRules(field)[0]||{field,op:def.ops[0],value:''};
-  const heading=h('h3','فلترة '+def.label),form=h('form'),inputs=h('div'),actions=h('div'),note=h('p');
-  actions.className='work-table-actions';inputs.className='work-table-rule-inputs';note.className='muted';
-  const op=select('شرط '+def.label,def.ops.map(k=>[k,WORK_TABLE_OPS[k]]),initial.op);
-  let value;
-  const showValue=()=>{
-   if(value?.parentElement)value.remove();
-   if(op.value==='empty'){value=null;return}
-   const next=initial.value;
-   value=field==='date'?h('input'):select('خيارات '+def.label,ruleValues({field,value:next}),next);
-   if(field==='date'){value.setAttribute('aria-label','قيمة التاريخ الهجري');value.placeholder='١٤٤٨/٠٥/٢٨';value.value=next.replaceAll('-','/');value.maxLength=15;value.oninput=()=>value.setCustomValidity('');}
-   inputs.append(value);
-  };
-  inputs.append(op);showValue();op.onchange=showValue;
+  const def=WORK_TABLE_FIELDS[field],active=fieldRules(field),available=workTableAvailableValues(rows,field);
+  const actual=new Set(available.map(x=>x.value));
+  const picked=new Set(active.flatMap(r=>r.op==='one-of'?r.values:r.op==='empty'?['']:r.op==='is'?[r.value]:[]).filter(v=>actual.has(v)));
+  const heading=h('h3','فلترة '+def.label),form=h('form'),list=h('fieldset'),actions=h('div'),note=h('p'),status=h('p');
+  actions.className='work-table-actions';list.className='work-table-pick-values';note.className='muted';status.setAttribute('role','status');
+  const find=h('input');find.type='search';find.placeholder='ابحث في القيم المتاحة';find.setAttribute('aria-label','ابحث في القيم المتاحة');find.maxLength=100;
+  const more=button('عرض قيم أكثر',()=>{limitValues+=100;showOptions()});let limitValues=100;
+  const fold=s=>workTableText(s).replace(/[٠-٩]/g,c=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(c)));
+  const count=()=>{status.textContent=picked.size?'محدد: '+picked.size+' من '+available.length:'بدون تحديد: تُعرض كل القيم.';};
+  function showOptions(){
+   const q=fold(find.value),matches=available.filter(item=>!q||fold(item.label).includes(q));
+   list.replaceChildren();
+   const legend=h('legend','القيم الموجودة في سجلاتك');list.append(legend);
+   if(!matches.length)list.append(h('p',available.length?'ما فيه قيمة تطابق البحث.':'ما فيه قيم متاحة في هذا العمود.'));
+   for(const item of matches.slice(0,limitValues)){
+    const label=h('label'),check=h('input'),name=h('span',item.label),total=h('small',item.count.toLocaleString('ar-SA'));
+    check.type='checkbox';check.checked=picked.has(item.value);check.setAttribute('aria-label',item.label);
+    check.onchange=()=>{
+     if(check.checked&&picked.size>=WORK_TABLE_MAX_PICKED){check.checked=false;status.textContent='حدد حتى '+WORK_TABLE_MAX_PICKED+' قيمة في الفلتر الواحد.';return;}
+     if(check.checked)picked.add(item.value);else picked.delete(item.value);
+     count();
+    };
+    total.setAttribute('aria-label',item.count+' سجل متاح');label.append(check,name,total);list.append(label);
+   }
+   more.hidden=matches.length<=limitValues;
+  }
+  find.oninput=()=>{limitValues=100;showOptions()};
   const apply=h('button','تطبيق');apply.type='submit';apply.className='primary';
   const clear=button('إزالة فلتر العمود',()=>{state.rules=state.rules.filter(r=>r.field!==field);quickDialog.close();changed(true);focusFilter(field)});
-  clear.disabled=!fieldRules(field).length;
+  clear.disabled=!active.length;
   actions.append(apply,clear,button('إلغاء',()=>quickDialog.close()));
-  note.textContent=state.match==='any'?'العرض الحالي يطابق أي شرط. هذا الخيار من «العروض والشروط».':'يمكنك الجمع بين هذا الفلتر وفلاتر الأعمدة الأخرى.';
-  if(fieldRules(field).length>1)note.textContent+=' التطبيق هنا يستبدل شروط هذا العمود فقط.';
-  form.append(heading,inputs,note,actions);quickDialog.replaceChildren(form);quickDialog.showModal();
+  note.textContent='اختَر قيمة أو أكثر. الأعداد تحسب السجلات المتاحة لكل قيمة.';
+  if(active.some(r=>!['is','empty','one-of'].includes(r.op)))note.textContent+=' تطبيق اختياراتك يستبدل الشرط الخاص بهذا العمود فقط.';
+  showOptions();count();form.append(heading,note,find,list,more,status,actions);quickDialog.replaceChildren(form);quickDialog.showModal();
   form.onsubmit=e=>{
    e.preventDefault();
-   const raw=value?.value||'',picked=field==='date'?workTableDate(raw):raw;
-   if(field==='date'&&raw.trim()&&!picked){value.setCustomValidity('أدخل تاريخًا هجريًا مثل ١٤٤٨/٠٥/٢٨.');value.reportValidity();return}
    const remaining=state.rules.filter(r=>r.field!==field);
-   if((picked||op.value==='empty')&&remaining.length>=16){note.textContent='احذف شرطًا قبل إضافة شرط جديد.';return;}
-   if(picked||op.value==='empty')remaining.push({field,op:op.value,value:picked});
+   if(picked.size&&remaining.length>=16){status.textContent='احذف شرطًا قبل إضافة شرط جديد.';return;}
+   if(picked.size)remaining.push({field,op:'one-of',value:'',values:[...picked]});
    state.rules=remaining;quickDialog.close();changed(true);focusFilter(field);
   };
  }
@@ -156,11 +194,13 @@ export function mountWorkTable({root,storage,key,readRows,openRow,newWork,openLi
   state.rules.forEach((rule,i)=>{
    const line=h('div');line.className='work-table-rule';
    const field=select('حقل الفلتر '+(i+1),Object.entries(WORK_TABLE_FIELDS).map(([k,v])=>[k,v.label]),rule.field);
-   const op=select('شرط الفلتر '+(i+1),WORK_TABLE_FIELDS[rule.field].ops.map(k=>[k,WORK_TABLE_OPS[k]]),rule.op);
+   const ops=WORK_TABLE_FIELDS[rule.field].ops;
+   const op=select('شرط الفلتر '+(i+1),[...ops,...(rule.op==='one-of'?['one-of']:[])].map(k=>[k,WORK_TABLE_OPS[k]]),rule.op);
    field.onchange=()=>{state.rules[i]={field:field.value,op:'is',value:''};changed(true);rules.children[i]?.firstElementChild?.focus()};
-   op.onchange=()=>{rule.op=op.value;rule.value='';changed(true);rules.children[i]?.children[1]?.focus()};
+   op.onchange=()=>{rule.op=op.value;rule.value='';delete rule.values;changed(true);rules.children[i]?.children[1]?.focus()};
    line.append(field,op);
-   if(rule.op!=='empty'){
+   if(rule.op==='one-of'){line.append(button('تعديل القيم ('+rule.values.length+')',()=>openColumnFilter(rule.field)));}
+   else if(rule.op!=='empty'){
     const val=rule.field==='date'?h('input'):select('قيمة الفلتر '+(i+1),ruleValues(rule),rule.value);
     if(rule.field==='date'){val.setAttribute('aria-label','تاريخ الفلتر '+(i+1));val.placeholder='١٤٤٨/٠٥/٢٨';val.value=rule.value.replaceAll('-','/');val.maxLength=15}
     val.onchange=()=>{
@@ -226,7 +266,7 @@ export function mountWorkTable({root,storage,key,readRows,openRow,newWork,openLi
   grid.replaceChildren();foot.replaceChildren();menuBar.replaceChildren();
   menuBar.append(columnButton('section','التقسيم'),columnButton('term','الفصل الدراسي'),columnButton('source','المصدر'),columnButton('linked','الارتباط'));
   const savedButton=button('العروض والشروط',()=>{renderCriteria();viewsDialog.showModal()});savedButton.setAttribute('aria-haspopup','dialog');menuBar.append(savedButton);
-  if(state.rules.some(r=>r.op==='empty'||r.value))menuBar.append(button('مسح كل الفلاتر',()=>{state=workTableDefaults();chosen='';changed(true)}));
+  if(state.rules.some(workTableRuleActive))menuBar.append(button('مسح كل الفلاتر',()=>{state=workTableDefaults();chosen='';changed(true)}));
   const table=h('table'),head=h('thead'),hr=h('tr'),body=h('tbody');
   table.setAttribute('aria-label','جدول الأعمال');
   const columns=['العمل','النوع','التاريخ الهجري','الحالة'];
