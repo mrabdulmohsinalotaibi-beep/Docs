@@ -112,3 +112,28 @@
 #docsWorksTable .work-record-action-dialog{width:min(92vw,34rem);max-block-size:80dvh;overflow:auto}
 #docsWorksTable .work-record-trash-row{display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding:.55rem 0;border-block-end:1px solid #ddd}
 @media (max-width:480px){#docsWorksTable .work-record-delete{min-block-size:44px}}
+#docsWorksTable .work-column-more{display:inline-grid;place-items:center;padding:0 .35rem;margin-inline-start:2px;line-height:1;vertical-align:middle}
+#docsWorksTable .work-grid-custom{overflow-x:auto}
+#docsWorksTable .work-grid-custom table{min-width:calc(40rem + var(--work-extra-count)*9rem)}
+#docsWorksTable .work-grid-custom th:first-child{width:18rem}
+#docsWorksTable .work-column-settings{width:min(94vw,29rem);max-block-size:84dvh}
+#docsWorksTable .work-column-settings form,#docsWorksTable .work-column-settings label{display:grid;gap:.55rem}
+#docsWorksTable .work-column-settings form{gap:.85rem}
+#docsWorksTable .work-column-settings input,#docsWorksTable .work-column-settings textarea,#docsWorksTable .work-column-settings select{width:100%}
+#docsWorksTable .work-column-types{border:1px solid var(--hulul-border,#bfb8a9);border-radius:10px;padding:.45rem .65rem}
+#docsWorksTable .work-column-types button{display:block;width:100%;border:0;border-block-start:1px solid var(--hulul-border,#d7cfc3);border-radius:0;text-align:start;margin-top:2px}
+#docsWorksTable .work-column-manage .work-table-actions{margin-top:.3rem}
+#docsWorksTable .work-column-cell input[type=checkbox]{width:1.25rem;height:1.25rem;min-height:1.25rem;vertical-align:middle}
+#docsWorksTable [data-column-color=sand]{background:#f9edd7;color:#463214}
+#docsWorksTable [data-column-color=plum]{background:#f2eafa;color:#452855}
+#docsWorksTable [data-column-color=sage]{background:#e5f3e9;color:#20472e}
+#docsWorksTable [data-column-color=rose]{background:#f8e7e8;color:#5a2631}
+#docsWorksTable [data-column-font=bold],#docsWorksTable [data-column-font=bold] :is(input,select){font-weight:750}
+#docsWorksTable [data-column-font=italic],#docsWorksTable [data-column-font=italic] :is(input,select,button){font-style:italic}
+@media(max-width:600px){
+ #docsWorksTable .work-grid-custom table{min-width:0}
+ #docsWorksTable .work-column-head{grid-column:auto;overflow-wrap:anywhere}
+ #docsWorksTable .work-column-cell{grid-column:1/-1}
+ #docsWorksTable .work-column-cell::before{content:attr(data-label);display:block;font-weight:700;margin-block-end:.15rem}
+ #docsWorksTable .work-column-settings{position:fixed;inset:auto 0 0;margin:0;width:100%;max-width:100%;max-block-size:88dvh;border-radius:14px 14px 0 0}
+}
