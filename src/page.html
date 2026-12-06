@@ -2492,7 +2492,8 @@ function docsCanonicalKey(document){
  }
  return String(current.id||document.id);
 }
-// Unified, read-only account originals.
+let docsWorkTrashState=null,docsWorkTrashEpoch=0;
+// Unified account originals; recycled account sources stay out of active views.
 function docsAccountOriginals(){
  const originals=new Map();
  const valid=doc=>Boolean(String(doc.id??'').trim());
@@ -2547,7 +2548,7 @@ function docsAccountOriginals(){
   if(!id)continue;const key='guidance:'+type+':'+id;
   if(!originals.has(key))originals.set(key,{...record,accountRecordKind:'guidance',accountSourceTable:type});
  }
- return [...originals.values()];
+ return [...originals.values()].filter(row=>typeof docsWorkTrashHidden!=='function'||!docsWorkTrashHidden(row));
 }
 // Status comes from the original account record; absence of a status is never a finding of incomplete work.
 // Shared local snapshot helpers must be visible outside the workspace layout block.
@@ -5096,12 +5097,14 @@ async function docsOfflineFetch(url){
  else throw Error('مصدر غير مدعوم');
  try{
  const r=await fetch(url,{credentials:'same-origin',cache:'no-store'}),data=await r.json();
+ if(r.status===410&&data.code==='TRASHED')throw Object.assign(Error('السجل في سلة المحذوفات.'),{trashed:true});
  if(!r.ok||!data.ok)throw Error(data.message||data.code||'تعذر قراءة السجل');
  if(!sameAccount())throw Error('تغير الحساب أثناء قراءة السجلات');
  if(db&&activeUser){try{await dsStoreSnapshot(kind?{id:key,kind,records:data.records||[],downloadedAt:new Date().toISOString()}:{id:key,kind:u.pathname.includes('a4')?'a4':'guidance',record:data.record,downloadedAt:new Date().toISOString()})}catch(e){console.warn('offline_snapshot_failed',e?.name)}}
  if(!sameAccount())throw Error('تغير الحساب أثناء قراءة السجلات');
  return {...data,offline:false};
  }catch(e){
+ if(e.trashed)throw e;
  if(!sameAccount())throw Error('تغير الحساب أثناء قراءة السجلات');
  const local=await docsCachedItem(key).catch(()=>null);
  if(!sameAccount())throw Error('تغير الحساب أثناء قراءة السجلات');
@@ -8128,9 +8131,100 @@ async function docsSaveTableMetadata(row,field,value){
  if(saved.workKind||saved.workStatus)docsTableMetaRows.set(metaId,saved);else docsTableMetaRows.delete(metaId);
 }
 
+const docsWorkTrashPrefix='work-table-trash-local:';
+const docsWorkTrashSources=new Set(['attendance','interviews','counseling_cases','referrals','programs','committees','plan_tasks']);
+function docsWorkTrashTarget(original){
+ const type=String(original?.accountSourceTable??''),source=String(original?.source_record_id??'');
+ if(original?.accountRecordKind==='a4'||original?.sourceA4)return {scope:'a4',type:'',id:String(original.sourceA4||source)};
+ if(original?.accountRecordKind==='guidance'&&docsWorkTrashSources.has(type)&&source)return {scope:'guidance',type,id:source};
+ const id=String(original?.id??'');
+ return type==='local'&&id?{scope:'local',type:'',id}:null;
+}
+function docsWorkTrashSame(a,b){return a&&b&&a.scope===b.scope&&a.type===b.type&&a.id===b.id;}
+function docsWorkTrashHidden(original){
+ const target=docsWorkTrashTarget(original);
+ return docsWorkTrashState?.owner===activeUser&&docsWorkTrashState.db===db&&docsWorkTrashState.items.some(entry=>docsWorkTrashSame(target,entry));
+}
+async function docsWorkTrashAccount(owner,connection,input){
+ if(!docsTableMetaCurrent(owner,connection))throw Error('تغير الحساب. لم يُرسل الإجراء.');
+ const r=await fetch('/api/works/trash',{credentials:'same-origin',cache:'no-store',...(input?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...input,owner})}:{})});
+ const data=await r.json().catch(()=>({}));
+ if(!docsTableMetaCurrent(owner,connection))throw Error('تغير الحساب أثناء الإجراء.');
+ if(!r.ok||!data.ok)throw Error(r.status===404?'السجل لم يعد موجودًا في حسابك.':'تعذّر الاتصال بحسابك. حاول مرة ثانية.');
+ return data;
+}
+async function docsWorkTrashLoadAccount(owner,connection){
+ const epoch=docsWorkTrashEpoch,data=await docsWorkTrashAccount(owner,connection);
+ if(epoch!==docsWorkTrashEpoch)return docsWorkTrashState?.owner===owner&&docsWorkTrashState.db===connection?docsWorkTrashState.items:[];
+ const items=(data.records||[]).map(r=>({scope:r.scope,type:r.record_type,id:r.record_id,title:r.title||'سجل بلا عنوان'}));
+ docsWorkTrashState={owner,db:connection,items};return items;
+}
+function docsWorkTrashLocalItems(connection){
+ return new Promise((ok,no)=>{
+  const req=connection.transaction('cloudSnapshots').objectStore('cloudSnapshots').getAll(IDBKeyRange.bound(docsWorkTrashPrefix,docsWorkTrashPrefix+'\uffff'));
+  req.onsuccess=()=>ok((req.result||[]).filter(x=>x.kind==='work-table-local-trash'&&x.record?.id));
+  req.onerror=()=>no(req.error);
+ });
+}
+async function docsWorkTrashList(){
+ const owner=activeUser,connection=db;
+ const local=(await docsWorkTrashLocalItems(connection)).filter(x=>x.owner===owner).map(x=>({scope:'local',type:'',id:x.record.id,title:x.record.title||'سجل بلا عنوان'}));
+ const account=await docsWorkTrashLoadAccount(owner,connection).catch(()=>docsWorkTrashState?.owner===owner&&docsWorkTrashState.db===connection?docsWorkTrashState.items:[]);
+ if(!docsTableMetaCurrent(owner,connection))throw Error('تغير الحساب أثناء تحميل السلة.');
+ return [...local,...account];
+}
+async function docsWorkTrashMoveLocal(owner,connection,target,restore){
+ if(!docsTableMetaCurrent(owner,connection))throw Error('تغير الحساب. لم يتغيّر السجل.');
+ await new Promise((ok,no)=>{
+  const tx=connection.transaction(['documents','cloudSnapshots'],'readwrite'),documents=tx.objectStore('documents'),snapshots=tx.objectStore('cloudSnapshots');
+  const id=docsWorkTrashPrefix+target.id,req=restore?snapshots.get(id):documents.get(target.id);
+  let error;
+  const fail=msg=>{error=Error(msg);tx.abort()};
+  req.onsuccess=()=>{
+   if(!docsTableMetaCurrent(owner,connection))return fail('تغير الحساب. لم يتغيّر السجل.');
+   if(restore){
+    const entry=req.result;if(entry?.kind!=='work-table-local-trash'||entry.owner!==owner||entry.record?.id!==target.id)return fail('لم تعد النسخة في السلة.');
+    const exists=documents.get(target.id);
+    exists.onsuccess=()=>{if(exists.result)return fail('توجد نسخة بهذا المعرّف. لم نستبدلها.');if(!docsTableMetaCurrent(owner,connection))return fail('تغير الحساب.');documents.add(entry.record);snapshots.delete(id)};
+   }else{
+    const record=req.result;
+    if(!record||record.sourceA4||docsGuidanceOrigin(record)||String(record.title||'')!==target.originalTitle)return fail('تغير السجل. حدّث الجدول وحاول مرة ثانية.');
+    snapshots.add({id,kind:'work-table-local-trash',owner,record,downloadedAt:new Date().toISOString()});documents.delete(target.id);
+   }
+  };
+  tx.oncomplete=ok;tx.onabort=()=>no(error||tx.error||Error('تعذر نقل السجل.'));
+ });
+}
+async function docsWorkTrashChange(row,restore=false){
+ const owner=activeUser,connection=db;
+ const target=restore?row:docsWorkTrashTarget(row.original);
+ if(!target?.id||!owner||!connection||!docsTableMetaCurrent(owner,connection))throw Error('افتح حسابك أولًا.');
+ if(!restore){
+  const original=docsAccountOriginals().find(x=>docsWorkTrashSame(docsWorkTrashTarget(x),target));
+  if(!original||docsWorkTitle(original)!==row.title)throw Error('تغير السجل. حدّث الجدول وحاول مرة ثانية.');
+  target.originalTitle=String(original.title||'');
+ }
+ if(target.scope==='local'){
+  await docsWorkTrashMoveLocal(owner,connection,target,restore);
+  if(docsTableMetaCurrent(owner,connection))await refresh();
+ }else{
+  ++docsWorkTrashEpoch;
+  await docsWorkTrashAccount(owner,connection,{action:restore?'restore':'trash',scope:target.scope,type:target.type,id:target.id});
+  ++docsWorkTrashEpoch;
+  const prior=docsWorkTrashState?.owner===owner&&docsWorkTrashState.db===connection?docsWorkTrashState.items:[];
+  docsWorkTrashState={owner,db:connection,items:[...prior.filter(x=>!docsWorkTrashSame(x,target)),...(restore?[]:[{...target,title:row.title}])]};
+  if(!restore){
+   if(target.scope==='a4')migratedA4Records=migratedA4Records.filter(x=>String(x.source_record_id)!==target.id);
+   else guidanceRecords=guidanceRecords.filter(x=>x.source_table!==target.type||String(x.source_record_id)!==target.id);
+  }
+  await Promise.allSettled([target.scope==='a4'?loadMigratedA4():loadGuidanceRecords()]);
+  if(docsTableMetaCurrent(owner,connection))draw();
+ }
+}
+
 let docsTableVisit=null;
 docsWorksTableInstance=window.docsWorkTable.mountWorkTable({
- root:docsWorksTableElement,saveRowMetadata:docsSaveTableMetadata,canEditMetadata:()=>docsTableMetaReady&&docsTableMetaDb===db&&docsTableMetaOwner===activeUser,storage:localStorage,key:()=>activeUser?'docs-work-table-v1:'+activeUser+':':'',
+ root:docsWorksTableElement,canTrash:row=>Boolean(docsWorkTrashTarget(row.original)),trashRow:docsWorkTrashChange,listTrash:docsWorkTrashList,restoreRow:entry=>docsWorkTrashChange(entry,true),saveRowMetadata:docsSaveTableMetadata,canEditMetadata:()=>docsTableMetaReady&&docsTableMetaDb===db&&docsTableMetaOwner===activeUser,storage:localStorage,key:()=>activeUser?'docs-work-table-v1:'+activeUser+':':'',
  readRows:()=>docsAccountOriginals().map(original=>{
   const title=docsWorkTitle(original);
   const date=docsChronologyKey(original.hijriDate||original.date_hijri||original.date_text||original.created);
@@ -8165,7 +8259,7 @@ function docsOpenWorksTable(){
  if(!activeUser||!db||!docsCanReplaceEditor())return false;
  if(location.pathname!==docsWorkTablePath)history.pushState(history.state,'',docsWorkTablePath);
  workspaceGoto('worktable');
- docsLoadTableMetadata().catch(()=>{});loadGuidanceRecords().catch(()=>{});loadMigratedA4().catch(()=>{});
+ docsLoadTableMetadata().catch(()=>{});docsWorkTrashLoadAccount(activeUser,db).then(()=>draw()).catch(()=>{});loadGuidanceRecords().catch(()=>{});loadMigratedA4().catch(()=>{});
  return true;
 }
 const docsWorkTableGo=document.createElement('button');docsWorkTableGo.type='button';docsWorkTableGo.id='docsOpenWorksTable';docsWorkTableGo.textContent='جدول أعمالي';docsWorkTableGo.onclick=docsOpenWorksTable;
@@ -8189,7 +8283,7 @@ window.addEventListener('popstate',()=>{
   if(activeWorkspace!=='worktable'&&!docsOpenWorksTable())history.replaceState(history.state,'','/');
  }else if(activeWorkspace==='worktable'||(activeWorkspace==='article'&&docsArticleBack==='worktable'))workspaceGoto('home');
 });
-document.addEventListener('athat-docs-logout',()=>{if(docsTableVisit?.open)docsTableVisit.close();docsTableMetaRows.clear();docsTableMetaDb=null;docsTableMetaOwner='';docsTableMetaReady=false;++docsTableMetaEpoch;docsWorksTableInstance?.clear()});
+document.addEventListener('athat-docs-logout',()=>{if(docsTableVisit?.open)docsTableVisit.close();docsTableMetaRows.clear();docsTableMetaDb=null;docsTableMetaOwner='';docsTableMetaReady=false;++docsTableMetaEpoch;docsWorkTrashState=null;++docsWorkTrashEpoch;docsWorksTableInstance?.clear()});
 
 const editorialSummary=document.createElement('section');editorialSummary.id='docsEditorialSummary';editorialSummary.setAttribute('aria-label','ملخص الأعمال المتاحة');editorialSummary.innerHTML='<div class="docs-home-counts"><button type="button" data-home-count="all"><strong>—</strong><span>جميع الأعمال</span></button><button type="button" data-home-count="done"><strong>—</strong><span>المكتملة</span></button><button type="button" data-home-count="active"><strong>—</strong><span>قيد التنفيذ</span></button></div><p class="muted" data-home-coverage>ملخص الأعمال المتاحة على الجهاز</p>';for(const b of editorialSummary.querySelectorAll('button'))b.onclick=()=>{if(!activeUser||!db)return;const rows=docsAccountOriginals(),kind=b.dataset.homeCount;docsOpenOriginalList(b.querySelector('span').textContent,rows.filter(row=>kind==='all'||(kind==='done'?['done','approved'].includes(docsWorkStatus(row)):docsWorkStatus(row)==='active')))};
 const editorialUtilities=document.createElement('details');editorialUtilities.id='docsEditorialUtilities';editorialUtilities.innerHTML='<summary>إدارة الحساب والأدوات</summary>';mobileHome.append(editorialUtilities);

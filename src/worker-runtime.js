@@ -739,6 +739,38 @@ export default {async fetch(request,env){
 
 
 
+ if(path==='/api/works/trash'){
+   const user=await docsIdent(request,env).catch(()=>null),uid=user?.id;
+   if(typeof uid!=='string'||!uid.startsWith('usr_'))return json({ok:false,code:'UNAUTHORIZED'},401);
+   const db=env.DOCS_DB;
+   if(request.method==='GET'){
+     const found=await db.prepare('SELECT scope,record_type,record_id,title,trashed_at FROM docs_work_trash WHERE user_id=?1 ORDER BY trashed_at DESC LIMIT 5000').bind(uid).all();
+     return json({ok:true,records:found.results||[]});
+   }
+   if(request.method!=='POST')return json({ok:false,code:'METHOD_NOT_ALLOWED'},405);
+   if(request.headers.get('origin')!==url.origin)return json({ok:false,code:'ORIGIN_REQUIRED'},403);
+   if(!(request.headers.get('content-type')||'').startsWith('application/json'))return json({ok:false,code:'JSON_REQUIRED'},415);
+   const raw=await request.text();if(raw.length>1800)return json({ok:false,code:'BODY_TOO_LARGE'},413);
+   let input;try{input=JSON.parse(raw)}catch{return json({ok:false,code:'BAD_JSON'},400)}
+   if(input?.owner!==uid)return json({ok:false,code:'ACCOUNT_CHANGED'},409);
+   const scope=input.scope,type=input.type,id=input.id;
+   if(!['trash','restore'].includes(input.action)||typeof id!=='string'||!id||id.length>250||/[\u0000-\u001f\u007f]/.test(id)||
+     !(scope==='a4'&&type===''||scope==='guidance'&&['attendance','interviews','counseling_cases','referrals','programs','committees','plan_tasks'].includes(type)))
+     return json({ok:false,code:'INVALID_RECORD'},400);
+   if(input.action==='restore'){
+     await db.prepare('DELETE FROM docs_work_trash WHERE user_id=?1 AND scope=?2 AND record_type=?3 AND record_id=?4').bind(uid,scope,type,id).run();
+     return json({ok:true});
+   }
+   // Use only authenticated ownership and exact source identifiers. Keep originals and evidence for restore.
+   const from=scope==='a4'?'docs_a4_records WHERE user_id=?1 AND source_record_id=?4'
+     :'docs_guidance_entries WHERE user_id=?1 AND source_table=?3 AND source_record_id=?4';
+   const placed=await db.prepare('INSERT OR IGNORE INTO docs_work_trash (user_id,scope,record_type,record_id,title) SELECT ?1,?2,?3,?4,title FROM '+from).bind(uid,scope,type,id).run();
+   if(!placed.meta?.changes){
+     const existing=await db.prepare('SELECT 1 FROM docs_work_trash WHERE user_id=?1 AND scope=?2 AND record_type=?3 AND record_id=?4').bind(uid,scope,type,id).first();
+     if(!existing)return json({ok:false,code:'NOT_FOUND'},404);
+   }
+   return json({ok:true});
+ }
  if(path==="/api/guidance/records"||path==="/api/guidance/record"){
    const authUser=await docsIdent(request,env).catch(()=>null);
    if(!authUser||typeof authUser.id!=='string'||!authUser.id.startsWith('usr_'))return json({ok:false,code:"UNAUTHORIZED"},401);
@@ -748,8 +780,8 @@ export default {async fetch(request,env){
      const student=String(url.searchParams.get('student')||'');
      if(student.length>170)return json({ok:false,code:"BAD_STUDENT"},400);
      const sql=student?
-       "SELECT e.source_table,e.source_record_id,e.kind,e.title,e.student_name,e.student_key,e.date_hijri,e.status,e.link_status,e.updated_at,CASE WHEN EXISTS (SELECT 1 FROM docs_guidance_review_audit a WHERE a.user_id=e.user_id AND a.source_table=e.source_table AND a.source_record_id=e.source_record_id AND a.new_status='مكتمل') THEN 1 ELSE 0 END reviewed_completion FROM docs_guidance_entries e WHERE e.user_id=?1 AND EXISTS (SELECT 1 FROM docs_guidance_links l WHERE l.user_id=e.user_id AND l.source_table=e.source_table AND l.source_record_id=e.source_record_id AND l.student_key=?2) ORDER BY e.date_hijri DESC,e.source_table,e.source_record_id LIMIT 1000":
-       "SELECT e.source_table,e.source_record_id,e.kind,e.title,e.student_name,e.student_key,e.date_hijri,e.status,e.link_status,e.updated_at,CASE WHEN e.source_table IN ('programs','plan_tasks') THEN e.fields_json END workday_fields,CASE WHEN EXISTS (SELECT 1 FROM docs_guidance_review_audit a WHERE a.user_id=e.user_id AND a.source_table=e.source_table AND a.source_record_id=e.source_record_id AND a.new_status='مكتمل') THEN 1 ELSE 0 END reviewed_completion FROM docs_guidance_entries e WHERE e.user_id=?1 ORDER BY e.date_hijri DESC,e.source_table,e.source_record_id LIMIT 1000";
+       "SELECT e.source_table,e.source_record_id,e.kind,e.title,e.student_name,e.student_key,e.date_hijri,e.status,e.link_status,e.updated_at,CASE WHEN EXISTS (SELECT 1 FROM docs_guidance_review_audit a WHERE a.user_id=e.user_id AND a.source_table=e.source_table AND a.source_record_id=e.source_record_id AND a.new_status='مكتمل') THEN 1 ELSE 0 END reviewed_completion FROM docs_guidance_entries e WHERE e.user_id=?1 AND NOT EXISTS (SELECT 1 FROM docs_work_trash t WHERE t.user_id=e.user_id AND t.scope='guidance' AND t.record_type=e.source_table AND t.record_id=e.source_record_id) AND EXISTS (SELECT 1 FROM docs_guidance_links l WHERE l.user_id=e.user_id AND l.source_table=e.source_table AND l.source_record_id=e.source_record_id AND l.student_key=?2) ORDER BY e.date_hijri DESC,e.source_table,e.source_record_id LIMIT 1000":
+       "SELECT e.source_table,e.source_record_id,e.kind,e.title,e.student_name,e.student_key,e.date_hijri,e.status,e.link_status,e.updated_at,CASE WHEN e.source_table IN ('programs','plan_tasks') THEN e.fields_json END workday_fields,CASE WHEN EXISTS (SELECT 1 FROM docs_guidance_review_audit a WHERE a.user_id=e.user_id AND a.source_table=e.source_table AND a.source_record_id=e.source_record_id AND a.new_status='مكتمل') THEN 1 ELSE 0 END reviewed_completion FROM docs_guidance_entries e WHERE e.user_id=?1 AND NOT EXISTS (SELECT 1 FROM docs_work_trash t WHERE t.user_id=e.user_id AND t.scope='guidance' AND t.record_type=e.source_table AND t.record_id=e.source_record_id) ORDER BY e.date_hijri DESC,e.source_table,e.source_record_id LIMIT 1000";
      const query=env.DOCS_DB.prepare(sql),rows=await (student?query.bind(uid,student):query.bind(uid)).all();
      return json({ok:true,records:(rows.results||[]).map(({workday_fields,...row})=>{
        if(!workday_fields)return row;
@@ -759,8 +791,8 @@ export default {async fetch(request,env){
    if(request.method==="GET"){
      const type=String(url.searchParams.get('type')||''),id=String(url.searchParams.get('id')||'');
      if(!types.has(type)||!id||id.length>180)return json({ok:false,code:"BAD_RECORD"},400);
-     const record=await env.DOCS_DB.prepare("SELECT source_table,source_record_id,kind,title,student_key,student_name,date_hijri,status,fields_json,updated_at FROM docs_guidance_entries WHERE user_id=?1 AND source_table=?2 AND source_record_id=?3").bind(uid,type,id).first();
-     if(!record)return json({ok:false,code:"NOT_FOUND"},404);
+     const record=await env.DOCS_DB.prepare("SELECT source_table,source_record_id,kind,title,student_key,student_name,date_hijri,status,fields_json,updated_at FROM docs_guidance_entries e WHERE e.user_id=?1 AND e.source_table=?2 AND e.source_record_id=?3 AND NOT EXISTS (SELECT 1 FROM docs_work_trash t WHERE t.user_id=e.user_id AND t.scope='guidance' AND t.record_type=e.source_table AND t.record_id=e.source_record_id)").bind(uid,type,id).first();
+     if(!record){const trashed=await env.DOCS_DB.prepare("SELECT 1 FROM docs_work_trash WHERE user_id=?1 AND scope='guidance' AND record_type=?2 AND record_id=?3").bind(uid,type,id).first();return json({ok:false,code:trashed?'TRASHED':'NOT_FOUND'},trashed?410:404)}
      const {fields_json,...native}=record;return json({ok:true,record:{...native,fields:docsNativeRecordFields(JSON.parse(fields_json||'{}')).fields}});
    }
    if(request.method!=="POST")return json({ok:false,code:"METHOD_NOT_ALLOWED"},405);
@@ -773,8 +805,8 @@ export default {async fetch(request,env){
    const entries=Object.entries(data.fields);
    if(entries.length>80||entries.some(([k,v])=>k.length>110||typeof v!=='string'||v.length>25000))return json({ok:false,code:"INVALID_FIELDS"},400);
    const status=String(data.status||'').slice(0,80);
-   const record=await env.DOCS_DB.prepare("SELECT source_record_id,status,fields_json FROM docs_guidance_entries WHERE user_id=?1 AND source_table=?2 AND source_record_id=?3").bind(uid,type,id).first();
-   if(!record)return json({ok:false,code:"NOT_FOUND"},404);
+   const record=await env.DOCS_DB.prepare("SELECT source_record_id,status,fields_json FROM docs_guidance_entries e WHERE e.user_id=?1 AND e.source_table=?2 AND e.source_record_id=?3 AND NOT EXISTS (SELECT 1 FROM docs_work_trash t WHERE t.user_id=e.user_id AND t.scope='guidance' AND t.record_type=e.source_table AND t.record_id=e.source_record_id)").bind(uid,type,id).first();
+   if(!record){const trashed=await env.DOCS_DB.prepare("SELECT 1 FROM docs_work_trash WHERE user_id=?1 AND scope='guidance' AND record_type=?2 AND record_id=?3").bind(uid,type,id).first();return json({ok:false,code:trashed?'TRASHED':'NOT_FOUND'},trashed?410:404)}
    await env.DOCS_DB.prepare("UPDATE docs_guidance_entries SET fields_json=?1,status=?2,updated_at=CURRENT_TIMESTAMP WHERE user_id=?3 AND source_table=?4 AND source_record_id=?5").bind(JSON.stringify({...docsNativeRecordFields(JSON.parse(record.fields_json||'{}')).metadata,...docsNativeRecordFields(data.fields).fields}),status,uid,type,id).run();
    let audited=false;
    try{
@@ -1074,7 +1106,7 @@ export default {async fetch(request,env){
   "WHEN json_extract(r.payload_json,'$.migration_source_table') IN ('attendance','behavior','counseling_cases','interviews','referrals','programs','plan_tasks','committees','initiatives','free_documents','school_tasks','calendar_events','outgoing_messages','public_requests','guidance_requests') OR json_extract(r.payload_json,'$.migration_source_table') IS NULL",
   "OR (json_extract(r.payload_json,'$.migration_source_table')='counselor_local' AND r.title NOT LIKE 'سجل مرتبط%') THEN 'أصل عملي' ELSE 'مساندة' END review_group,"
  ].join(' ');
-    const sql=key?"SELECT r.source_record_id,l.student_key,r.title,r.kind,r.status,r.date_text,r.copied_at,"+reviewFields+"CASE WHEN LENGTH(TRIM(COALESCE(json_extract(r.payload_json,'$.form_fields.details'),'')))>=25 OR LENGTH(TRIM(COALESCE(json_extract(r.payload_json,'$.form_fields.notes'),'')))>=25 OR LENGTH(TRIM(COALESCE(json_extract(r.payload_json,'$.form_fields.recommendations'),'')))>=25 THEN 1 ELSE 0 END clear_fields FROM docs_a4_student_links l JOIN docs_a4_records r ON r.user_id=l.user_id AND r.source_record_id=l.source_record_id WHERE l.user_id=?1 AND l.student_key=?2 AND NOT EXISTS (SELECT 1 FROM docs_evidence_files ef WHERE ef.user_id=r.user_id AND ef.status='linked' AND (r.source_record_id='unified:evidences:'||ef.evidence_source_id OR r.source_record_id='unified:comprehensive_records:comprehensive:evidences:'||ef.evidence_source_id)) ORDER BY r.date_text DESC,r.source_record_id LIMIT 1200":"SELECT r.source_record_id,COALESCE(l.student_key,'') student_key,r.title,r.kind,r.status,r.date_text,r.copied_at,"+reviewFields+"CASE WHEN LENGTH(TRIM(COALESCE(json_extract(r.payload_json,'$.form_fields.details'),'')))>=25 OR LENGTH(TRIM(COALESCE(json_extract(r.payload_json,'$.form_fields.notes'),'')))>=25 OR LENGTH(TRIM(COALESCE(json_extract(r.payload_json,'$.form_fields.recommendations'),'')))>=25 THEN 1 ELSE 0 END clear_fields FROM docs_a4_records r LEFT JOIN docs_a4_student_links l ON l.user_id=r.user_id AND l.source_record_id=r.source_record_id WHERE r.user_id=?1 AND NOT EXISTS (SELECT 1 FROM docs_evidence_files ef WHERE ef.user_id=r.user_id AND ef.status='linked' AND (r.source_record_id='unified:evidences:'||ef.evidence_source_id OR r.source_record_id='unified:comprehensive_records:comprehensive:evidences:'||ef.evidence_source_id)) ORDER BY r.date_text DESC,r.source_record_id LIMIT 2500";
+    const sql=key?"SELECT r.source_record_id,l.student_key,r.title,r.kind,r.status,r.date_text,r.copied_at,"+reviewFields+"CASE WHEN LENGTH(TRIM(COALESCE(json_extract(r.payload_json,'$.form_fields.details'),'')))>=25 OR LENGTH(TRIM(COALESCE(json_extract(r.payload_json,'$.form_fields.notes'),'')))>=25 OR LENGTH(TRIM(COALESCE(json_extract(r.payload_json,'$.form_fields.recommendations'),'')))>=25 THEN 1 ELSE 0 END clear_fields FROM docs_a4_student_links l JOIN docs_a4_records r ON r.user_id=l.user_id AND r.source_record_id=l.source_record_id WHERE l.user_id=?1 AND l.student_key=?2 AND NOT EXISTS (SELECT 1 FROM docs_evidence_files ef WHERE ef.user_id=r.user_id AND ef.status='linked' AND (r.source_record_id='unified:evidences:'||ef.evidence_source_id OR r.source_record_id='unified:comprehensive_records:comprehensive:evidences:'||ef.evidence_source_id)) AND NOT EXISTS (SELECT 1 FROM docs_work_trash t WHERE t.user_id=r.user_id AND t.scope='a4' AND t.record_type='' AND t.record_id=r.source_record_id) ORDER BY r.date_text DESC,r.source_record_id LIMIT 1200":"SELECT r.source_record_id,COALESCE(l.student_key,'') student_key,r.title,r.kind,r.status,r.date_text,r.copied_at,"+reviewFields+"CASE WHEN LENGTH(TRIM(COALESCE(json_extract(r.payload_json,'$.form_fields.details'),'')))>=25 OR LENGTH(TRIM(COALESCE(json_extract(r.payload_json,'$.form_fields.notes'),'')))>=25 OR LENGTH(TRIM(COALESCE(json_extract(r.payload_json,'$.form_fields.recommendations'),'')))>=25 THEN 1 ELSE 0 END clear_fields FROM docs_a4_records r LEFT JOIN docs_a4_student_links l ON l.user_id=r.user_id AND l.source_record_id=r.source_record_id WHERE r.user_id=?1 AND NOT EXISTS (SELECT 1 FROM docs_evidence_files ef WHERE ef.user_id=r.user_id AND ef.status='linked' AND (r.source_record_id='unified:evidences:'||ef.evidence_source_id OR r.source_record_id='unified:comprehensive_records:comprehensive:evidences:'||ef.evidence_source_id)) AND NOT EXISTS (SELECT 1 FROM docs_work_trash t WHERE t.user_id=r.user_id AND t.scope='a4' AND t.record_type='' AND t.record_id=r.source_record_id) ORDER BY r.date_text DESC,r.source_record_id LIMIT 2500";
     if(key&&!/^athat:[\w-]{10,}$/.test(key))return json({ok:false,code:"INVALID_STUDENT"},400);
     const q=env.DOCS_DB.prepare(sql);const data=await (key?q.bind(uid,key):q.bind(uid)).all();
     return json({ok:true,records:data.results||[]});
@@ -1083,7 +1115,7 @@ export default {async fetch(request,env){
     if(request.method!=="GET")return json({ok:false,code:"METHOD_NOT_ALLOWED"},405);
     const id=url.searchParams.get("id")||"";
     if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))return json({ok:false,code:"INVALID_EVIDENCE"},400);
-    const entry=await env.DOCS_DB.prepare("SELECT e.object_key,e.content_type,e.file_name FROM docs_evidence_files e JOIN docs_a4_records r ON r.user_id=e.user_id AND r.source_record_id=e.parent_record_id WHERE e.user_id=?1 AND e.evidence_source_id=?2 AND e.status='linked'").bind(uid,id).first();
+    const entry=await env.DOCS_DB.prepare("SELECT e.object_key,e.content_type,e.file_name FROM docs_evidence_files e JOIN docs_a4_records r ON r.user_id=e.user_id AND r.source_record_id=e.parent_record_id WHERE e.user_id=?1 AND e.evidence_source_id=?2 AND e.status='linked' AND NOT EXISTS (SELECT 1 FROM docs_work_trash t WHERE t.user_id=r.user_id AND t.scope='a4' AND t.record_type='' AND t.record_id=r.source_record_id)").bind(uid,id).first();
     if(!entry||!env.DOCS_EVIDENCE_R2)return json({ok:false,code:"NOT_FOUND"},404);
     if(!['image/jpeg','image/png','image/webp','application/pdf'].includes(entry.content_type))return json({ok:false,code:"UNSUPPORTED_FILE"},415);
     const file=await env.DOCS_EVIDENCE_R2.get(entry.object_key);
@@ -1096,6 +1128,8 @@ export default {async fetch(request,env){
     if(!sourceId||sourceId.length>250)return json({ok:false,code:"INVALID_RECORD"},400);
     const alias=await env.DOCS_DB.prepare("SELECT canonical_source_id FROM docs_a4_dedupe_aliases WHERE user_id=?1 AND duplicate_source_id=?2").bind(uid,sourceId).first();
     const resolvedId=alias?.canonical_source_id||sourceId;
+    const trashed=await env.DOCS_DB.prepare("SELECT 1 FROM docs_work_trash WHERE user_id=?1 AND scope='a4' AND record_type='' AND record_id=?2").bind(uid,resolvedId).first();
+    if(trashed)return json({ok:false,code:'TRASHED'},410);
     const row=await env.DOCS_DB.prepare("SELECT source_record_id,student_key,title,kind,status,date_text,payload_json FROM docs_a4_records WHERE user_id=?1 AND source_record_id=?2").bind(uid,resolvedId).first();
     if(!row)return json({ok:false,code:"NOT_FOUND"},404);
     const prepared=await env.DOCS_DB.prepare("SELECT display_title,fields_json FROM docs_a4_prepared WHERE user_id=?1 AND source_record_id=?2").bind(uid,resolvedId).first();
