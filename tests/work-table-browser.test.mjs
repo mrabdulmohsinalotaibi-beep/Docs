@@ -62,7 +62,7 @@ test('custom work filters keep originals, save variants and open the actual prin
     }),{owner,fixture});
     await settleFixture();await page.reload();await page.locator('#appMain').waitFor({state:'visible'});
     await page.locator('#docsOpenWorksTable').click();const root=page.locator('#docsWorksTable');
-    await root.getByRole('button',{name:fixture[0].title}).waitFor();
+    await root.getByRole('button',{name:fixture[0].title,exact:true}).waitFor();
     assert.equal(await root.locator('tbody tr').count(),2);
     const statusEdit=root.getByLabel('حالة العمل · '+fixture[0].title,{exact:true});
     await statusEdit.selectOption('done');
@@ -124,7 +124,7 @@ test('custom work filters keep originals, save variants and open the actual prin
     await root.getByRole('button',{name:'فلترة',exact:true}).click();
     await drawer.locator('summary').filter({hasText:'شروط متقدمة'}).click();
     await root.getByLabel('قيمة الفلتر 3',{exact:true}).selectOption('done');
-    await root.getByRole('button',{name:fixture[0].title}).waitFor({state:'hidden'});
+    await root.getByRole('button',{name:fixture[0].title,exact:true}).waitFor({state:'hidden'});
     await root.getByRole('button',{name:'＋ إضافة فلتر'}).click();
     await root.getByLabel('حقل الفلتر 4',{exact:true}).selectOption('date');
     await root.getByLabel('تاريخ الفلتر 4',{exact:true}).fill('١٤٤٨/٠٥/٢٢');await root.getByLabel('تاريخ الفلتر 4',{exact:true}).press('Tab');
@@ -144,7 +144,7 @@ test('custom work filters keep originals, save variants and open the actual prin
     await root.getByRole('button',{name:'التحليل',exact:true}).click();
     assert.equal(await root.getByText('نسبة الإنجاز',{exact:true}).isVisible(),true);
     assert.match(await root.locator('.work-report-dial').innerText(),/١٠٠٪|100٪/);
-    assert.equal(await root.getByRole('button',{name:fixture[1].title}).count(),0);
+    assert.equal(await root.getByRole('button',{name:fixture[1].title,exact:true}).count(),0);
     await root.getByLabel('تجميع التحليل حسب').selectOption('status');
     assert.equal(await root.locator('.work-report-bars').getByText('مكتمل',{exact:true}).count(),1);
     if(width===390&&process.env.WORK_REPORT_PREVIEW)await root.screenshot({path:process.env.WORK_REPORT_PREVIEW});
@@ -190,10 +190,10 @@ test('custom work filters keep originals, save variants and open the actual prin
     assert.equal(await root.getByRole('button',{name:fixture[1].title,exact:true}).count(),1);
     assert.equal(new URL(page.url()).pathname,'/works');
     await settleFixture();await page.goto(origin+'/works');await page.locator('#appMain').waitFor({state:'visible'});
-    await root.getByRole('button',{name:fixture[1].title}).waitFor();
+    await root.getByRole('button',{name:fixture[1].title,exact:true}).waitFor();
     assert.equal(await root.locator('tbody tr').count(),1);
     assert.equal(await root.evaluate(el=>el.scrollWidth<=el.clientWidth+2),true);
-    await root.getByRole('button',{name:fixture[1].title}).click();
+    await root.getByRole('button',{name:fixture[1].title,exact:true}).click();
     const article=page.locator('#docsWorkArticle');await article.locator('[data-print]:enabled').waitFor();
     assert.equal(await article.locator('#docsWorkArticleTitle').textContent(),fixture[1].title);
     await article.locator('[data-close]').click();
