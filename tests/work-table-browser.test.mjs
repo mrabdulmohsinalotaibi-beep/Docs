@@ -31,7 +31,7 @@ test('custom work filters keep originals, save variants and open the actual prin
    page.on('requestfinished',req=>fixtureReads.delete(req));
    page.on('requestfailed',req=>{
     const tracked=fixtureReads.delete(req);
-    if(tracked&&Date.now()-navigationAt<650)canceled.set(fixturePath(req.url()),Date.now());
+    if(tracked&&Date.now()-navigationAt<650){const path=fixturePath(req.url());canceled.set(path,[...(canceled.get(path)||[]),Date.now()]);}
    });
    page.on('pageerror',e=>errors.push({message:e.message,at:Date.now(),navigationAt}));
    const settleFixture=async()=>{
@@ -44,7 +44,7 @@ test('custom work filters keep originals, save variants and open the actual prin
     const prefix='/'+address,suffix=' due to access control checks.';
     if(!e.message.startsWith(prefix)||!e.message.endsWith(suffix))return true;
     const path=e.message.slice(prefix.length,-suffix.length);
-    return !fixturePaths.has(path)||Math.abs(e.at-(canceled.get(path)??Infinity))>650;
+    return !fixturePaths.has(path)||!(canceled.get(path)||[]).some(at=>Math.abs(e.at-at)<=650);
    }).map(e=>e.message);
    page.on('dialog',dialog=>dialog.accept(dialog.type()==='prompt'?'عرض التجربة':undefined));
    try{
