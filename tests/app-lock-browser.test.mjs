@@ -39,7 +39,7 @@ test('local screen lock settings, shortcut, guarded recovery, and privacy across
    active=userA;
    const context=await browser.newContext({viewport:{width,height},serviceWorkers:'block'});
    const page=await context.newPage(),errors=[];
-   const waitQuiet=watchFixtureNetwork(page,url);
+   const waitQuiet=await watchFixtureNetwork(page,url);
    const settleBeforeNavigation=()=>process.env.DOCS_BROWSER_ENGINE==='webkit'||process.env.DOCS_TEST_SETTLE==='1'?waitQuiet():page.waitForLoadState('networkidle');
    const settledReload=async()=>{await settleBeforeNavigation();await page.reload()};
    page.on('pageerror',error=>{

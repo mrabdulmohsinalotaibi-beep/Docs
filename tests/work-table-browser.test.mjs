@@ -27,7 +27,7 @@ test('custom work filters keep originals, save variants and open the actual prin
    const errors=[];
    const fixtureReads=new Set(), fixturePaths=new Set(['/api/students','/api/students/insights','/api/students/care/categories','/api/students/a4','/api/guidance/records']);
    const address='127.0.0.1:'+server.address().port;
-   const waitQuiet=watchFixtureNetwork(page,'http://'+address);
+   const waitQuiet=await watchFixtureNetwork(page,'http://'+address);
    const fixturePath=url=>{const u=new URL(url);return u.host===address&&fixturePaths.has(u.pathname)?u.pathname:''};
    const canceled=new Map();let navigationAt=-Infinity;
    const recordCanceled=(path,at)=>canceled.set(path,[...(canceled.get(path)||[]),at]);
