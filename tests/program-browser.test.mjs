@@ -1,3 +1,4 @@
+import {openSections} from './work-hub-fixture-nav.mjs';
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {createServer} from "node:http";
@@ -37,7 +38,7 @@ test("regional plans and local import work in browser without network upload", {
   await page.selectOption("#profileDepartment","مكة المكرمة");
   await page.selectOption("#profileStage","متوسط");
   await page.locator("#saveSchoolProfile").click();
-  await page.locator('#docsFixedHome').click();
+  await openSections(page);
   await page.locator("#newBtn").click();
   await page.locator('#workspace-forms').waitFor({state:'visible'});
   await page.locator('#templatesPanel').waitFor({state:'visible'});
@@ -52,8 +53,7 @@ test("regional plans and local import work in browser without network upload", {
   await page.locator('[data-ds-tab="account"]').click();
   await page.selectOption("#profileDepartment","نجران");
   await page.locator("#saveSchoolProfile").click();
-  await page.locator('#docsFixedHome').click();
-  await page.locator('#docsFixedHome').click();await page.locator('#docsEditorialHome [data-editorial="forms"]').click();
+  await openSections(page);await page.locator('#docsEditorialHome [data-editorial="forms"]').click();
   await page.locator('[data-forms="programs"]').click();
   assert.equal(await page.locator("#programScope").inputValue(),"national");
   assert.match(await page.locator("#programSource").innerText(),/لا تتوفر خطة أسبوعية موثقة/);
@@ -69,7 +69,7 @@ test("regional plans and local import work in browser without network upload", {
   assert.ok(paths.every(x=>!x.includes("upload")&&!x.includes("/plans/")));
   assert.equal(await page.locator('#workspace-reports, #workspace-grades, [data-workspace="reports"]').count(),0);
   // Original source fields are integrated into the one native Docs A4 template.
-  await page.locator('#docsFixedHome').click();await page.locator('#docsEditorialHome [data-editorial="forms"]').click();
+  await openSections(page);await page.locator('#docsEditorialHome [data-editorial="forms"]').click();
   await page.locator('#groups button').filter({hasText:'سجل لجنة التوجيه الطلابي'}).click();
   await page.locator('#templates button').filter({hasText:'لجنة التوجيه الطلابي'}).first().click();
   await page.locator('#editor').waitFor({state:'visible'});

@@ -64,7 +64,7 @@ test('custom work filters keep originals, save variants and open the actual prin
      open.onsuccess=()=>{const data=open.result,tx=data.transaction('documents','readwrite');for(const record of fixture)tx.objectStore('documents').put(record);tx.oncomplete=()=>{data.close();ok()};tx.onabort=()=>no(tx.error)};
     }),{owner,fixture});
     await settleFixture();await page.reload();await page.locator('#appMain').waitFor({state:'visible'});
-    await page.locator('#docsOpenWorksTable').click();const root=page.locator('#docsWorksTable');
+    const root=page.locator('#docsWorksTable');
     await root.getByRole('button',{name:fixture[0].title,exact:true}).waitFor();
     assert.equal(await root.locator('tbody tr').count(),2);
     const drawer=page.locator('#docsWorkFilterDrawer'),quick=page.locator('#docsWorkColumnFilter');
@@ -311,7 +311,7 @@ test('custom work filters keep originals, save variants and open the actual prin
     assert.equal(await article.locator('#docsWorkArticleTitle').textContent(),fixture[1].title);
     await article.locator('[data-close]').click();
     await root.waitFor();assert.equal(new URL(page.url()).pathname,'/works');
-    await settleFixture();await page.locator('#workspace-worktable').getByRole('button',{name:'← الرئيسية',exact:true}).click();
+    await settleFixture();await page.locator('#workspace-worktable').getByRole('button',{name:'الأقسام والأدوات',exact:true}).click();
     assert.equal(new URL(page.url()).pathname,'/');
     if(width===390){
      await page.locator('#docsOpenWorksTable').click();
@@ -386,6 +386,75 @@ test('custom work filters keep originals, save variants and open the actual prin
     }
     await page.locator('#docsOpenWorksTable').waitFor({state:'attached'});assert.deepEqual(unexpectedErrors(),[]);
    }finally{await page.close();}
+  }
+ }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}
+});
+
+test('the signed-in work hub creates originals using existing forms and returns to the same table',{timeout:90000},async()=>{
+ const uid='usr_work_hub_fixture';
+ const server=createServer(async(req,res)=>{
+  const path=new URL(req.url,'http://127.0.0.1').pathname;
+  if(path.startsWith('/api/')){
+   const signed=path==='/api/auth/me';
+   const students=path==='/api/students';
+   res.writeHead(signed||students?200:503,{'content-type':'application/json','cache-control':'no-store'});
+   res.end(JSON.stringify(signed?{ok:true,user:{id:uid,name:'حساب تجربة الجدول',loginIdentifier:'hub@example.invalid'}}:students?{ok:true,students:[{key:'fixture-pupil',name:'طالب تجربة الجدول',student_no:'419',grade:'الأول المتوسط',classroom:'1'}]}:{ok:false,code:'OFFLINE_FIXTURE'}));return;
+  }
+  const response=await worker.fetch(new Request('https://docs.athat.app'+path),{});
+  res.writeHead(response.status,Object.fromEntries(response.headers));res.end(Buffer.from(await response.arrayBuffer()));
+ });
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ let browser;
+ try{
+  const engine=process.env.DOCS_BROWSER_ENGINE;
+  browser=engine==='webkit'?await webkit.launch():await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage']});
+  for(const width of [390,820]){
+   const page=await browser.newPage({viewport:{width,height:850},serviceWorkers:'block'});
+   page.setDefaultTimeout(10000);
+   const origin='http://127.0.0.1:'+server.address().port;
+   await page.route(new RegExp('^(?!'+origin+'/).*://'),route=>route.abort());
+   const errors=[];page.on('pageerror',e=>errors.push(e.message));
+   await page.goto(origin);
+   const table=page.locator('#docsWorksTable'),newWork=table.getByRole('button',{name:'＋ عمل جديد',exact:true}),dialog=page.locator('#docsNewWorkDialog');
+   await newWork.waitFor();
+   assert.equal(new URL(page.url()).pathname,'/works');
+   assert.equal(await page.locator('#docsEditorialHome').isVisible(),false);
+   await newWork.click();
+   for(const name of ['برنامج','جلسة إرشادية','متابعة غياب','سجل حالة','مهمة أو عمل يومي','جميع النماذج','إلغاء'])assert.equal(await dialog.getByRole('button',{name,exact:true}).isVisible(),true,name);
+   assert.ok(await dialog.evaluate(el=>el.getBoundingClientRect().width<=innerWidth));
+   await dialog.getByRole('button',{name:'إلغاء',exact:true}).click();await newWork.waitFor();
+   const title='متابعة غياب للاختبار '+width;
+   await newWork.click();await dialog.getByRole('button',{name:'متابعة غياب',exact:true}).click();
+   await page.locator('#docTitle').fill(title);
+   const student=page.locator('#docStudentSelect');
+   await student.locator('option[value="fixture-pupil"]').waitFor({state:'attached'});
+   await student.selectOption('fixture-pupil');
+   assert.equal(await page.locator('#saveDocReturn').textContent(),'حفظ والعودة للجدول');
+   await page.locator('#editor [data-jump="saveDoc"]').click();
+   await page.locator('#saveDocReturn').click();
+   const row=table.getByRole('button',{name:title,exact:true});await row.waitFor().catch(async e=>{console.log('work fixture',await page.locator('#docsEditorSaveStatus').textContent(),await page.locator('#docsWorksTable tbody').allTextContents(),await page.locator('#docTitle').inputValue(),errors);throw e});
+   assert.equal(await table.locator('tbody .work-pinned-student').textContent(),'طالب تجربة الجدول');
+   assert.equal(await table.locator('tbody tr').count(),1,'only one original was created');
+   await row.click();
+   const article=page.locator('#docsWorkArticle');await article.locator('[data-print]:enabled').waitFor();
+   assert.equal(await article.locator('#docsWorkArticleTitle').textContent(),title);
+   await article.locator('[data-close]').click();await newWork.waitFor();
+   await newWork.click();await dialog.getByRole('button',{name:'جميع النماذج',exact:true}).click();
+   const picker=page.locator('#docsUnifiedTemplate');
+   await picker.waitFor();await picker.selectOption({index:1});
+   await page.locator('#editor').waitFor();
+   assert.equal(await page.locator('#saveDocReturn').textContent(),'حفظ والعودة للجدول');
+   await page.locator('#closeEditor').click();await newWork.waitFor();
+   assert.equal(await table.locator('tbody tr').count(),1,'closing an untouched form does not add a row');
+   await table.getByRole('button',{name:'العروض المحفوظة',exact:true}).click();
+   const views=table.getByRole('dialog',{name:'العروض المحفوظة'});
+   await views.getByRole('combobox').selectOption({label:'أعمال مرتبطة بالطلاب'});
+   await views.getByRole('button',{name:'إغلاق',exact:true}).click();await row.waitFor();
+   await page.locator('#docsWorksSections').click();
+   await page.locator('#docsEditorialHome').waitFor({state:'visible'});
+   await page.locator('#docsFixedHome').click();await row.waitFor();
+   assert.deepEqual(errors,[]);
+   await page.close();
   }
  }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}
 });

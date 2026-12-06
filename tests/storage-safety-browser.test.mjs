@@ -1,3 +1,4 @@
+import {openSections} from './work-hub-fixture-nav.mjs';
 // Synthetic accounts only: no live credentials, student records, or external APIs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -42,7 +43,7 @@ test('failed close preserves edits; successful save persists; backup history is 
   await page.locator('#docsStorageSummary').waitFor({state:'visible'});
   assert.match(await page.locator('#docsBackupExportStatus').innerText(),/لا يوجد ملف نسخة/);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'summary must fit a mobile viewport');
-  await page.locator('#docsFixedHome').click();await page.locator('#docsEditorialHome [data-editorial="forms"]').click();
+  await openSections(page);await page.locator('#docsEditorialHome [data-editorial="forms"]').click();
   await page.locator('#templates button').first().click();
   await page.locator('#editor').waitFor({state:'visible'});
   assert.equal(await page.locator('#docsStorageSummary').isVisible(),false,'backup summary belongs only to More');

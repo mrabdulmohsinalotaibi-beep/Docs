@@ -1,3 +1,4 @@
+import {openSections} from './work-hub-fixture-nav.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
@@ -41,7 +42,7 @@ test('Copper dark branding keeps the mobile and tablet home, menu and theme pref
    const errors=[];page.on('pageerror',err=>errors.push(err.message));
    await page.addInitScript(id=>localStorage.setItem('athat-docs-local-write-consent-v1-'+id,'yes'),user.id);
    await page.goto(origin);
-   await page.locator('#appMain').waitFor({state:'visible'});
+   await page.locator('#appMain').waitFor({state:'visible'});await openSections(page);
    const logo=page.locator('#docsFixedHome img'), menu=page.locator('#docsFixedMenu'),content=menu.locator('.docs-account-menu-content');
    await logo.waitFor();
    await page.waitForFunction(()=>document.querySelector('#docsFixedHome img')?.naturalWidth===1254);
@@ -91,7 +92,7 @@ test('Copper dark branding keeps the mobile and tablet home, menu and theme pref
    assert.deepEqual(await frameStyle(homeFrame),{background:'rgb(247, 247, 247)',band:'rgb(232, 232, 232)',text:'rgb(36, 36, 36)'});
    // Open the saved choice in the same browser context without canceling background account reads.
    const reopened=await page.context().newPage();
-   await reopened.goto(origin);
+   await reopened.goto(origin);await openSections(reopened);
    await reopened.locator('body[data-docs-theme=mono]').waitFor();
    await reopened.close();
    await page.bringToFront();
@@ -100,7 +101,7 @@ test('Copper dark branding keeps the mobile and tablet home, menu and theme pref
    await content.locator('[data-theme-choice=terracotta]').click();
    await page.locator('body[data-docs-theme=terracotta]').waitFor();
    await menu.locator('summary').first().click();
-   await page.locator('#docsCompactHomeGrid button[data-home-group=student-affairs]').click();
+   await openSections(page);await page.locator('#docsCompactHomeGrid button[data-home-group=student-affairs]').click();
    await page.locator('#workspace-section').waitFor({state:'visible'});
    assert.equal(await page.locator('#workspace-section .docs-section-hero').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(37, 27, 19)');
    const primaryGroup=page.getByRole('region',{name:'أقسام شؤون الطلاب',exact:true});
@@ -151,15 +152,15 @@ test('Copper dark branding keeps the mobile and tablet home, menu and theme pref
     await health.waitFor({state:'visible'});
     await page.waitForFunction(()=>getComputedStyle(document.querySelector('#docsMobileHealth>summary')).color==='rgb(245, 238, 229)');
    }
-   await page.locator('#docsCompactHomeGrid button[data-home-group=configuration]').click();
+   await openSections(page);await page.locator('#docsCompactHomeGrid button[data-home-group=configuration]').click();
    await page.locator('#workspace-section [data-subsection=storage]').click();
    const settings=page.locator('#docsSettingsHub');
    await settings.waitFor({state:'visible'});
    const settingsPanel=settings.locator('.ds-nav').first();
    assert.equal(await settingsPanel.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(37, 27, 19)');
    if(process.env.DOCS_BRAND_SCREENSHOTS)await page.screenshot({path:process.env.DOCS_BRAND_SCREENSHOTS+'/settings-'+width+'.png'});
-   await page.locator('#docsFixedHome').click();
-   await page.locator('#docsCompactHomeGrid [data-home-group=student-affairs]').click();
+   await openSections(page);
+   await openSections(page);await page.locator('#docsCompactHomeGrid [data-home-group=student-affairs]').click();
    await page.locator('#workspace-section [data-subsection=students]').click();
    await page.locator('#workspace-section [data-section-action=main]').click();
    await page.locator('#studentRoster button').filter({hasText:student.name}).click();
@@ -182,7 +183,7 @@ test('Copper dark branding keeps the mobile and tablet home, menu and theme pref
     assert.equal(await profile.evaluate(el=>getComputedStyle(el).backgroundImage),'none');
    }
    if(width<=820){
-    await page.locator('#docsFixedHome').click();
+    await openSections(page);
     await page.locator('#docsEditorialHome [data-editorial="forms"]').click();
     await page.locator('#templates button').first().click();
     const status=page.locator('#docsEditorSaveStatus');

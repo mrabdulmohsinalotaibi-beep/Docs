@@ -1,3 +1,4 @@
+import {openSections} from './work-hub-fixture-nav.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
@@ -73,8 +74,8 @@ test('daily user journey from creating a program and witness to print and verifi
     const errors=[];page.on('pageerror',error=>errors.push(error.message));
     await page.goto(origin);
     const go=async()=>{
-     if(!await page.locator('#docsCompactHomeGrid').isVisible())await page.locator('#docsFixedHome').click();
-     await page.locator('#docsCompactHomeGrid [data-home-group=management]').click();
+     if(!await page.locator('#docsCompactHomeGrid').isVisible())await openSections(page);
+     await openSections(page);await page.locator('#docsCompactHomeGrid [data-home-group=management]').click();
     };
     const saved=()=>page.locator('#docsEditorSaveStatus[data-state=saved]').waitFor();
     const save=async()=>{

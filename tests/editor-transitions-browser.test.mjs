@@ -27,7 +27,10 @@ async function fixture(run){
   await page.addInitScript(id=>localStorage.setItem('athat-docs-local-write-consent-v1-'+id,'no'),first);
   await page.goto('http://127.0.0.1:'+server.address().port,{waitUntil:'load'});
   await page.locator('#appMain').waitFor({state:'visible'});
-  await page.locator('#newBtn').click();await page.locator('#templates button').first().click();
+  if(!await page.locator('#docsWorksTable').isVisible())await page.locator('#docsFixedHome').click();
+  await page.locator('#docsWorksTable .work-main-action').click();
+  await page.locator('#docsNewWorkDialog').getByRole('button',{name:'جميع النماذج',exact:true}).click();
+  await page.locator('#templates button').first().click();
   await page.locator('#editor').waitFor({state:'visible'});
   await run(page,()=>logouts);
   assert.deepEqual(errors,[]);
@@ -109,6 +112,7 @@ test('private article opens for reading, edits the same record, and clears on ac
  const saveStep=page.locator('#editor .a4-steps button').nth(4);
  if(await saveStep.isVisible())await saveStep.click();
  await page.locator('#saveDocReturn').click();
+ await page.locator('#docsWorksTable').getByRole('button',{name:'مستند تجربة القراءة',exact:true}).click();
  await page.locator('#docsWorkArticle').waitFor({state:'visible'});
  assert.equal(await page.locator('#workspace-documents').isVisible(),false);
  assert.equal(await page.locator('#workspace-forms').isVisible(),false);

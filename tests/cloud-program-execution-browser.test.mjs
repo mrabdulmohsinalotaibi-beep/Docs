@@ -1,3 +1,4 @@
+import {openSections} from './work-hub-fixture-nav.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
@@ -71,7 +72,7 @@ test('the cloud program execution shortcut updates only the selected original an
   try{
    await page.goto('http://127.0.0.1:'+server.address().port);
    await page.locator('#appMain').waitFor({state:'visible'});
-   await page.locator('#docsCompactHomeGrid [data-home-group=management]').click();
+   await openSections(page);await page.locator('#docsCompactHomeGrid [data-home-group=management]').click();
    const card=page.locator('#docsWorkdayBoard article').filter({hasText:'برنامج تجريبي مستورد'});
    await page.locator('#docsWorkdayBoard [data-workday-filter=all]').click();
    await card.getByRole('button',{name:'بدء تنفيذ البرنامج',exact:true}).click();

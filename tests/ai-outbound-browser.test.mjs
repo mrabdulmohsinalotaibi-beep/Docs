@@ -1,3 +1,4 @@
+import {openSections} from './work-hub-fixture-nav.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
@@ -31,7 +32,7 @@ test('all editor AI modes show exact editable outbound text before any transmiss
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto('http://127.0.0.1:'+server.address().port);
   await page.locator('#appMain').waitFor({state:'visible'});
-  await page.locator('#docsCompactHomeGrid [data-home-group=management]').click();
+  await openSections(page);await page.locator('#docsCompactHomeGrid [data-home-group=management]').click();
   await page.locator('#docsWorkdayBoard').getByRole('button',{name:'برنامج جديد',exact:true}).click();
   await page.locator('#editor.visible').waitFor();
   await page.locator('#docTitle').fill('برنامج اختبار الموافقة');

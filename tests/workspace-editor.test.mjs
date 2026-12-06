@@ -54,13 +54,12 @@ test('opening an original prepopulates documented source fields without inventin
  assert.match(appScript,/if\(existing&&!options\.forceNew\)\{[\s\S]*?hydrateNativeA4Evidence\(existing,sourceId,connection,sameEditor\)[\s\S]*?if\(sameEditor\(\)\)edit\(updated\)/);
 });
 
-test('five primary navigation pages including Forms exist and Settings is separate',()=>{
- assert.match(appScript,/\['home','الرئيسية'\],\['documents','سجلاتي'\],\['forms','إنشاء جديد'\],\['students','الطلاب'\],\['more','المزيد'\]/);
- assert.match(page,/#workspaceNav\{grid-template-columns:repeat\(5,minmax\(0,1fr\)\)!important/);
- assert.match(appScript,/if\(id==='forms'\)\{if\(docsCanReplaceEditor\(\)\)openDocsView\('templates'\);return\}/);
+test('the work table is the signed-in home and creation reuses the editor',()=>{
+ assert.ok(appScript.includes("['home','جدول أعمالي']"));
+ assert.ok(appScript.includes("()=>docsOpenWorksTable({replace:true})"));
+ assert.ok(appScript.includes("newWork:()=>docsOpenWorkComposer()"));
  assert.match(appScript,/workspacePages\.messages/);
  assert.ok(appScript.includes("['المتابعة اليومية','المواعيد والمهام والحالات',()=>workspaceGoto('followup')]"));
- assert.ok(appScript.includes("if(id==='documents'){docsCategoryGroup=null;activateDocsTab('all');openDocsView('works');return}"));
  assert.match(appScript,/settingsButton\.onclick=\(\)=>workspaceGoto\('settings'\)/);
  assert.match(appScript,/workspacePages\.documents\.append\(recordsHeader,selector,originalWorks,docsGuidancePanel,originalArchive,review\)/);
  assert.match(appScript,/workspacePages\.home\.append\(originalHero,categoryPanel,premiumMetrics,dailyBrief,workCenter,latestHeading,cards\)/);

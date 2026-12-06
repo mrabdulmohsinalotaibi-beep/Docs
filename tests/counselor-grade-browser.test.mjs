@@ -1,3 +1,4 @@
+import {openSections} from './work-hub-fixture-nav.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
@@ -35,7 +36,7 @@ test('a counselor reviews current/prior grades, checks the student file and reco
     page.on('request',r=>sent.push(r.url()+' '+(r.postData()||'')));
     page.on('dialog',dialog=>dialog.accept());
     await page.goto(origin);await page.locator('#appMain').waitFor({state:'visible'});
-    await page.locator('#docsCompactHomeGrid [data-home-group=student-affairs]').click();
+    await openSections(page);await page.locator('#docsCompactHomeGrid [data-home-group=student-affairs]').click();
     await page.locator('#workspace-section [data-subsection=achievement]').click();
     const gradeTool=page.locator('#docsLocalGradeAnalysis'),tool=page.locator('#docsCounselorGradeReview');
     await gradeTool.locator('[data-grade-file]').setInputFiles({name:'current.csv',mimeType:'text/csv',buffer:Buffer.from('رقم الطالب,اسم الطالب,رياضيات,علوم\n٠٠١٠١,PRIVATE_CELL,48,59\n00102,من الملف فقط,91,98\n00103,تكرار,22,22\n00103,تكرار,22,22\n77711,لا تطابق,30,34')});

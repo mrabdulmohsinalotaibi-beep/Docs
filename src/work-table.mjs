@@ -124,6 +124,11 @@ export function workTableShownColumns(columns,shown){
  if(!Array.isArray(shown))return columns;
  return {builtins:Object.fromEntries(Object.entries(columns.builtins).map(([id,c])=>[id,{...c,hidden:id!=='title'&&!shown.includes(id)}])),custom:columns.custom.map(c=>({...c,hidden:!shown.includes(c.id)}))};
 }
+const workStarterViews=[
+ {id:'d0c50001',name:'كل الأعمال',...workTableDefaults()},
+ {id:'d0c50002',name:'أعمال مرتبطة بالطلاب',rules:[{field:'linked',op:'is',value:'linked'}]},
+ {id:'d0c50003',name:'الخطط والبرامج',rules:[{field:'section',op:'is',value:'plans'}]}
+];
 export function workTableSaved(input){
  return (Array.isArray(input)?input:[]).slice(0,20).filter(v=>v&&typeof v.id==='string'&&/^[a-f0-9-]{8,50}$/.test(v.id)&&typeof v.name==='string'&&v.name.trim()).map(v=>({id:v.id,name:v.name.trim().slice(0,55),...workTableNormalize(v)}));
 }
@@ -937,7 +942,7 @@ export function mountWorkTable({root,storage,key,readRows,openRow,newWork,openLi
    const k=key(); const reset=k!==ownerKey;
    if(reset){ownerKey=k;opened=false;foldedGroups.clear();selecting=false;selectedRows.clear();batchUndo=null;grid.scrollLeft=0;view='table';group='kind';showAllGroups=false;expandedChips=false;exportStatus.textContent='';criteria.open=false;moreFilters.open=false;search='';query.value='';limit=50;
     const persisted=read('active',null);state=persisted?.state?workTableNormalize(persisted.state):workTableDefaults();
-    saved=workTableSaved(read('views',[]));chosen=saved.some(x=>x.id===persisted?.chosen)?persisted.chosen:'';
+    saved=workTableSaved(read('views',workStarterViews));chosen=saved.some(x=>x.id===persisted?.chosen)?persisted.chosen:'';
    }
    columnConfig=workColumnConfig(readColumns?.());
    layoutButton.disabled=!canEditMetadata?.();

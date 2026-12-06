@@ -1,3 +1,4 @@
+import {openSections} from './work-hub-fixture-nav.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
@@ -46,7 +47,7 @@ test('private impact cards use actual measurements and the public PDF includes o
      return {all,personal};
     },user.id);
     await page.waitForLoadState('networkidle');await page.reload();await page.locator('#appMain').waitFor({state:'visible'});
-    await page.locator('#docsCompactHomeGrid [data-home-group="documentation"]').click();
+    await openSections(page);await page.locator('#docsCompactHomeGrid [data-home-group="documentation"]').click();
     await page.locator('#workspace-section [data-subsection="portfolio"]').click();
     await page.locator('#workspace-section [data-section-action="main"]').click();
     await page.getByLabel('فترة ملف الإنجاز').selectOption('all');
