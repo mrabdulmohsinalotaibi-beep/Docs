@@ -51,3 +51,31 @@
 #docsWorksTable .work-table-pick-values input{width:18px;min-height:18px;height:18px;margin:0;accent-color:var(--hulul-accent,#d49248)}
 #docsWorksTable .work-table-pick-values label small{color:var(--hulul-muted,#806854)}
 #docsWorkColumnFilter form>p{margin-block:8px}
+#docsWorksTable [hidden]{display:none!important}
+#docsWorksTable .work-report-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:4px;background:#ece9e0;border-radius:14px}
+#docsWorksTable .work-report-tabs button{background:transparent;color:#484443;border:1px solid transparent;border-radius:10px;font-weight:750}
+#docsWorksTable .work-report-tabs button[aria-pressed=true]{background:#484443;color:#fff;border-color:#484443}
+#docsWorksTable .work-report-insights,#docsWorksTable .work-report-export{display:grid;gap:10px;min-width:0}
+#docsWorksTable .work-report-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#docsWorksTable .work-report-card{padding:clamp(10px,2vw,18px);border:1px solid var(--hulul-border,#a49c93);border-radius:14px;min-width:0}
+#docsWorksTable .work-report-card h3{margin:0 0 6px;font-size:1rem}
+#docsWorksTable .work-report-completion{display:flex;align-items:center;gap:14px;background:var(--hulul-raised,#ece9e0)}
+#docsWorksTable .work-report-dial{display:grid;place-items:center;flex:0 0 76px;aspect-ratio:1;background:conic-gradient(#484443 var(--work-percent),#d0c8bc 0);border-radius:50%}
+#docsWorksTable .work-report-dial strong{display:grid;place-items:center;width:58px;height:58px;background:#fff;color:#484443;border-radius:50%}
+#docsWorksTable .work-report-bars,#docsWorksTable .work-report-months{padding:0;margin:8px 0;list-style:none;display:grid;gap:9px}
+#docsWorksTable .work-report-bars li,#docsWorksTable .work-report-months li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;overflow-wrap:anywhere}
+#docsWorksTable .work-report-track{grid-column:1/-1;background:#e6e0d6;border-radius:4px;overflow:hidden;height:7px}
+#docsWorksTable .work-report-track i{display:block;height:100%;background:#645652}
+#docsWorksTable .work-report-card svg{width:100%;max-height:145px;margin-block:4px;background:#ece9e0;border-radius:8px;display:block}
+#docsWorksTable .work-report-card svg polyline{fill:none;stroke:#484443;stroke-width:2}
+#docsWorksTable .work-report-card svg circle{fill:#484443}
+#docsWorksTable .work-report-months{max-height:180px;overflow:auto}
+#docsWorksTable .work-report-months li,#docsWorksTable .work-report-export>div{border-top:1px solid var(--hulul-border,#a49c93);padding-top:6px}
+#docsWorksTable .work-report-export>div{display:grid;gap:7px;justify-items:start}
+@media(max-width:650px){#docsWorksTable .work-report-grid{grid-template-columns:1fr}}
+#docsWorksTable .work-report-tabs{background:var(--hulul-raised,#ece9e0)!important}
+#docsWorksTable .work-report-tabs button[aria-pressed=true]{box-shadow:inset 0 -3px var(--hulul-accent,#8a602d);border-color:var(--hulul-accent,#8a602d)!important}
+#docsWorksTable .work-report-dial{background-image:conic-gradient(var(--hulul-accent,#9d6b39) var(--work-percent),var(--hulul-border,#c7b9a7) 0)!important}
+#docsWorksTable .work-report-track i{background:var(--hulul-accent,#9d6b39)!important}
+#docsWorksTable .work-report-card svg polyline{stroke:var(--hulul-accent,#8a602d);stroke-width:3}
+#docsWorksTable .work-report-card svg circle{fill:var(--hulul-accent,#8a602d)}
