@@ -62,3 +62,25 @@ test('shareable CSV never copies free text; private table excludes content and n
  assert.match(detail,/""سلام"",\n=42/);
  assert.doesNotMatch(detail,/ملاحظات خاصة/);
 });
+
+test('custom fields filter by observed values, numeric bounds, and individual multiselect items',async()=>{
+ const {workTableFilter,workTableAvailableValues,workTableSortRows,workTableGroupRows,workTableShownColumns,workColumnConfig,workTableSaved}=await import('../src/work-table.mjs');
+ const number='col-00000000-0000-4000-8000-000000000101',multi='col-00000000-0000-4000-8000-000000000102';
+ const columns=workColumnConfig({custom:[{id:number,label:'عدد المستفيدين',type:'number'},{id:multi,label:'الجمهور',type:'multi'}]});
+ const rows=[{title:'الأول',status:'active',properties:{[number]:'12',[multi]:'["طلاب","أولياء الأمور"]'}},{title:'الثاني',status:'done',properties:{[number]:'2',[multi]:'["طلاب"]'}},{title:'الثالث',status:'active',properties:{}}];
+ assert.deepEqual(workTableAvailableValues(rows,multi,columns).find(x=>x.value==='طلاب')?.count,2);
+ assert.deepEqual(workTableFilter(rows,{rules:[{field:multi,op:'one-of',values:['أولياء الأمور']}]},'',columns).map(r=>r.title),['الأول']);
+ assert.deepEqual(workTableFilter(rows,{rules:[{field:multi,op:'is-not',value:'طلاب'}]},'',columns).map(r=>r.title),['الثالث']);
+ assert.deepEqual(workTableFilter(rows,{rules:[{field:number,op:'after',value:'٢'}]},'',columns).map(r=>r.title),['الأول']);
+ assert.deepEqual(workTableSortRows(rows,{sorts:[{field:number,dir:'asc'}]},columns).map(r=>r.title),['الثاني','الأول','الثالث']);
+ assert.deepEqual(workTableSortRows(rows,{sorts:[{field:number,dir:'desc'}]},columns).map(r=>r.title),['الأول','الثاني','الثالث']);
+ assert.deepEqual(workTableSortRows(rows,{sorts:[{field:'status',dir:'asc'},{field:'title',dir:'desc'}]},columns).map(r=>r.title),['الثالث','الأول','الثاني']);
+ assert.deepEqual(workTableGroupRows(rows,'status',columns).map(x=>x.rows.length),[2,1]);
+ const views=workTableSaved([{id:'aabbccdd',name:'عرض',rules:[{field:multi,op:'one-of',values:['أولياء الأمور']}],sorts:[{field:number,dir:'desc'}],groupBy:'status',shown:[multi]}]);
+ assert.equal(views[0].rules[0].field,multi);assert.equal(views[0].sorts[0].field,number);assert.equal(views[0].groupBy,'status');
+ const shown=workTableShownColumns(columns,views[0].shown);
+ assert.equal(shown.builtins.title.hidden,false);assert.equal(shown.builtins.date.hidden,true);
+ assert.equal(shown.custom[0].hidden,true);assert.equal(shown.custom[1].hidden,false);
+ const archived={...columns,custom:[columns.custom[0],{...columns.custom[1],archived:true}]};
+ assert.equal(workTableFilter(rows,views[0],'',archived).length,3);
+});

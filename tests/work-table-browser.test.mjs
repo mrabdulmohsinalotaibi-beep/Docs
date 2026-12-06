@@ -6,7 +6,7 @@ import {chromium,webkit} from 'playwright-core';
 import worker from '../worker.js';
 const owner='usr_works_table_fixture';
 const fixture=[{id:'test-works-1',title:'برنامج الانضباط التجريبي',studentName:'طالب تجريبي ألف',studentKey:'fixture-student-1',kind:'برنامج',status:'قيد التنفيذ',hijriDate:'1448/05/18',body:'شاهد تجريبي خاص'},{id:'test-works-2',title:'لقاء تجريبي خاص',student_name:'طالب تجريبي باء',student_key:'fixture-student-2',kind:'لقاء',status:'مكتمل',hijriDate:'1448/05/22'}];
-test('custom work filters keep originals, save variants and open the actual print-ready document',{timeout:60000},async()=>{
+test('custom work filters keep originals, save variants and open the actual print-ready document',{timeout:90000},async()=>{
  const server=createServer(async(req,res)=>{
   const path=new URL(req.url,'http://127.0.0.1').pathname;
   if(path.startsWith('/api/')){
@@ -310,7 +310,78 @@ test('custom work filters keep originals, save variants and open the actual prin
     await root.waitFor();assert.equal(new URL(page.url()).pathname,'/works');
     await page.locator('#workspace-worktable').getByRole('button',{name:'← الرئيسية',exact:true}).click();
     assert.equal(new URL(page.url()).pathname,'/');
-    await page.locator('#docsOpenWorksTable').waitFor();assert.deepEqual(unexpectedErrors(),[]);
+    if(width===390){
+     await page.locator('#docsOpenWorksTable').click();
+     // Filter the actual custom field, then configure a named view without changing the default columns.
+     await root.getByRole('button',{name:'مسح كل الفلاتر'}).click();
+     await root.getByRole('button',{name:'فلترة',exact:true}).click();
+     await drawer.getByText('الأعمدة المخصصة',{exact:true}).click();
+     await drawer.getByRole('button',{name:'فلترة عدد المستفيدين',exact:true}).click();
+     await quick.getByRole('checkbox',{name:'12',exact:true}).check();
+     await quick.getByRole('button',{name:'تطبيق',exact:true}).click();
+     await drawer.getByRole('button',{name:'إغلاق',exact:true}).click();
+     assert.equal(await root.locator('tbody .work-table-link').count(),1);
+     assert.equal(await root.getByRole('button',{name:fixture[1].title,exact:true}).count(),1);
+     await root.getByRole('button',{name:'مسح كل الفلاتر'}).click();
+     await root.getByRole('button',{name:'العروض المحفوظة',exact:true}).click();
+     const vDialog=root.getByRole('dialog',{name:'العروض المحفوظة'});
+     await vDialog.getByRole('button',{name:'إعدادات العرض',exact:true}).click();
+     const setup=root.getByRole('dialog',{name:'إعدادات العرض'});
+     const sortField=setup.getByLabel('عمود الفرز 1',{exact:true});
+     await sortField.selectOption({label:'التاريخ الهجري'});
+     await setup.getByLabel('اتجاه الفرز 1',{exact:true}).selectOption('asc');
+     await setup.getByLabel('تجميع الصفوف حسب',{exact:true}).selectOption('status');
+     await setup.getByRole('checkbox',{name:'التاريخ الهجري',exact:true}).uncheck();
+     await setup.getByRole('button',{name:'تطبيق إعدادات العرض'}).click();
+     await vDialog.getByRole('button',{name:'تحديث العرض',exact:true}).click();
+     await vDialog.getByRole('button',{name:'إغلاق',exact:true}).click();
+     assert.equal(await root.locator('thead').getByText('التاريخ الهجري',{exact:true}).count(),0);
+     assert.deepEqual(await root.locator('tbody .work-table-link').allTextContents(),[fixture[0].title,fixture[1].title]);
+     const firstGroup=root.locator('.work-group-toggle').first();
+     await firstGroup.click();
+     assert.equal(await root.locator('tbody .work-table-link').count(),1);
+     await firstGroup.click();
+     assert.equal(await root.locator('tbody .work-table-link').count(),2);
+     await settleFixture();await page.reload();await page.locator('#appMain').waitFor({state:'visible'});
+     await root.locator('.work-group-toggle').first().waitFor();
+     assert.equal(await root.locator('thead').getByText('التاريخ الهجري',{exact:true}).count(),0);
+     await root.getByRole('button',{name:'العروض المحفوظة',exact:true}).click();
+     await vDialog.getByRole('combobox',{name:'العروض المحفوظة',exact:true}).selectOption('');
+     await vDialog.getByRole('button',{name:'إغلاق',exact:true}).click();
+     assert.equal(await root.locator('thead').getByText('التاريخ الهجري',{exact:true}).count(),1);
+     assert.equal(await root.locator('.work-group-toggle').count(),0);
+     // Compare batch save and undo against real IndexedDB, not the rendered counts alone.
+     await pressTool('تحديد صفوف');
+     for(const doc of fixture)await root.getByRole('checkbox',{name:'تحديد السجل: '+doc.title,exact:true}).check();
+     await root.getByRole('button',{name:'تعديل المحدد',exact:true}).click();
+     const batch=root.getByRole('dialog',{name:'معاينة التعديل الجماعي'});
+     await batch.getByLabel('الحقل للتعديل الجماعي',{exact:true}).selectOption('status');
+     await batch.getByLabel('القيمة الجديدة للجميع',{exact:true}).selectOption('overdue');
+     const readBatch=()=>page.evaluate(({owner,ids})=>new Promise((ok,no)=>{
+      const q=indexedDB.open('athat-docs-unified-v2-'+owner);q.onerror=()=>no(q.error);
+      q.onsuccess=()=>{const db=q.result,tx=db.transaction(['documents','cloudSnapshots']),result=[];
+       for(const id of ids){const d=tx.objectStore('documents').get(id),m=tx.objectStore('cloudSnapshots').get('work-table-meta:local:'+id);result.push([d,m])}
+       tx.oncomplete=()=>{db.close();ok(result.map(([d,m])=>[d.result?.status,m.result?.workStatus||'']))};tx.onabort=()=>no(tx.error);
+      };
+     }),{owner,ids:fixture.map(r=>r.id)});
+     const beforeBatch=await readBatch();
+     await batch.getByRole('button',{name:'اعتماد التعديل الجماعي',exact:true}).click();
+     await root.getByRole('button',{name:'تراجع عن آخر تعديل جماعي',exact:true}).waitFor();
+     const applied=await readBatch();
+     assert.deepEqual(applied,beforeBatch.map(([original])=>[original,'overdue']));
+     const firstStatus=root.getByLabel('حالة العمل · '+fixture[0].title,{exact:true});
+     await firstStatus.selectOption('done');
+     await root.getByText('تم حفظ التعديل في الجدول.',{exact:true}).waitFor();
+     await root.getByRole('button',{name:'تراجع عن آخر تعديل جماعي',exact:true}).click();
+     await root.getByText('تغيّرت قيمة أحد السجلات بعد فتح التعديل. لم يُستبدل شيء.',{exact:true}).waitFor();
+     assert.deepEqual(await readBatch(),[[beforeBatch[0][0],'done'],[beforeBatch[1][0],'overdue']]);
+     await firstStatus.selectOption('overdue');
+     await root.getByText('تم حفظ التعديل في الجدول.',{exact:true}).waitFor();
+     await root.getByRole('button',{name:'تراجع عن آخر تعديل جماعي',exact:true}).click();
+     await root.getByText('تم التراجع عن التعديل الجماعي.',{exact:true}).waitFor();
+     assert.deepEqual(await readBatch(),beforeBatch);
+    }
+    await page.locator('#docsOpenWorksTable').waitFor({state:'attached'});assert.deepEqual(unexpectedErrors(),[]);
    }finally{await page.close();}
   }
  }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}

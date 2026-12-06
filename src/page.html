@@ -8136,6 +8136,40 @@ async function docsSaveTableMetadata(row,field,value,propertyId=''){
  if(saved.workKind||saved.workStatus||Object.keys(saved.workProperties).length)docsTableMetaRows.set(metaId,saved);else docsTableMetaRows.delete(metaId);
 }
 
+// A batch only changes on-device table classifications. The original documents and approval remain unchanged.
+async function docsApplyWorkTableBatch(items){
+ const owner=activeUser,connection=db;
+ if(!docsTableMetaReady||!owner||!connection||!docsTableMetaCurrent(owner,connection))throw Error('افتح حسابك أولًا.');
+ if(!Array.isArray(items)||!items.length||items.length>100)throw Error('حدد من سجل واحد إلى ١٠٠ سجل.');
+ const activeIds=new Set(docsAccountOriginals().map(d=>docsTableMeta.workTableMetadataId(d)).filter(Boolean));
+ const field=items[0]?.field,property=field==='kind'?'workKind':field==='status'?'workStatus':'';
+ const allowed=v=>typeof v==='string'&&v===v.trim()&&v.length<=(field==='kind'?180:30)&&(field!=='status'||!v||Object.hasOwn(docsTableMeta.WORK_TABLE_EDITABLE_STATUS,v));
+ if(!property||new Set(items.map(x=>x?.id)).size!==items.length||items.some(x=>!x||x.field!==field||!activeIds.has(x.id)||!allowed(x.value)||!allowed(x.expected)))throw Error('تغيّر أحد السجلات أو تعذرت مطابقة التعديل. لم يتغيّر شيء.');
+ ++docsTableMetaEpoch;
+ const updates=await new Promise((resolve,reject)=>{
+  const tx=connection.transaction('cloudSnapshots','readwrite'),store=tx.objectStore('cloudSnapshots'),results=[];
+  let error;
+  const abort=message=>{error=Error(message);tx.abort()};
+  for(const item of items){
+   const req=store.get(item.id);
+   req.onsuccess=()=>{
+    if(error)return;
+    if(!docsTableMetaCurrent(owner,connection))return abort('تغيّر الحساب. لم يتغيّر شيء.');
+    const old=req.result;
+    if(old&&!docsTableMeta.workTableMetadataValid(old,owner))return abort('تعذّر التحقق من أحد السجلات. لم يتغيّر شيء.');
+    if((old?.[property]||'')!==item.expected)return abort('تغيّرت قيمة أحد السجلات بعد فتح التعديل. لم يُستبدل شيء.');
+    const next={id:item.id,kind:docsTableMeta.WORK_TABLE_METADATA_KIND,owner,workKind:old?.workKind||'',workStatus:old?.workStatus||'',workProperties:docsTableMeta.workColumnProperties(old?.workProperties)};
+    next[property]=item.value;
+    if(next.workKind||next.workStatus||Object.keys(next.workProperties).length){store.put(next);results.push([item.id,next]);}
+    else{store.delete(item.id);results.push([item.id,null]);}
+   };
+  }
+  tx.oncomplete=()=>resolve(results);tx.onabort=()=>reject(error||tx.error||Error('لم تُحفظ التعديلات.'));
+ });
+ if(!docsTableMetaCurrent(owner,connection))throw Error('تغيّر الحساب أثناء إغلاق العملية.');
+ for(const [id,value] of updates){if(value)docsTableMetaRows.set(id,value);else docsTableMetaRows.delete(id);}
+ return items.map(item=>({...item,expected:item.value,value:item.expected}));
+}
 async function docsSaveColumnConfig(columns){
  const owner=activeUser,connection=db;
  if(!docsTableMetaReady||!docsTableMetaCurrent(owner,connection))throw Error('افتح حسابك أولًا.');
@@ -8247,7 +8281,7 @@ async function docsWorkTrashChange(row,restore=false){
 
 let docsTableVisit=null;
 docsWorksTableInstance=window.docsWorkTable.mountWorkTable({
- root:docsWorksTableElement,readColumns:()=>docsTableMetaDb===db&&docsTableMetaOwner===activeUser?docsTableColumnConfig:null,saveColumns:docsSaveColumnConfig,saveProperty:docsSaveColumnProperty,canTrash:row=>Boolean(docsWorkTrashTarget(row.original)),trashScope:row=>docsWorkTrashTarget(row.original)?.scope,trashRow:docsWorkTrashChange,listTrash:docsWorkTrashList,restoreRow:entry=>docsWorkTrashChange(entry,true),saveRowMetadata:docsSaveTableMetadata,canEditMetadata:()=>docsTableMetaReady&&docsTableMetaDb===db&&docsTableMetaOwner===activeUser,storage:localStorage,key:()=>activeUser?'docs-work-table-v1:'+activeUser+':':'',
+ root:docsWorksTableElement,readColumns:()=>docsTableMetaDb===db&&docsTableMetaOwner===activeUser?docsTableColumnConfig:null,saveColumns:docsSaveColumnConfig,saveProperty:docsSaveColumnProperty,canTrash:row=>Boolean(docsWorkTrashTarget(row.original)),trashScope:row=>docsWorkTrashTarget(row.original)?.scope,trashRow:docsWorkTrashChange,listTrash:docsWorkTrashList,restoreRow:entry=>docsWorkTrashChange(entry,true),saveRowMetadata:docsSaveTableMetadata,saveBatch:docsApplyWorkTableBatch,canEditMetadata:()=>docsTableMetaReady&&docsTableMetaDb===db&&docsTableMetaOwner===activeUser,storage:localStorage,key:()=>activeUser?'docs-work-table-v1:'+activeUser+':':'',
  readRows:()=>{
  const nameByKey=new Map(studentIndexOwner===activeUser&&studentIndexConnection===db?studentIndex.map(student=>[student.key,student.name]):[]);
  return docsAccountOriginals().map(original=>{
