@@ -1,3 +1,4 @@
+import {openSections} from './work-hub-fixture-nav.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
@@ -36,7 +37,7 @@ test('contextual drafts for minutes and reports require consent and do not modif
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto('http://127.0.0.1:'+server.address().port);
   await page.locator('#appMain').waitFor({state:'visible'});
-  await page.locator('#docsEditorialHome [data-editorial=works]').click();
+  await openSections(page);await page.locator('#docsEditorialHome [data-editorial=works]').click();
   const card=page.locator('#docs article').filter({hasText:'محضر لجنة تجريبي'});
   await card.getByRole('button',{name:'قراءة المستند',exact:true}).click();
   await page.locator('#docsWorkArticle [data-edit]').click();
@@ -65,7 +66,7 @@ test('contextual drafts for minutes and reports require consent and do not modif
   if(await cloud.isVisible())await cloud.getByRole('button',{name:'إغلاق',exact:true}).click();
   if(await page.locator('#docsWorkArticle').isVisible())await page.locator('#docsWorkArticle [data-close]').click();
 
-  await page.locator('#docsFixedHome').click();
+  await openSections(page);
   await page.locator('#docsEditorialHome [data-editorial="forms"]').click();
   await page.locator('#groups button').filter({hasText:'سجل التقارير الإرشادية في نور'}).click();
   await page.locator('#templates button').getByText('تقرير الإنجاز الأسبوعي',{exact:true}).click();

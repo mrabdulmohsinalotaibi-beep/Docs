@@ -137,12 +137,14 @@ jobs:
                       try{await page.locator('#appMain').waitFor({state:'visible',timeout:15000})}catch(e){console.error('Mock login diagnostic '+label,await page.locator('#authMsg').textContent(), 'online=',await page.evaluate(()=>navigator.onLine));throw e}
                       await waitForPredicate(page,name=>document.querySelector('#accountName')?.textContent===name,user.name);
                       await page.locator('#docsFixedHome').waitFor({state:'visible'});
+                      await expect(page.locator('#workspace-worktable')).toBeVisible();
+                      assert.equal(new URL(page.url()).pathname,'/works');
                       assert.equal(await page.locator('#workspaceNav').isVisible(),false);
                       assert.equal(await page.locator('#docsCompactHomeGrid button').count(),6);
-                      assert.equal(await page.locator('#docsFixedMenu nav button').count(),6);
+                      assert.equal(await page.locator('#docsFixedMenu nav button[data-primary-group]').count(),6);
                       // Both fixed navigation surfaces must resolve the distinct record views.
                       for(const [id,title] of [['achievement','التحصيل الدراسي'],['reports','التقارير والتحليلات']]){
-                        await page.locator('#docsFixedHome').click();
+                        await page.locator('#docsFixedMenu summary').click();await page.locator('#docsSectionsMenu').click();
                         await page.locator('#docsCompactHomeGrid [data-home-group="'+{"work":"management","plans":"management","students":"student-affairs","behavior":"student-affairs","cases":"student-affairs","achievement":"student-affairs","committees":"communication","records":"documentation","reports":"documentation","portfolio":"documentation","tools":"education","settings":"configuration"}[id]+'"]').click();await page.locator('#workspace-section [data-subsection="'+id+'"]').click();
                         await expect(page.locator('#workspace-section')).toBeVisible();
                         await page.locator('#workspace-section [data-section-action="main"]').click();
@@ -155,12 +157,15 @@ jobs:
                         await expect(page.locator('#workspace-section')).toBeVisible();
                         await page.locator('#workspace-section [data-section-action="main"]').click();
                         await expect(page.locator('#workspace-category [data-category-title]')).toHaveText(title);
-                        await page.locator('#docsFixedHome').click();
+                        await page.locator('#docsFixedMenu summary').click();await page.locator('#docsSectionsMenu').click();
                       }
                       const navigate=async tab=>{
-                        if(tab==='home'||tab==='forms'){
+                        if(tab==='home'){
                           await page.locator('#docsFixedHome').click();
-                          if(tab==='forms')await page.locator('#docsEditorialHome [data-editorial="forms"]').click();
+                        }else if(tab==='forms'){
+                          await page.locator('#docsFixedHome').click();
+                          await page.locator('#docsWorksTable').getByRole('button',{name:'＋ عمل جديد',exact:true}).click();
+                          await page.locator('#docsNewWorkDialog').getByRole('button',{name:'جميع النماذج',exact:true}).click();
                         }else{
                           await page.locator('#docsFixedMenu summary').click();
                           const label={documents:'السجلات الرسمية',students:'ملف الطالب 360',more:'الأدوات الذكية'}[tab];
@@ -175,7 +180,8 @@ jobs:
                       for(const tab of ['documents','forms','students','more','home']){
                         const button=page.locator('#workspaceNav [data-workspace="'+tab+'"]');
                         await navigate(tab);
-                        assert.equal(await button.getAttribute('aria-current'),'page');
+                        if(!['documents','forms'].includes(tab))assert.equal(await button.getAttribute('aria-current'),'page');
+                        if(tab==='home')await expect(page.locator('#workspace-worktable')).toBeVisible();
                         if(tab==='documents')await expect(page.locator('#workspace-documents')).toBeVisible();
                         if(tab==='forms')await expect(page.locator('#workspace-forms #docsUnifiedTemplate')).toBeVisible();
                         if(tab==='more'){
@@ -334,7 +340,7 @@ jobs:
                     await page.locator('#submitAuth').click();
                     await page.locator('#appMain').waitFor({state:'visible'});
                     await waitForPredicate(page,name=>document.querySelector('#accountName')?.textContent===name,first.name);
-                    await page.locator('#docsFixedHome').click();
+                    await page.locator('#docsFixedMenu summary').click();await page.locator('#docsSectionsMenu').click();
                     await page.locator('[data-editorial="works"]').click();
                     const savedTitle='Fixture document 0 '+label;
                     await page.locator('#search').fill(savedTitle);

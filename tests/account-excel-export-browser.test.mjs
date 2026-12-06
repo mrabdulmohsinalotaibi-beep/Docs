@@ -1,3 +1,4 @@
+import {openSections} from './work-hub-fixture-nav.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
@@ -31,7 +32,7 @@ test('account storage downloads a private or redacted Excel workbook without cha
    const database=await new Promise((resolve,reject)=>{const r=indexedDB.open('athat-docs-unified-v2-'+owner);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)});
    try{await new Promise((resolve,reject)=>{const tx=database.transaction('documents','readwrite');tx.objectStore('documents').put({id:'mock-excel-001',title:'TEST_PRIVATE_STUDENT_MARKER',kind:'عمل',status:'مسودة',fields:{note:'=1+1'}});tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);});}finally{database.close();}
   },owner);
-  await page.locator('#docsCompactHomeGrid').getByRole('button',{name:/الإعدادات/}).click();
+  await openSections(page);await page.locator('#docsCompactHomeGrid').getByRole('button',{name:/الإعدادات/}).click();
   await page.getByRole('button',{name:/الحفظ والاستعادة.*النسخ الاحتياطية/}).click({timeout:7000});
   await page.locator('#dsPanelStorage details').filter({hasText:'خيارات متقدمة'}).locator('summary').click();
   const download=async id=>{

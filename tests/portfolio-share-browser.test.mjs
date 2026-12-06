@@ -1,3 +1,4 @@
+import {openSections} from './work-hub-fixture-nav.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
@@ -39,7 +40,7 @@ test('the actual portfolio preview and A4 print carry aggregates, not private re
      });}finally{db.close();}
     },user.id);
     await page.reload();await page.locator('#appMain').waitFor({state:'visible'});
-    await page.locator('#docsCompactHomeGrid [data-home-group="documentation"]').click();
+    await openSections(page);await page.locator('#docsCompactHomeGrid [data-home-group="documentation"]').click();
     await page.locator('#workspace-section [data-subsection="portfolio"]').click();
     await page.locator('#workspace-section [data-section-action="main"]').click();
     await page.getByLabel('فترة ملف الإنجاز').selectOption('custom');

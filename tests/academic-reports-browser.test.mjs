@@ -1,3 +1,4 @@
+import {openSections} from './work-hub-fixture-nav.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
@@ -51,9 +52,9 @@ test('academic records and school reports are distinct, usable and scoped on pho
    const page=await browser.newPage({viewport,serviceWorkers:'block'}),errors=[];
    page.setDefaultTimeout(8000);
    const section=page.locator('#workspace-section');
-   const home=()=>page.locator('#docsFixedHome').click();
+   const home=()=>openSections(page);
    const jump=async(group,sub)=>{
-    await page.locator('#docsCompactHomeGrid [data-home-group="'+group+'"]').click();
+    await openSections(page);await page.locator('#docsCompactHomeGrid [data-home-group="'+group+'"]').click();
     await section.locator('[data-subsection="'+sub+'"]').click();
    };
    try{
