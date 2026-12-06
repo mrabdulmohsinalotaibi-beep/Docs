@@ -6089,7 +6089,7 @@ workspaceGoto=function(target){
  docsStudentPanel.hidden=target!=='students';
  $('showDocsAgain').hidden=target!=='students';
  $('showStudent360').hidden=target==='students';
- const selectedNav=['documents','category','article'].includes(target)?'documents':['messages','settings','admin','followup','measure'].includes(target)?'more':target;for(const b of workspaceNav.querySelectorAll('button[data-workspace]'))b.setAttribute('aria-current',b.dataset.workspace===selectedNav?'page':'false');
+ const selectedNav=['documents','category','article','worktable'].includes(target)?'documents':['messages','settings','admin','followup','measure'].includes(target)?'more':target;for(const b of workspaceNav.querySelectorAll('button[data-workspace]'))b.setAttribute('aria-current',b.dataset.workspace===selectedNav?'page':'false');
  if(target==='documents'&&activeUser){if(['editor','templates','programs'].includes(docsView))openDocsView('works');draw()}if(target==='home'&&activeUser)refreshModernHome().catch(()=>{});
  if(target==='messages'){messagesOnOpen().catch(e=>messageNotice('تعذر تحميل المركز: '+e.message))}
  if(target==='settings')document.dispatchEvent(new Event('athat-docs-settings-open'));if(target==='followup'&&activeUser){refreshModernHome().catch(()=>{});docsRenderDailyBrief().catch(()=>{});docsFieldworkMetricsRefresh().catch(()=>{})}window.scrollTo(0,0);docsMain.scrollTop=0;
@@ -8087,7 +8087,9 @@ const docsWorksTableSection=document.createElement('section');
 docsWorksTableSection.id='workspace-worktable';docsWorksTableSection.className='workspace-page';docsWorksTableSection.hidden=true;
 const docsWorksTableElement=document.createElement('section');
 docsWorksTableElement.id='docsWorksTable';docsWorksTableElement.className='panel';
-workspacePages.worktable=docsWorksTableSection;docsWorksTableSection.append(docsWorksTableElement);docsMain.append(docsWorksTableSection);
+const docsWorkTableHome=document.createElement('button');docsWorkTableHome.type='button';docsWorkTableHome.className='btn';
+docsWorkTableHome.textContent='← الرئيسية';docsWorkTableHome.onclick=()=>workspaceGoto('home');
+workspacePages.worktable=docsWorksTableSection;docsWorksTableSection.append(docsWorkTableHome,docsWorksTableElement);docsMain.append(docsWorksTableSection);
 const docsTableStatuses={approved:'معتمد',done:'مكتمل',active:'قيد التنفيذ',required:'مسودة أو مطلوب',overdue:'متأخر',archived:'مؤرشف',unknown:'غير محدد'};
 let docsTableVisit=null;
 docsWorksTableInstance=window.docsWorkTable.mountWorkTable({
@@ -8117,15 +8119,35 @@ docsWorksTableInstance=window.docsWorkTable.mountWorkTable({
   d.addEventListener('close',()=>{d.remove();docsTableVisit=null},{once:true});document.body.append(d);d.showModal();
  }
 });
+const docsWorkTablePath='/works';
 function docsOpenWorksTable(){
- if(!activeUser||!db)return;workspaceGoto('worktable');
+ if(!activeUser||!db||!docsCanReplaceEditor())return false;
+ if(location.pathname!==docsWorkTablePath)history.pushState(history.state,'',docsWorkTablePath);
+ workspaceGoto('worktable');
  loadGuidanceRecords().catch(()=>{});loadMigratedA4().catch(()=>{});
+ return true;
 }
 const docsWorkTableGo=document.createElement('button');docsWorkTableGo.type='button';docsWorkTableGo.id='docsOpenWorksTable';docsWorkTableGo.textContent='جدول أعمالي';docsWorkTableGo.onclick=docsOpenWorksTable;
 editorialHome.querySelector('.docs-editorial-links').append(docsWorkTableGo);
 const docsWorkTableGoFromList=docsWorkTableGo.cloneNode(true);docsWorkTableGoFromList.id='docsOpenWorksTableFromList';docsWorkTableGoFromList.onclick=docsOpenWorksTable;$('documentsTabs').after(docsWorkTableGoFromList);
 const docsBeforeTableGoto=workspaceGoto;
-workspaceGoto=function(target){docsBeforeTableGoto(target);if(activeWorkspace==='worktable'&&activeUser)docsWorksTableInstance.refresh()};
+workspaceGoto=function(target){
+ docsBeforeTableGoto(target);
+ if(!activeUser)return;
+ if(activeWorkspace==='worktable'){
+  if(location.pathname!==docsWorkTablePath)history.replaceState(history.state,'',docsWorkTablePath);
+  docsWorksTableInstance.refresh();
+ }else if(!['article','forms'].includes(activeWorkspace)&&location.pathname===docsWorkTablePath){
+  history.replaceState(history.state,'','/');
+ }
+};
+document.addEventListener('athat-docs-login',()=>{if(location.pathname===docsWorkTablePath)docsOpenWorksTable()});
+window.addEventListener('popstate',()=>{
+ if(!activeUser||!db)return;
+ if(location.pathname===docsWorkTablePath){
+  if(activeWorkspace!=='worktable'&&!docsOpenWorksTable())history.replaceState(history.state,'','/');
+ }else if(activeWorkspace==='worktable'||(activeWorkspace==='article'&&docsArticleBack==='worktable'))workspaceGoto('home');
+});
 document.addEventListener('athat-docs-logout',()=>{if(docsTableVisit?.open)docsTableVisit.close();docsWorksTableInstance?.clear()});
 
 const editorialSummary=document.createElement('section');editorialSummary.id='docsEditorialSummary';editorialSummary.setAttribute('aria-label','ملخص الأعمال المتاحة');editorialSummary.innerHTML='<div class="docs-home-counts"><button type="button" data-home-count="all"><strong>—</strong><span>جميع الأعمال</span></button><button type="button" data-home-count="done"><strong>—</strong><span>المكتملة</span></button><button type="button" data-home-count="active"><strong>—</strong><span>قيد التنفيذ</span></button></div><p class="muted" data-home-coverage>ملخص الأعمال المتاحة على الجهاز</p>';for(const b of editorialSummary.querySelectorAll('button'))b.onclick=()=>{if(!activeUser||!db)return;const rows=docsAccountOriginals(),kind=b.dataset.homeCount;docsOpenOriginalList(b.querySelector('span').textContent,rows.filter(row=>kind==='all'||(kind==='done'?['done','approved'].includes(docsWorkStatus(row)):docsWorkStatus(row)==='active')))};

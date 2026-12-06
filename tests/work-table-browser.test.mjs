@@ -52,16 +52,19 @@ test('custom work filters keep originals, save variants and open the actual prin
     const visit=page.locator('#docsTableVisit');await visit.waitFor();
     assert.doesNotMatch(await visit.textContent(),/لقاء تجريبي خاص|شاهد تجريبي خاص/);
     await visit.getByRole('button',{name:'إغلاق'}).click();
-    await page.reload();await page.locator('#appMain').waitFor({state:'visible'});
-    await page.locator('#docsOpenWorksTable').click();await root.getByRole('button',{name:fixture[1].title}).waitFor();
+    assert.equal(new URL(page.url()).pathname,'/works');
+    await page.goto(origin+'/works');await page.locator('#appMain').waitFor({state:'visible'});
+    await root.getByRole('button',{name:fixture[1].title}).waitFor();
     assert.equal(await root.locator('tbody tr').count(),1);
     assert.equal(await root.evaluate(el=>el.scrollWidth<=el.clientWidth+2),true);
     await root.getByRole('button',{name:fixture[1].title}).click();
     const article=page.locator('#docsWorkArticle');await article.locator('[data-print]:enabled').waitFor();
     assert.equal(await article.locator('#docsWorkArticleTitle').textContent(),fixture[1].title);
     await article.locator('[data-close]').click();
-    await root.waitFor();
-    assert.deepEqual(errors,[]);
+    await root.waitFor();assert.equal(new URL(page.url()).pathname,'/works');
+    await page.locator('#workspace-worktable').getByRole('button',{name:'← الرئيسية',exact:true}).click();
+    assert.equal(new URL(page.url()).pathname,'/');
+    await page.locator('#docsOpenWorksTable').waitFor();assert.deepEqual(errors,[]);
    }finally{await page.close();}
   }
  }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}
