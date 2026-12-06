@@ -56,7 +56,9 @@ test('opening an original prepopulates documented source fields without inventin
 
 test('the work table is the signed-in home and creation reuses the editor',()=>{
  assert.ok(appScript.includes("['home','جدول أعمالي']"));
- assert.ok(appScript.includes("()=>docsOpenWorksTable({replace:true})"));
+ const ready=appScript.indexOf("try{docsOpenWorksTable({replace:true})}");
+ assert.ok(ready>=0);
+ assert.ok(appScript.slice(ready,ready+250).includes("$('authGate').hidden=true;$('appMain').hidden=false"));
  assert.ok(appScript.includes("newWork:()=>docsOpenWorkComposer()"));
  assert.match(appScript,/workspacePages\.messages/);
  assert.ok(appScript.includes("['المتابعة اليومية','المواعيد والمهام والحالات',()=>workspaceGoto('followup')]"));
