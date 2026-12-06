@@ -65,7 +65,7 @@ test('mobile workspace preserves routes, recent originals, account isolation and
   }
   await page.setViewportSize({width:390,height:844});
   assert.deepEqual(await page.locator('#docsCompactHomeGrid button').evaluateAll(nodes=>nodes.map(n=>n.dataset.homeGroup)),['management','student-affairs','communication','documentation','education','configuration']);assert.deepEqual(await page.locator('#workspaceNav button[data-workspace]').evaluateAll(nodes=>nodes.map(n=>n.dataset.workspace)),['home','students','more']);assert.equal(await page.locator('#docsEditorialHome #docsMobileRecent').count(),0);assert.equal(await page.locator('#docsEditorialSummary').isVisible(),false);await page.locator('#docsCompactHomeGrid [data-home-group="configuration"]').scrollIntoViewIfNeeded();assert.ok(await page.locator('#docsCompactHomeGrid [data-home-group="configuration"]').evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight+2),'all category controls remain reachable by scrolling');
-  await openSections(page);await page.locator('#docsCompactHomeGrid [data-home-group="management"]').click();
+  await openSections(page);await page.locator('#docsCompactHomeGrid [data-home-group="management"]').click();await page.locator('[data-readiness-schedule]').click();
   await page.locator('#docsWorkdayBoard').waitFor({state:'visible'});
   assert.equal(await page.locator('#docsWorkdayBoard [data-workday-filter]').count(),5);
   assert.equal(await page.locator('#workspace-section [data-subsection="work"]').count(),0,'management must not require a second navigation layer');

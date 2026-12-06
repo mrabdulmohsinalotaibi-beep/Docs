@@ -119,7 +119,7 @@ test('Copper dark branding keeps the mobile and tablet home, menu and theme pref
    if(process.env.DOCS_BRAND_SCREENSHOTS)await page.screenshot({path:process.env.DOCS_BRAND_SCREENSHOTS+'/section-'+width+'.png'});
    await page.locator('#workspace-section .docs-section-crumb').getByRole('button',{name:'الرئيسية',exact:true}).click();
    const manage=page.locator('#docsCompactHomeGrid button[data-home-group=management]');
-   await manage.click();
+   await manage.click();await page.locator('[data-readiness-schedule]').click();
    const workday=page.locator('#docsWorkdayBoard');
    const home=workday.getByRole('button',{name:'الرئيسية',exact:true});
    await home.waitFor({state:'visible'});

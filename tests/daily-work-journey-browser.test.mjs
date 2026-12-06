@@ -75,7 +75,7 @@ test('daily user journey from creating a program and witness to print and verifi
     await page.goto(origin);
     const go=async()=>{
      if(!await page.locator('#docsCompactHomeGrid').isVisible())await openSections(page);
-     await openSections(page);await page.locator('#docsCompactHomeGrid [data-home-group=management]').click();
+     await openSections(page);await page.locator('#docsCompactHomeGrid [data-home-group=management]').click();await page.locator('[data-readiness-schedule]').click();
     };
     const saved=()=>page.locator('#docsEditorSaveStatus[data-state=saved]').waitFor();
     const save=async()=>{
