@@ -38,6 +38,7 @@ test('local screen lock settings, shortcut, guarded recovery, and privacy across
    active=userA;
    const context=await browser.newContext({viewport:{width,height},serviceWorkers:'block'});
    const page=await context.newPage(),errors=[];
+   const settledReload=async()=>{await page.waitForLoadState('networkidle');await page.reload()};
    page.on('pageerror',error=>{
     // WebKit reports canceled fixture GETs as access-control exceptions when a tab reloads or signs out.
     const canceledFixtureRequest=process.env.DOCS_BROWSER_ENGINE==='webkit'&&
@@ -94,13 +95,14 @@ test('local screen lock settings, shortcut, guarded recovery, and privacy across
     await gate.locator('#docsScreenLockNotice').getByText(/تعذّر فتح القفل/).waitFor();
     const retry=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)).retryAt,storageKey(userA));
     assert.ok(retry>0);
-    await page.reload();await gate.waitFor({state:'visible'});
+    await settledReload();await gate.waitFor({state:'visible'});
     // Account-level controls still allow signing out while this screen is hidden.
+    await page.waitForLoadState('networkidle');
     await gate.getByRole('button',{name:'تسجيل الخروج',exact:true}).click();
     await page.locator('#authGate').waitFor({state:'visible'});
     assert.equal(await page.evaluate(k=>localStorage.getItem(k)!==null,storageKey(userA)),true);
-    active=userB;await page.reload();await app.waitFor({state:'visible'});assert.equal(await gate.isVisible(),false);
-    active=userA;await page.reload();await gate.waitFor({state:'visible'});
+    active=userB;await settledReload();await app.waitFor({state:'visible'});assert.equal(await gate.isVisible(),false);
+    active=userA;await settledReload();await gate.waitFor({state:'visible'});
     await gate.getByRole('button',{name:'فتح القفل',exact:true}).waitFor({state:'visible'});
     await unlocked();
     await page.evaluate(id=>localStorage.setItem('athat-docs-local-write-consent-v1-'+id,'no'),userA);
@@ -121,7 +123,7 @@ test('local screen lock settings, shortcut, guarded recovery, and privacy across
     await settings();
     await panel.getByRole('button',{name:'قفل الشاشة الآن'}).click();
     await gate.waitFor({state:'visible'});
-    await page.reload();await gate.waitFor({state:'visible'});
+    await settledReload();await gate.waitFor({state:'visible'});
     await gate.getByText('نسيت عبارة القفل؟',{exact:true}).click();
     const accountPassword=gate.getByLabel('كلمة مرور حساب مستندات الذات',{exact:true});
     await accountPassword.fill('wrong account password');
