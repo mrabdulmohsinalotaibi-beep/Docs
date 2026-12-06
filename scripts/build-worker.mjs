@@ -8,7 +8,12 @@ const pageSource = await readFile(new URL('src/page.html', root), 'utf8');
 const mobileMarker = '<!-- DOCS_MOBILE_DENSITY -->';
 const mobileDensity = await readFile(new URL('src/mobile-density.css', root), 'utf8');
 if(pageSource.split(mobileMarker).length!==2||/<\/style/i.test(mobileDensity))throw Error('Invalid mobile density stylesheet');
-const pageWithDensity = pageSource.replace(mobileMarker, () => '<style id="docs-mobile-density">'+mobileDensity+'</style>');
+const workTableCSS=await readFile(new URL('src/work-table.css',root),'utf8');
+const workTableSrc=(await readFile(new URL('src/work-table.mjs',root),'utf8')).replace(/^export /gm,'');
+const workTableBundle='window.docsWorkTable=(()=>{'+workTableSrc+';return Object.freeze({mountWorkTable});})();';
+const workTableMarker='<!-- DOCS_WORK_TABLE -->';
+if(pageSource.split(workTableMarker).length!==2||/<\/style/i.test(workTableCSS)||/<\/script/i.test(workTableBundle))throw Error('Invalid work table bundle');
+const pageWithDensity = pageSource.replace(mobileMarker, () => '<style id="docs-mobile-density">'+mobileDensity+'</style>').replace(workTableMarker,()=>'<style>'+workTableCSS+'</style><script>'+workTableBundle+'</script>');
 
 const modules = ['fieldwork-case-engine.mjs','fieldwork-case-crypto.mjs','fieldwork-case-encrypted-repository.mjs','fieldwork-case-view.mjs','fieldwork-attendance-import.mjs','professional-portfolio.mjs'];
 const parts = await Promise.all(modules.map(async name => {
