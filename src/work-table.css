@@ -79,3 +79,31 @@
 #docsWorksTable .work-report-track i{background:var(--hulul-accent,#9d6b39)!important}
 #docsWorksTable .work-report-card svg polyline{stroke:var(--hulul-accent,#8a602d);stroke-width:3}
 #docsWorksTable .work-report-card svg circle{fill:var(--hulul-accent,#8a602d)}
+#docsWorksTable .work-table-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+#docsWorksTable .work-table-stats div{grid-template-columns:auto minmax(0,1fr);align-items:center;padding:6px 9px;gap:7px}
+#docsWorksTable .work-table-stats strong{font-size:1.05rem}
+#docsWorksTable .work-filter-bar{display:grid;gap:6px;padding:5px 8px;border:1px solid var(--hulul-border,#bb9878);border-radius:12px;min-width:0}
+#docsWorksTable .work-filter-summary,#docsWorksTable .work-filter-chips,#docsWorksTable .work-filter-dialog-top{display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-width:0}
+#docsWorksTable .work-filter-summary>p{margin-inline-start:auto;font-weight:700;font-size:.9rem}
+#docsWorksTable .work-filter-summary>p small{font-weight:400;font-size:.8rem}
+#docsWorksTable .work-filter-summary button,#docsWorksTable .work-filter-chips button{font-size:.86rem;padding:4px 10px}
+#docsWorksTable .work-filter-active{border-color:var(--hulul-accent,#d49248)!important;box-shadow:inset 0 -2px var(--hulul-accent,#d49248)}
+#docsWorksTable .work-filter-chip{display:inline-flex;align-items:center;gap:6px;line-height:1.2;max-width:100%;overflow-wrap:anywhere}
+#docsWorksTable .work-filter-chip span+span{color:var(--hulul-accent,#d49248);font-size:1.2rem}
+#docsWorksTable .work-filter-dialog-top{justify-content:space-between;margin-bottom:6px}
+#docsWorksTable .work-filter-dialog-top h3{margin:0}
+#docsWorksTable .work-filter-options{display:grid;gap:6px;grid-template-columns:repeat(2,minmax(0,1fr));margin-block:12px}
+#docsWorksTable .work-filter-more,#docsWorksTable .work-filter-sheet .work-table-criteria{margin-block-start:8px;padding:6px 9px;border:1px solid var(--hulul-border,#bb9878);border-radius:9px}
+#docsWorksTable .work-filter-sheet .work-table-rule{grid-template-columns:repeat(2,minmax(0,1fr))}
+#docsWorksTable #docsWorkSavedViews .work-table-actions{margin-block:10px}
+#docsWorksTable .work-filter-info{min-width:44px;padding:3px;margin-inline-start:2px;vertical-align:middle}
+#docsWorksTable #docsWorkFilterDrawer{position:fixed;inset-block:0;inset-inline-start:0;inset-inline-end:auto;margin:0;width:min(420px,50vw);max-width:100%;max-height:100dvh;height:100dvh;border-radius:14px 0 0 14px}
+#docsWorksTable :is(#docsWorkFilterDrawer,#docsWorkColumnFilter,#docsWorkSavedViews)::backdrop{background:rgb(14 10 7 / .23)}
+@media(max-width:600px){
+ #docsWorksTable :is(#docsWorkFilterDrawer,#docsWorkColumnFilter,#docsWorkSavedViews){position:fixed;inset-block-start:auto;inset-block-end:0;inset-inline:0;margin:0;width:100%;max-width:100%;height:auto;max-height:82dvh;padding-bottom:max(12px,env(safe-area-inset-bottom));border-radius:16px 16px 0 0;box-sizing:border-box}
+ #docsWorksTable .work-filter-info{min-width:44px;width:auto;margin:2px 0 0;padding:3px}
+ #docsWorksTable thead th:nth-child(2){display:flex;align-items:center;gap:2px}
+ #docsWorksTable thead th:nth-child(2)>.work-table-column-filter{flex:1;min-width:0}
+ #docsWorksTable .work-filter-summary>p{font-size:.82rem}
+}
+#docsWorksTable .work-filter-edit-status:empty{display:none}
