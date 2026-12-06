@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {workTableDate,workTableDefaults,workTableFilter,workTableNormalize,workTableSaved,workTableMetadataId,workTableMetadataValid} from '../src/work-table.mjs';
+import {workTableDate,workTableDefaults,workTableFilter,workTableNormalize,workTableSaved,workTableAvailableValues,workTableMetadataId,workTableMetadataValid} from '../src/work-table.mjs';
 const rows=Object.freeze([
  Object.freeze({title:'برنامج الانضباط',kind:'برنامج',status:'active',date:'1448-05-18',term:'1448-1',source:'account'}),
  Object.freeze({title:'جلسة متابعة',kind:'جلسة',status:'done',date:'1448-05-28',term:'1448-1',source:'local'}),
@@ -31,4 +31,14 @@ test('metadata keys distinguish originals without rewriting the record type',()=
  assert.equal(workTableMetadataValid(item,'test-owner'),true);
  assert.equal(workTableMetadataValid(item,'other-owner'),false);
  assert.equal(workTableMetadataValid({...item,workStatus:'approved'},'test-owner'),false);
+});
+
+test('quick filters list real values and counts; selected values combine within their column',()=>{
+ const kinds=workTableAvailableValues(rows,'kind');
+ assert.deepEqual(kinds.map(x=>[x.value,x.count]),[['برنامج',2],['جلسة',1]]);
+ assert.equal(workTableAvailableValues(rows,'date').at(-1).label,'بدون تاريخ');
+ const rules=[{field:'date',op:'one-of',values:['١٤٤٨/٥/٢٨','','invalid']},{field:'status',op:'is',value:'done'}];
+ assert.deepEqual(workTableNormalize({rules}).rules[0].values,['1448-05-28','']);
+ assert.deepEqual(workTableFilter(rows,{rules}),[rows[1],rows[2]]);
+ assert.deepEqual(workTableFilter(rows,{rules:[{field:'kind',op:'one-of',values:[]}]}),rows);
 });

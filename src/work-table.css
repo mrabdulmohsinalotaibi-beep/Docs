@@ -45,3 +45,9 @@
  #docsWorksTable tbody td:first-child{grid-column:1/-1}
  #docsWorksTable td select[data-work-meta-field]{font-size:14px}
 }
+#docsWorksTable .work-table-filter-dialog:has(.work-table-pick-values){width:min(530px,calc(100vw - 28px))}
+#docsWorksTable .work-table-pick-values{display:grid;gap:4px;border:0;padding:0;margin:10px 0;max-height:min(46dvh,380px);overflow:auto}
+#docsWorksTable .work-table-pick-values label{display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:center;gap:8px;min-height:44px;padding:4px;border-bottom:1px solid var(--hulul-border,#bb9878)}
+#docsWorksTable .work-table-pick-values input{width:18px;min-height:18px;height:18px;margin:0;accent-color:var(--hulul-accent,#d49248)}
+#docsWorksTable .work-table-pick-values label small{color:var(--hulul-muted,#806854)}
+#docsWorkColumnFilter form>p{margin-block:8px}
