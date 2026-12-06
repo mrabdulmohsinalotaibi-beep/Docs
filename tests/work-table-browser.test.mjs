@@ -22,18 +22,44 @@ test('custom work filters keep originals, save variants and open the actual prin
   browser=process.env.DOCS_BROWSER_ENGINE==='webkit'?await webkit.launch():await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage']});
   for(const width of [390,820]){
    const page=await browser.newPage({viewport:{width,height:900},serviceWorkers:'block'});page.setDefaultTimeout(10000);
-   const errors=[];page.on('pageerror',e=>errors.push(e.message));
+   const errors=[];
+   const fixtureReads=new Set(), fixturePaths=new Set(['/api/students','/api/students/insights','/api/students/care/categories','/api/students/a4','/api/guidance/records']);
+   const address='127.0.0.1:'+server.address().port;
+   const fixturePath=url=>{const u=new URL(url);return u.host===address&&fixturePaths.has(u.pathname)?u.pathname:''};
+   const canceled=new Map();let navigationAt=-Infinity;
+   const recordCanceled=(path,at)=>canceled.set(path,[...(canceled.get(path)||[]),at]);
+   page.on('request',req=>{if(req.method()==='GET'&&fixturePath(req.url()))fixtureReads.add(req)});
+   page.on('requestfinished',req=>fixtureReads.delete(req));
+   page.on('requestfailed',req=>{
+    const tracked=fixtureReads.delete(req);
+    if(tracked&&Date.now()-navigationAt<650)recordCanceled(fixturePath(req.url()),Date.now());
+   });
+   page.on('pageerror',e=>errors.push({message:e.message,at:Date.now(),navigationAt}));
+   const settleFixture=async()=>{
+    for(let i=0;i<25;i++){await new Promise(resolve=>setTimeout(resolve,40));if(!fixtureReads.size)break;}
+    navigationAt=Date.now();
+    // A knowingly interrupted fixture read may surface as a WebKit navigation cancellation.
+    for(const req of fixtureReads)recordCanceled(fixturePath(req.url()),navigationAt);
+    fixtureReads.clear();
+   };
+   const unexpectedErrors=()=>errors.filter(e=>{
+    if(process.env.DOCS_BROWSER_ENGINE!=='webkit'||e.at-e.navigationAt>=650)return true;
+    const prefix='/'+address,suffix=' due to access control checks.';
+    if(!e.message.startsWith(prefix)||!e.message.endsWith(suffix))return true;
+    const path=e.message.slice(prefix.length,-suffix.length);
+    return !fixturePaths.has(path)||!(canceled.get(path)||[]).some(at=>Math.abs(e.at-at)<=650);
+   }).map(e=>e.message);
    page.on('dialog',dialog=>dialog.accept(dialog.type()==='prompt'?'عرض التجربة':undefined));
    try{
     const origin='http://127.0.0.1:'+server.address().port;
-    await page.route('**/*',route=>route.request().url().startsWith(origin+'/')?route.continue():route.abort());
+    await page.route(new RegExp('^(?!'+origin+'/).*://'),route=>route.abort());
     await page.goto(origin);await page.locator('#appMain').waitFor({state:'visible'});
     await page.evaluate(({owner,fixture})=>new Promise((ok,no)=>{
      const open=indexedDB.open('athat-docs-unified-v2-'+owner);
      open.onerror=()=>no(open.error);
      open.onsuccess=()=>{const data=open.result,tx=data.transaction('documents','readwrite');for(const record of fixture)tx.objectStore('documents').put(record);tx.oncomplete=()=>{data.close();ok()};tx.onabort=()=>no(tx.error)};
     }),{owner,fixture});
-    await page.reload();await page.locator('#appMain').waitFor({state:'visible'});
+    await settleFixture();await page.reload();await page.locator('#appMain').waitFor({state:'visible'});
     await page.locator('#docsOpenWorksTable').click();const root=page.locator('#docsWorksTable');
     await root.getByRole('button',{name:fixture[0].title}).waitFor();
     assert.equal(await root.locator('tbody tr').count(),2);
@@ -48,7 +74,7 @@ test('custom work filters keep originals, save variants and open the actual prin
      q.onsuccess=()=>{const database=q.result,r=database.transaction('documents').objectStore('documents').get('test-works-1');r.onsuccess=()=>{database.close();ok(r.result)};r.onerror=()=>no(r.error)};
     }),owner);
     assert.equal(original.kind,'برنامج');assert.equal(original.status,'قيد التنفيذ');assert.equal(original.body,'شاهد تجريبي خاص');
-    await page.reload();await page.locator('#appMain').waitFor({state:'visible'});
+    await settleFixture();await page.reload();await page.locator('#appMain').waitFor({state:'visible'});
     await statusEdit.waitFor();assert.equal(await statusEdit.inputValue(),'done');
     assert.equal(await kindEdit.inputValue(),'المواظبة');
     await root.getByRole('button',{name:'فلترة النوع',exact:true}).click();
@@ -80,7 +106,7 @@ test('custom work filters keep originals, save variants and open the actual prin
     assert.doesNotMatch(await visit.textContent(),/لقاء تجريبي خاص|شاهد تجريبي خاص/);
     await visit.getByRole('button',{name:'إغلاق'}).click();
     assert.equal(new URL(page.url()).pathname,'/works');
-    await page.goto(origin+'/works');await page.locator('#appMain').waitFor({state:'visible'});
+    await settleFixture();await page.goto(origin+'/works');await page.locator('#appMain').waitFor({state:'visible'});
     await root.getByRole('button',{name:fixture[1].title}).waitFor();
     assert.equal(await root.locator('tbody tr').count(),1);
     assert.equal(await root.evaluate(el=>el.scrollWidth<=el.clientWidth+2),true);
@@ -91,7 +117,7 @@ test('custom work filters keep originals, save variants and open the actual prin
     await root.waitFor();assert.equal(new URL(page.url()).pathname,'/works');
     await page.locator('#workspace-worktable').getByRole('button',{name:'← الرئيسية',exact:true}).click();
     assert.equal(new URL(page.url()).pathname,'/');
-    await page.locator('#docsOpenWorksTable').waitFor();assert.deepEqual(errors,[]);
+    await page.locator('#docsOpenWorksTable').waitFor();assert.deepEqual(unexpectedErrors(),[]);
    }finally{await page.close();}
   }
  }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}
