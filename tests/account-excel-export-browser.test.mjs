@@ -33,6 +33,7 @@ test('account storage downloads a private or redacted Excel workbook without cha
   },owner);
   await page.locator('#docsCompactHomeGrid').getByRole('button',{name:/الإعدادات/}).click();
   await page.getByRole('button',{name:/الحفظ والاستعادة.*النسخ الاحتياطية/}).click({timeout:7000});
+  await page.locator('#dsPanelStorage details').filter({hasText:'خيارات متقدمة'}).locator('summary').click();
   const download=async id=>{
    const [saved]=await Promise.all([page.waitForEvent('download'),page.locator(id).click()]);
    assert.match(saved.suggestedFilename(),/\.xlsx$/);

@@ -4350,7 +4350,7 @@ $('nativeDocsCount').after(docsBulkExportButton);
 
 function printDocs(rows){return printOriginalA4Docs(rows)}
 $('printDoc').onclick=()=>{const fields=fieldValues();printDocs([{title:$('docTitle').value,kind:activeTemplate.title,school:$('schoolName').value,department:a4Profile.department,counselor:a4Profile.counselor,schoolStage:a4Profile.stage,signature:docsSignerValues()[0]?.signatureUrl||'',signers:docsSignerValues(),programWeek:Number(a4Weeks.value),programName:a4Programs.value,number:$('documentNumber').value,hijriDate:$('hijriDate').value,fields,photos}])};
-$('backupBtn').onclick=()=>{workspaceGoto('settings');dsGet('dsBackup').click()};
+$('backupBtn').onclick=()=>{workspaceGoto('settings');dsOpenTab('storage');dsGet('dsBackup').click()};
 $('restoreFile').onchange=async e=>{try{const file=e.target.files[0];if(!file)return;const data=JSON.parse(await file.text());if(data.app!=='ATHAT-DOCS-UNIFIED'||!Array.isArray(data.documents))throw Error('النسخة غير صادرة من النماذج الموحدة.');if(!confirm('إضافة مستندات النسخة إلى أرشيفك الحالي؟'))return;for(const d of data.documents.slice(0,3000)){if(!d||typeof d.title!=='string'||!catalog.some(t=>t.title===d.kind))continue;const id=crypto.randomUUID();await task('readwrite',s=>s.put({...d,id,updated:new Date().toISOString(),photos:Array.isArray(d.photos)?d.photos.filter(p=>typeof p==='string'&&/^data:image\/(png|jpeg|webp);base64,/.test(p)).slice(0,10):[]}))}await refresh();say('تم استعادة المستندات')}catch(err){say('تعذرت الاستعادة: '+err.message)}e.target.value=''};
 async function docsRequireDestructiveConfirmation(description){
  if(!activeUser||!db){say('سجّل الدخول أولًا');return false}
@@ -5107,7 +5107,7 @@ async function docsOfflineFetch(url){
  const mirror=typeof docsMirrorCachedResponse==='function'?await docsMirrorCachedResponse(u.pathname+u.search).catch(()=>null):null;
  if(!sameAccount())throw Error('تغير الحساب أثناء قراءة السجلات');
  if(mirror)return {...mirror,offline:true};
- throw Error('لا توجد نسخة داخل الجهاز؛ انقل بياناتك من الإعدادات أثناء الاتصال. '+(e.message||''));
+ throw Error('لم تُحمّل السجلات ولم يُعثر على نسخة جاهزة للعرض داخل الموقع. هذا لا يعني أن ملفات النسخ الاحتياطية اختفت.');
  }
 }
 
@@ -6442,9 +6442,16 @@ settingsHub.innerHTML=`
  <p>افتح الموقع على جهازك الأصلي والجديد بالحساب نفسه، وابدأ الاتصال من «مزامنة أجهزتي»، ثم أكد رمز المطابقة على الجهازين. يبدأ نقل المستندات بعد موافقتك.</p>
  <div class="ds-quick"><button type="button" class="primary" id="dsPairOpen">إعداد اتصال الجهازين</button><button type="button" class="btn" id="dsPairStatus">فحص الاتصال</button></div>
  <p class="ds-status" id="dsPeerStatus" role="status"></p></article>
- <article class="ds-card"><h3>💾 النسخ الاحتياطية والاستعادة</h3><p>تُحفظ التعديلات محليًا عند تفعيل إذن الجهاز. احتفظ بنسخة احتياطية خارج المتصفح للحماية من حذف بياناته.</p>
- <details><summary>إعداد الحفظ المحلي على هذا الجهاز</summary><label><input type="checkbox" id="dsAutosave"> السماح بالحفظ التلقائي</label></details>
- <div class="ds-quick"><button type="button" class="btn" id="dsBackup">تصدير نسخة المستندات</button><button type="button" class="btn" id="dsVerifyBackup">فحص نسخة مشفّرة دون استعادة</button><button type="button" class="btn" id="dsRestore">استعادة ملف نسخة</button></div><p class="ds-status" role="status" aria-live="polite" id="dsBackupFileStatus"></p></article>
+ <article class="ds-card"><h3>حماية شغلك</h3>
+ <p id="dsBackupLocalState" aria-live="polite"></p>
+ <label><input type="checkbox" id="dsAutosave"> السماح بالحفظ التلقائي على هذا الجهاز</label>
+ <p id="dsBackupLastFile" class="muted"></p>
+ <div class="ds-quick"><button type="button" class="primary" id="dsBackup">احفظ نسخة من شغلي</button><button type="button" class="btn" id="dsVerifyBackup">عندي نسخة قديمة</button></div>
+ <p class="muted">النسخة ملف مشفّر تحفظه في «الملفات». اختيار نسخة قديمة يعرض محتواها أولًا ولا يغيّر سجلاتك.</p>
+ <p class="ds-status" role="status" aria-live="polite" id="dsBackupSaveStatus"></p>
+ <p class="ds-status" role="status" aria-live="polite" id="dsBackupFileStatus"></p>
+ <div id="dsBackupReviewActions" hidden><div class="ds-quick"><button type="button" class="primary" id="dsApplyCheckedBackup">استرجع العناصر الناقصة</button><button type="button" class="btn" id="dsCancelCheckedBackup">إغلاق المعاينة</button></div></div>
+ <button type="button" class="btn" id="dsRestore" hidden>استعادة ملف قديم غير مشفّر</button></article>
  <article class="ds-card"><h3>🔐 الحساب والخصوصية</h3><p>بيانات المدرسة والتوقيع وسجلات حسابك مستقلة عن حسابات الآخرين. لكل جهاز موافقته وإعداداته المحلية.</p>
  <div class="ds-quick"><button type="button" class="btn" id="dsAccount">بيانات المدرسة والموجّه</button><button type="button" class="btn" id="dsDanger">إدارة حذف البيانات المحلية</button></div>
  <p class="ds-status">حذف البيانات المحلية لا يحذف بيانات Cloudflare. لا تُحذف أي نسخة تلقائيًا عند تسجيل الدخول.</p></article>
@@ -6810,7 +6817,13 @@ async function docsOpenSecureBackup(file,password){
 // Keep it out of restored settings: it describes this browser and this account only.
 const docsBackupExportKey=owner=>'docs-backup-download-v1-'+owner;
 async function docsRefreshBackupSummary(){
- const owner=activeUser,exportStatus=$('docsBackupExportStatus'),dailyStatus=$('docsDailyBackupStatus');
+ const owner=activeUser,exportStatus=$('docsBackupExportStatus'),dailyStatus=$('docsDailyBackupStatus'),simpleStatus=$('dsBackupLastFile');
+ if(simpleStatus){
+  let value='';try{if(owner)value=localStorage.getItem(docsBackupExportKey(owner))||''}catch{}
+  simpleStatus.textContent=value&&Number.isFinite(Date.parse(value))&&Date.parse(value)<=Date.now()
+   ?'آخر ملف جهّزه الموقع: '+new Date(value).toLocaleString('ar-SA',{timeZone:'Asia/Riyadh'})+' · تأكد من وجوده في «الملفات».'
+   :'لم يسجّل الموقع إنشاء ملف نسخة هنا. قد تكون عندك نسخة محفوظة في «الملفات».';
+ }
  if(!owner||!exportStatus||!dailyStatus)return;
  exportStatus.textContent='لا يوجد ملف نسخة مسجل لهذا الحساب على هذا الجهاز.';
  dailyStatus.textContent='جارٍ فحص النسخ اليومية على هذا الجهاز…';
@@ -6830,25 +6843,29 @@ document.addEventListener('athat-docs-login',()=>docsRefreshBackupSummary());
 document.addEventListener('docs:backup-updated',event=>{if(event.detail?.userId===activeUser)docsRefreshBackupSummary()});
 dsGet('dsBackup').onclick=async()=>{
  if(!activeUser||!db)return;
- const owner=activeUser;
- const password=prompt('أدخل كلمة مرور حساب مستندات الذات لتشفير نسخة الاستعادة الخاصة بك. لا تحتفظ بكلمة المرور في ملف النسخة.');
- if(!password)return;
+ const owner=activeUser,connection=db,status=dsGet('dsBackupSaveStatus'),button=dsGet('dsBackup');
+ const current=()=>owner===activeUser&&connection===db&&!docsSessionLeaving;
+ const password=prompt('أدخل كلمة مرور حساب مستندات الذات لتشفير النسخة. ستحتاج كلمة المرور نفسها عند فتح هذا الملف لاحقًا.');
+ if(!password||!current())return;
+ button.disabled=true;status.textContent='جارٍ تجهيز ملف النسخة المشفّرة…';
  try{
   const auth=await fetch('/api/auth/verify-deletion',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'content-type':'application/json'},body:JSON.stringify({password})});
  if(!auth.ok)throw Error('تعذر تأكيد كلمة المرور الخاصة بالحساب');
-  if(owner!==activeUser)throw Error('تغير الحساب؛ أعد إنشاء النسخة');
+  if(!current())return;
   await docsMirrorGetAll('responses');
   const [documents,snapshots,deletions,messages,planFiles,mirrorResponses,mirrorFiles]=await Promise.all([all(),dsStoreItems('cloudSnapshots'),dsStoreItems('deletions'),docsBackupExtra('athat-docs-message-center-v1-'+activeUser,'messages'),docsBackupExtra('athat-docs-planfiles-v1-'+activeUser,'files'),docsMirrorGetAll('responses'),docsBackupExtra('athat-docs-account-mirror-v1-'+activeUser,'files')]);
   const payload={app:'ATHAT-DOCS-LOCAL-FULL',version:3,accountId:activeUser,createdAt:new Date().toISOString(),documents,snapshots,deletions,messages,planFiles,mirrorResponses,mirrorFiles,localSettings:docsBackupSettings()};
-  if(owner!==activeUser)throw Error('تغير الحساب؛ أعد إنشاء النسخة');
+  if(!current())return;
   const encrypted=await docsExportSecureBackup(payload,password);
-  if(owner!==activeUser)throw Error('تغير الحساب؛ أعد إنشاء النسخة');
+  if(!current())return;
   const blob=new Blob([JSON.stringify(encrypted)],{type:'application/json'}),url=URL.createObjectURL(blob),link=document.createElement('a');
-  link.href=url;link.download='مستندات-الذات-نسخة-الجهاز-'+new Date().toISOString().slice(0,10)+'.json';link.click();
+  link.href=url;link.download='مستندات-الذات-نسخة-الجهاز-'+new Date().toISOString().slice(0,10)+'.json';document.body.append(link);link.click();link.remove();
   try{localStorage.setItem(docsBackupExportKey(owner),new Date().toISOString())}catch{}
   document.dispatchEvent(new CustomEvent('docs:backup-updated',{detail:{userId:owner}}));
-  setTimeout(()=>URL.revokeObjectURL(url),30000);dsGet('dsTransferStatus').textContent='تم إنشاء نسخة مشفرة بكلمة مرور حسابك؛ احفظها خارج بيانات المتصفح. تغيير كلمة المرور لاحقًا لا يغير تشفير النسخ القديمة.';
- }catch(e){dsGet('dsTransferStatus').textContent='تعذر تصدير النسخة: '+e.message}
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
+  status.textContent='جهّزنا النسخة وطلبنا تنزيلها. افتح تطبيق «الملفات» وتأكد من وجودها في «التنزيلات» أو المجلد الذي اخترته.';
+ }catch(e){if(current())status.textContent='تعذّر تجهيز النسخة: '+e.message}
+ finally{if(current())button.disabled=false;}
 };
 
 
@@ -6886,10 +6903,32 @@ function docsBackupCheckPassword(){
  });
 }
 
-let docsBackupCheckRun=0;
+let docsBackupCheckRun=0,docsCheckedBackup=null;
+function docsClearCheckedBackup(){
+ docsCheckedBackup=null;dsGet('dsBackupReviewActions').hidden=true;
+}
+function docsShowLocalSaveState(){
+ const value=activeUser?localStorage.getItem(docsDevicePermissionKey()):null;
+ dsGet('dsBackupLocalState').textContent=value==='yes'?'الحفظ التلقائي مفعّل داخل الموقع على هذا الجهاز.':'الحفظ التلقائي غير مفعّل على هذا الجهاز.';
+}
+dsGet('dsAutosave').addEventListener('change',()=>docsShowLocalSaveState());
+document.addEventListener('athat-docs-login',docsShowLocalSaveState);
 dsGet('dsVerifyBackup').onclick=()=>dsBackupCheckFile.click();
+dsGet('dsCancelCheckedBackup').onclick=()=>{
+ docsBackupCheckRun++;docsClearCheckedBackup();dsGet('dsBackupFileStatus').textContent='أُغلقت المعاينة. لم يتغير أي سجل.';dsGet('dsVerifyBackup').focus();
+};
+dsGet('dsApplyCheckedBackup').onclick=async()=>{
+ const review=docsCheckedBackup;if(!review||review.owner!==activeUser||review.connection!==db||docsSessionLeaving)return;
+ if(!confirm('استرجاع العناصر غير الموجودة على هذا الجهاز؟ لن يُحذف أو يُستبدل أي سجل.'))return;
+ docsClearCheckedBackup();
+ const button=dsGet('dsVerifyBackup');button.disabled=true;
+ dsGet('dsBackupFileStatus').textContent='جارٍ استرجاع العناصر الناقصة…';
+ try{await docsApplyFullBackup(review.backup,review.owner,review.connection,{guided:true});}
+ catch(e){if(review.owner===activeUser&&review.connection===db&&!docsSessionLeaving)dsGet('dsBackupFileStatus').textContent='تعذّر إكمال الاستعادة: '+e.message;}
+ finally{if(review.owner===activeUser&&review.connection===db&&!docsSessionLeaving)button.disabled=false;}
+};
 document.addEventListener('athat-docs-logout',()=>{
- docsBackupCheckRun++;if(dsBackupPasswordDialog.open)dsBackupPasswordDialog.close('cancel');dsGet('dsBackupSecret').value='';dsGet('dsVerifyBackup').disabled=false;dsBackupCheckFile.value='';dsGet('dsBackupFileStatus').textContent='';
+ docsBackupCheckRun++;docsClearCheckedBackup();dsGet('dsBackup').disabled=false;dsGet('dsBackupSaveStatus').textContent='';dsGet('dsBackupLocalState').textContent='';dsGet('dsBackupLastFile').textContent='';if(dsBackupPasswordDialog.open)dsBackupPasswordDialog.close('cancel');dsGet('dsBackupSecret').value='';dsGet('dsVerifyBackup').disabled=false;dsBackupCheckFile.value='';dsGet('dsBackupFileStatus').textContent='';
 });
 dsBackupCheckFile.onchange=async()=>{
  const file=dsBackupCheckFile.files?.[0];dsBackupCheckFile.value='';
@@ -6899,7 +6938,8 @@ dsBackupCheckFile.onchange=async()=>{
  const status=dsGet('dsBackupFileStatus'),button=dsGet('dsVerifyBackup');
  button.disabled=true;status.textContent='جارٍ فحص الملف على هذا الجهاز…';
  try{
-  // Bound memory for this optional check; the original restore workflow is separate.
+  docsClearCheckedBackup();
+  // Decrypt at most one owner-verified backup for the guided preview.
   if(file.size>160*1024*1024)throw Error('الملف أكبر من حد الفحص (160 ميجابايت). لم يُفحص.');
   const envelope=JSON.parse(await file.text());
   if(!current())return;
@@ -6925,6 +6965,7 @@ dsBackupCheckFile.onchange=async()=>{
   const ignored=backup.documents.length+backup.snapshots.length+backup.deletions.length-documents-snapshots-deletions;
   const issues=ignored||invalidFiles?' تنبيه: عناصر ناقصة البنية أو مكررة: '+ignored+'؛ ملفات لا يمكن قراءتها: '+invalidFiles+'.':'';
   status.textContent='نجح فك التشفير والنسخة لهذا الحساب. محتواها: '+documents+' مستندًا، '+snapshots+' لقطة سجل، '+files+' ملفًا منفصلًا مقروءًا.'+issues+' هذا فحص للملف فقط؛ لم تُستعد أو تتغير بيانات.';
+   docsCheckedBackup={backup,owner,connection};dsGet('dsBackupReviewActions').hidden=false;
  }catch(e){if(current())status.textContent='تعذّر فحص النسخة: '+e.message}
  finally{if(current())button.disabled=false;}
 };
@@ -6935,15 +6976,19 @@ dsFullRestore.onchange=async()=>{
  const ensureRestoreOwner=()=>{if(activeUser!==restoreOwner||db!==restoreDb)throw Error('تغير الحساب أثناء الاستعادة؛ أُوقفت العملية.');};
  try{
   let backup=JSON.parse(await file.text());ensureRestoreOwner();
-  if(backup.format==='ATHAT-DOCS-ENCRYPTED-BACKUP'){
-   const password=prompt('أدخل كلمة مرور الحساب التي استخدمتها عند إنشاء النسخة المشفرة');
-   if(!password)return;
-   try{backup=await docsOpenSecureBackup(backup,password)}catch{throw Error('كلمة مرور النسخة غير صحيحة أو الملف تالف')}
-  }
+  if(backup.format==='ATHAT-DOCS-ENCRYPTED-BACKUP')throw Error('للنسخ المشفّرة، استخدم «عندي نسخة قديمة» لمراجعتها قبل الاستعادة.');
   ensureRestoreOwner();docsValidateFullRestore(backup,restoreOwner);
   if(!confirm('ستضاف البيانات غير الموجودة فقط إلى هذا الجهاز، ولن يُحذف أو يُستبدل أي سجل قائم. هل توافق؟'))return;
-  let added=0,skipped=0;
-  for(const [storeName,items] of [['documents',backup.documents],['cloudSnapshots',backup.snapshots],['deletions',backup.deletions]]){
+  await docsApplyFullBackup(backup,restoreOwner,restoreDb);
+ }catch(e){if(activeUser===restoreOwner&&db===restoreDb&&!docsSessionLeaving)dsGet('dsBackupFileStatus').textContent='تعذرت الاستعادة: '+e.message}
+};
+async function docsApplyFullBackup(backup,restoreOwner,restoreDb,{guided=false}={}){
+ const ensureRestoreOwner=()=>{if(activeUser!==restoreOwner||db!==restoreDb||docsSessionLeaving)throw Error('تغير الحساب أثناء الاستعادة؛ أُوقفت العملية.');};
+ ensureRestoreOwner();docsValidateFullRestore(backup,restoreOwner);
+ let added=0,skipped=0;
+ const groups=[['documents',backup.documents],['cloudSnapshots',backup.snapshots]];
+ if(!guided)groups.push(['deletions',backup.deletions]);
+ for(const [storeName,items] of groups){
    for(const item of items){
     ensureRestoreOwner();
     if(!docsFullRestoreItemAllowed(storeName,item,restoreOwner)){skipped++;continue;}
@@ -6957,7 +7002,7 @@ dsFullRestore.onchange=async()=>{
   ensureRestoreOwner();if(backup.version>=2){
  const results=await Promise.all([docsRestoreExtra('athat-docs-message-center-v1-'+restoreOwner,'messages','id',backup.messages),docsRestoreExtra('athat-docs-planfiles-v1-'+restoreOwner,'files','department',backup.planFiles)]);
  ensureRestoreOwner();for(const v of results){added+=v.added;skipped+=v.skipped}
- for(const [k,v] of Object.entries(backup.localSettings||{})){if(k.startsWith('athat-docs-')&&k.includes(restoreOwner)&&typeof v==='string'&&!/token|session/i.test(k)){if(localStorage.getItem(k)===null){localStorage.setItem(k,v);added++}else skipped++}}
+ if(!guided)for(const [k,v] of Object.entries(backup.localSettings||{})){if(k.startsWith('athat-docs-')&&k.includes(restoreOwner)&&typeof v==='string'&&!/token|session/i.test(k)){if(localStorage.getItem(k)===null){localStorage.setItem(k,v);added++}else skipped++}}
 }
   ensureRestoreOwner();if(backup.version===3)await docsMirrorGetAll('responses');ensureRestoreOwner();
   if(backup.version===3&&Array.isArray(backup.mirrorFiles)){
@@ -6974,8 +7019,7 @@ dsFullRestore.onchange=async()=>{
   }
   ensureRestoreOwner();await refresh();ensureRestoreOwner();await dsShowStorage();
   dsGet('dsBackupFileStatus').textContent='الاستعادة: '+added+' عنصر مضاف، '+skipped+' عنصر لم يُضف. لم يُستبدل أي أصل.';
- }catch(e){if(activeUser===restoreOwner&&db===restoreDb&&!docsSessionLeaving)dsGet('dsBackupFileStatus').textContent='تعذرت الاستعادة: '+e.message}
-};
+}
 
 dsGet('dsAccount').onclick=()=>originalProfile.scrollIntoView({behavior:'smooth',block:'center'});
 dsGet('dsDanger').onclick=()=>settingsClear.scrollIntoView({behavior:'smooth',block:'center'});
@@ -7042,13 +7086,13 @@ dsModern.innerHTML=
 '<div class="ds-layout"><nav class="ds-nav" role="tablist" aria-label="أقسام إعدادات الحساب">'+
 '<button type="button" class="ds-nav-btn" role="tab" data-ds-tab="overview" aria-controls="dsPanelOverview"><span class="ds-nav-icon">⌂</span>نظرة عامة</button>'+
 '<button type="button" class="ds-nav-btn" role="tab" data-ds-tab="account" aria-controls="dsPanelAccount"><span class="ds-nav-icon">♙</span>المدرسة والحساب</button>'+
-'<button type="button" class="ds-nav-btn" role="tab" data-ds-tab="storage" aria-controls="dsPanelStorage"><span class="ds-nav-icon">▣</span>الحفظ والنسخ</button>'+
+'<button type="button" class="ds-nav-btn" role="tab" data-ds-tab="storage" aria-controls="dsPanelStorage"><span class="ds-nav-icon">▣</span>حماية شغلك</button>'+
 '<button type="button" class="ds-nav-btn" role="tab" data-ds-tab="sync" aria-controls="dsPanelSync"><span class="ds-nav-icon">⇄</span>الأجهزة والمزامنة</button>'+
 '<button type="button" class="ds-nav-btn" role="tab" data-ds-tab="privacy" aria-controls="dsPanelPrivacy"><span class="ds-nav-icon">◇</span>الخصوصية والأمان</button></nav>'+
 '<div class="ds-content">'+
 '<section id="dsPanelOverview" class="ds-pane" role="tabpanel"><h3 class="ds-pane-title">نظرة عامة</h3><p class="ds-pane-desc">إعداداتك الشخصية وأعمالك المحفوظة على هذا الجهاز.</p><div class="ds-overview-actions"><button type="button" class="ds-shortcut" data-ds-open="account"><span><strong>بيانات المدرسة والحساب</strong><small>المدرسة والموجّه وتفعيل العمل دون إنترنت</small></span><span class="ds-arrow">‹</span></button><button type="button" class="ds-shortcut" data-ds-open="storage"><span><strong>الحفظ والنسخ الاحتياطي</strong><small>تصدير نسخة مشفرة أو استعادتها</small></span><span class="ds-arrow">‹</span></button><button type="button" class="ds-shortcut" data-ds-open="sync"><span><strong>الأجهزة والمزامنة</strong><small>ربط الأجهزة ونقل المستندات</small></span><span class="ds-arrow">‹</span></button><button type="button" class="ds-shortcut" data-ds-open="privacy"><span><strong>الخصوصية والأمان</strong><small>التحكم بالبيانات المحلية</small></span><span class="ds-arrow">‹</span></button></div><p class="ds-notice">مهم: احتفظ بنسخة احتياطية مشفرة خارج المتصفح. لا يُحذف أي مستند عند تعديل هذه الإعدادات.</p></section>'+
 '<section id="dsPanelAccount" class="ds-pane" role="tabpanel" hidden><h3 class="ds-pane-title">المدرسة والحساب</h3><p class="ds-pane-desc">تعديل بيانات المدرسة والموجّه وإعدادات حسابك الشخصي فقط.</p></section>'+
-'<section id="dsPanelStorage" class="ds-pane" role="tabpanel" hidden><h3 class="ds-pane-title">الحفظ والنسخ الاحتياطي</h3><p class="ds-pane-desc">النسخ المشفرة والاستعادة وضبط الحفظ المحلي على هذا الجهاز.</p></section>'+
+'<section id="dsPanelStorage" class="ds-pane" role="tabpanel" hidden><h3 class="ds-pane-title">الحفظ والنسخ</h3><p class="ds-pane-desc">الحفظ داخل الموقع غير ملف النسخة الاحتياطية.</p></section>'+
 '<section id="dsPanelSync" class="ds-pane" role="tabpanel" hidden><h3 class="ds-pane-title">الأجهزة والمزامنة</h3><p class="ds-pane-desc">افحص اتصال أجهزتك وابدأ النقل حسب الإمكانات المتاحة.</p></section>'+
 '<section id="dsPanelPrivacy" class="ds-pane" role="tabpanel" hidden><h3 class="ds-pane-title">الخصوصية والأمان</h3><p class="ds-pane-desc">إعدادات الخصوصية وإدارة حذف البيانات المحلية بأمان.</p></section>'+
 '</div></div>';
@@ -7061,14 +7105,19 @@ const dsPeerCard=dsGet('dsPairOpen').closest('.ds-card');
 dsPanel('Overview').append(docsMirrorPanel);
 dsPanel('Account').append(originalProfile);
 Object.assign(docsRecoveryDeviceIO,{docsMirrorGetAll,dsStoreItems,docsMirrorFullTableCount,DOCS_MIRROR_TABLES,docsPrintPlainText,docsMirrorConnection});
-dsPanel('Storage').append($('docsIntegrityPanel'),dsBackupCard);
+const dsBackupAdvanced=document.createElement('details');
+dsBackupAdvanced.className='ds-storage-extra';
+dsBackupAdvanced.innerHTML='<summary>خيارات متقدمة</summary><p class="muted">فحص سجلات الجهاز والتقارير وصيغ النسخ القديمة.</p>';
+dsGet('dsRestore').hidden=false;
+dsBackupAdvanced.append($('docsIntegrityPanel'),dsGet('dsRestore'));
+dsPanel('Storage').append(dsBackupCard,dsBackupAdvanced);
 $('docsIntegrityNavigate').onclick=()=>{
- workspaceGoto('settings');dsOpenTab('storage');$('docsIntegrityScan').focus();
+ workspaceGoto('settings');dsOpenTab('storage');dsBackupAdvanced.open=true;$('docsIntegrityScan').focus();
 };
 const docsExcelArea=document.createElement('section');
 docsExcelArea.className='ds-card';
 docsExcelArea.innerHTML='<h3>تصدير بيانات الحساب إلى Excel</h3><p class="muted">ملف واحد بأوراق متعددة من بيانات هذا المتصفح. لا يرفع بيانات ولا يغيّر السجلات. ملف Excel للمراجعة فقط: لا يحتوي ملفات الشواهد أو صور التواقيع، ولا يُستعاد منه الحساب. استخدم النسخة المشفّرة للاستعادة.</p><div class="ds-quick"><button type="button" class="btn" id="dsExcelPrivate">تنزيل Excel الخاص</button><button type="button" class="btn" id="dsExcelReview">تنزيل Excel للمراجعة دون بيانات شخصية</button></div><p class="muted" id="dsExcelStatus" role="status" aria-live="polite"></p>';
-dsBackupCard.after(docsExcelArea);
+dsBackupAdvanced.append(docsExcelArea);
 async function docsDownloadAccountExcel(mode){
  const notice=dsGet('dsExcelStatus'),owner=activeUser,connection=db;
  if(!owner||!connection||docsSessionLeaving){notice.textContent='افتح حسابك أولًا للتصدير.';return;}

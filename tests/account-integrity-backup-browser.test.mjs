@@ -11,7 +11,7 @@ const missingEvidenceId='95af95ab-9bec-4867-91df-ce9fa6a3b412';
 const getFixture=(accountId=owner)=>({
  app:'ATHAT-DOCS-LOCAL-FULL',version:3,accountId,createdAt:new Date().toISOString(),
  documents:[{id:'existing',title:'لا تستبدل الأصل',kind:'مهام الخطة'},{id:'recover-me',title:'اختبار الاستعادة',kind:'مهام الخطة'}],
- snapshots:[{id:'guidance:programs:p1',kind:'guidance',record:{source_table:'programs',source_record_id:'p1'}}],deletions:[],
+ snapshots:[{id:'guidance:programs:p1',kind:'guidance',record:{source_table:'programs',source_record_id:'p1'}}],deletions:[{id:'existing',deletedAt:new Date().toISOString()}],
  messages:[],planFiles:[],mirrorResponses:[],mirrorFiles:[{id:'/api/account/evidence-export?id='+missingEvidenceId,name:'شاهد تجريبي',
  blob:{__docsBlob:true,base64:'c3ludGhldGlj',type:'text/plain'}}],localSettings:{}
 });
@@ -99,6 +99,9 @@ test('scan distinguishes partial from verified device indexes; encrypted verific
     await page.locator('#workspaceSettingsLink').click();
     await page.locator('#docsSettingsHub [role=tab][data-ds-tab=storage]').click();
     await page.locator('#dsPanelStorage').waitFor({state:'visible'});
+    assert.equal(await page.locator('#docsIntegrityScan').isVisible(),false);
+    assert.equal(await page.locator('#dsApplyCheckedBackup').isVisible(),false);
+    await page.locator('#dsPanelStorage details').filter({hasText:'خيارات متقدمة'}).locator('summary').click();
     await seedDevice(page,false);
     await page.locator('#docsIntegrityScan').click();
     const metrics=page.locator('#docsIntegrityMetrics');
@@ -131,8 +134,28 @@ test('scan distinguishes partial from verified device indexes; encrypted verific
      await check(await encryptedFile(getFixture(),'other-synthetic-passcode'));
      await waitText(status,'كلمة مرور النسخة غير صحيحة أو الملف تالف');
      assert.deepEqual(await localDocs(page),[['existing','الأصل على الجهاز']]);
-     await page.locator('#dsFullRestoreFile').setInputFiles(file);
+     assert.equal(await page.locator('#dsApplyCheckedBackup').isVisible(),false);
+     const chooser=page.waitForEvent('filechooser');
+     await page.locator('#dsVerifyBackup').click();
+     await (await chooser).setFiles(file);
+     await page.locator('#dsBackupSecret').fill(secret);
+     await page.locator('#dsBackupPasswordDialog button[value=check]').click();
+     await waitText(status,'لم تُستعد أو تتغير بيانات.');
+     await page.locator('#dsCancelCheckedBackup').click();
+     assert.equal(await page.locator('#dsApplyCheckedBackup').isVisible(),false);
+     assert.deepEqual(await localDocs(page),[['existing','الأصل على الجهاز']]);
+     await check(file);
+     await page.locator('#dsApplyCheckedBackup').click();
      await waitText(status,'لم يُستبدل أي أصل.');
+     const deletedCount=await page.evaluate(id=>new Promise((ok,no)=>{
+      const request=indexedDB.open('athat-docs-unified-v2-'+id);
+      request.onerror=()=>no(request.error);
+      request.onsuccess=()=>{const database=request.result,q=database.transaction('deletions').objectStore('deletions').count();
+       q.onsuccess=()=>{database.close();ok(q.result)};
+       q.onerror=()=>{database.close();no(q.error)};
+      };
+     }),owner);
+     assert.equal(deletedCount,0,'guided restore never applies backup deletion markers');
      assert.deepEqual(await localDocs(page),[['existing','الأصل على الجهاز'],['recover-me','اختبار الاستعادة']]);
      const recoveredFile=await page.evaluate(({owner,missingEvidenceId})=>new Promise((resolve,reject)=>{
       const open=indexedDB.open('athat-docs-account-mirror-v1-'+owner);

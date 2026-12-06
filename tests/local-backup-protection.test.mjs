@@ -31,5 +31,5 @@ test('portable full backups use authenticated encryption rather than plaintext J
  assert.match(page,/AES-GCM/);
  assert.match(page,/PBKDF2/);
  assert.match(page,/docsExportSecureBackup\(payload,password\)/);
- assert.match(page,/docsOpenSecureBackup\(backup,password\)/);
+ assert.match(page,/docsOpenSecureBackup\(envelope,password\)/);
 });

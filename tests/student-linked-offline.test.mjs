@@ -21,7 +21,7 @@ test('student guidance and timeline snapshots do not replace the full account in
  assert.equal(cache.size,3);
  assert.equal((await read('/api/guidance/records?student=one')).offline,true);
  assert.equal((await read('/api/students/360?key=one')).records[0].title,'one');
- await assert.rejects(read('/api/guidance/records?student=two'),/لا توجد نسخة/);
+ await assert.rejects(read('/api/guidance/records?student=two'),/لم يُعثر على نسخة جاهزة للعرض/);
 });
 test('late responses cannot be written into or read from a different account',async()=>{
  const {ctx,cache,read}=fixture();
