@@ -9833,8 +9833,8 @@ function docsRenderWorkReadiness(originals=docsAccountOriginals()){
   const program=template?.title==='البرامج والأعمال'||/^(برامج الوزارة|تقرير التنفيذ|برنامج إرشادي)$/u.test(kind);
   const minutes=/محضر.*(?:لجنة|اجتماع|مجلس)|لجنة التوجيه الطلابي/u.test(kind);
   const proof=program?docsPosterEvidence(record.id):[];
-  const reviewed=proof.length?{...record,evidence:[...(Array.isArray(record.evidence)?record.evidence:[]),...proof.map(({id})=>({id}))]}:record;
-  const issues=workReadinessIssues(reviewed,{status,school:a4Profile.school,required:template?.fields,program,compactProgram:template?.title==='البرامج والأعمال',minutes});
+  const reviewRecord=proof.length?{...record,evidence:[...(Array.isArray(record.evidence)?record.evidence:[]),...proof.map(({id})=>({id}))]}:record;
+  const issues=workReadinessIssues(reviewRecord,{status,school:a4Profile.school,required:template?.fields,program,compactProgram:template?.title==='البرامج والأعمال',minutes});
   if(!issues){unavailable++;continue}
   reviewed++;if(issues.length)rows.push({record,issues,status});
  }
