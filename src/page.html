@@ -1925,6 +1925,231 @@ function docsSetEditorField(id,value,required=false){
  if(!node){console.warn('docs_editor_missing_field',id);if(required)throw Error('حقل أساسي غير متاح في المحرر: '+id);return false}
  node.value=String(value??'');return true;
 }
+// Week headings and explicit continuations transcribed from the supplied Makkah semester plan, pp. 10–28.
+const docsMakkahWeeks=[
+ [
+  "03/17",
+  "03/21",
+  [
+   [
+    "orientation",
+    "التهيئة الإرشادية والأسبوع التمهيدي"
+   ]
+  ]
+ ],
+ [
+  "03/24",
+  "03/28",
+  [
+   [
+    "behavior",
+    "تعزيز السلوك الإيجابي"
+   ]
+  ]
+ ],
+ [
+  "04/02",
+  "04/06",
+  [
+   [
+    "behavior",
+    "استمرار تعزيز السلوك الإيجابي",
+    1
+   ],
+   [
+    "care",
+    "استمرار رعاية ودعم الحالات الخاصة",
+    1
+   ]
+  ]
+ ],
+ [
+  "04/09",
+  "04/11",
+  [
+   [
+    "rifq",
+    "الأسبوع المكثف لبرنامج رفق"
+   ]
+  ],
+  "اليوم الوطني: ١٢ ربيع الآخر؛ الإجازة ١٢–١٣ ربيع الآخر."
+ ],
+ [
+  "04/16",
+  "04/20",
+  [
+   [
+    "motivation-1",
+    "تنمية الدافعية لرفع مستوى التحصيل الدراسي"
+   ]
+  ]
+ ],
+ [
+  "04/23",
+  "04/27",
+  [
+   [
+    "skills",
+    "تعزيز المهارات النفسية والاجتماعية (نبيه ودرع)"
+   ]
+  ]
+ ],
+ [
+  "04/30",
+  "05/04",
+  [
+   [
+    "career",
+    "التوجيه المهني"
+   ]
+  ]
+ ],
+ [
+  "05/07",
+  "05/11",
+  [
+   [
+    "skills",
+    "استمرار تعزيز المهارات النفسية للطلبة",
+    1
+   ]
+  ]
+ ],
+ [
+  "05/14",
+  "05/18",
+  [
+   [
+    "care",
+    "رعاية ودعم الحالات الخاصة"
+   ]
+  ]
+ ],
+ [
+  "05/21",
+  "05/25",
+  [
+   [
+    "motivation-1",
+    "متابعة تنمية الدافعية لرفع مستوى التحصيل الدراسي",
+    1
+   ]
+  ]
+ ],
+ [
+  "05/28",
+  "06/02",
+  [
+   [
+    "care",
+    "استمرار الرعاية والدعم للحالات الخاصة",
+    1
+   ]
+  ]
+ ],
+ [
+  "06/05",
+  "06/09",
+  [
+   [
+    "discipline",
+    "الانضباط المدرسي"
+   ]
+  ],
+  "إجازة الخريف بعد دوام ٩ جمادى الآخرة والعودة ١٩ جمادى الآخرة، كما ورد في جدول الأسابيع."
+ ],
+ [
+  "06/19",
+  "06/23",
+  [
+   [
+    "motivation-2",
+    "تنمية الدافعية لرفع مستوى التحصيل الدراسي"
+   ]
+  ]
+ ],
+ [
+  "06/26",
+  "07/01",
+  [
+   [
+    "internet",
+    "الاستخدام الآمن للإنترنت والألعاب الإلكترونية"
+   ]
+  ]
+ ],
+ [
+  "07/04",
+  "07/08",
+  [
+   [
+    "career",
+    "الاستمرار في التوجيه المهني",
+    1
+   ]
+  ]
+ ],
+ [
+  "07/11",
+  "07/15",
+  [
+   [
+    "motivation-2",
+    "متابعة تنمية الدافعية لرفع مستوى التحصيل الدراسي",
+    1
+   ]
+  ]
+ ],
+ [
+  "07/18",
+  "07/22",
+  [
+   [
+    "exams",
+    "التهيئة الإرشادية للاختبارات"
+   ]
+  ],
+  "الاختبارات الشفهية والعملية."
+ ],
+ [
+  "07/25",
+  "07/29",
+  [
+   [
+    "exams",
+    "الاستمرار بالتهيئة الإرشادية للاختبارات",
+    1
+   ]
+  ],
+  "اختبارات نهاية الفصل الدراسي الأول."
+ ]
+];
+const docsMakkahPlanPrefix='makkah-1448-t1:';
+const docsLocalWorkTrashKey='work-table-trash-local:';
+const docsMakkahMaster=new Map(docsMakkahWeeks.flatMap(([from,to,items],i)=>items.filter(x=>!x[2]).map(([key,title])=>[key,{title,from:'1448/'+from,to:'1448/'+to,week:i+1}])));
+const docsMakkahKey=id=>typeof id==='string'&&id.startsWith(docsMakkahPlanPrefix)&&docsMakkahMaster.has(id.slice(docsMakkahPlanPrefix.length))?id.slice(docsMakkahPlanPrefix.length):'';
+let docsMakkahReturn=()=>{},docsMakkahOpeningWeek=null;
+function docsMakkahStored(connection,id){
+ return new Promise((resolve,reject)=>{
+  const tx=connection.transaction(['documents','cloudSnapshots']);
+  const doc=tx.objectStore('documents').get(id),trash=tx.objectStore('cloudSnapshots').get(docsLocalWorkTrashKey+id);
+  tx.oncomplete=()=>resolve({doc:doc.result,trash:trash.result});
+  tx.onabort=()=>reject(tx.error);
+ });
+}
+function docsWriteMakkahRecord(connection,row,expected){
+ return new Promise((resolve,reject)=>{
+  const tx=connection.transaction(['documents','cloudSnapshots'],'readwrite');
+  const items=tx.objectStore('documents'),existing=items.get(row.id),trash=tx.objectStore('cloudSnapshots').get(docsLocalWorkTrashKey+row.id);
+  let reason='';
+  trash.onsuccess=()=>{
+   if(trash.result)reason='البرنامج في سلة المحذوفات. استعده أولًا.';
+   else if(expected?(!existing.result||existing.result.updated!==expected.updated):existing.result)reason='تغيّر هذا البرنامج في نافذة أخرى. أغلق النموذج دون حفظ ثم افتحه من الخطة.';
+   if(reason)tx.abort();else items.put(row);
+  };
+  tx.oncomplete=resolve;tx.onabort=()=>reject(Error(reason||tx.error?.message||'تعذر حفظ البرنامج'));
+ });
+}
 function edit(d,t){
  if(!docsCanReplaceEditor())return false;
  if(typeof workspaceGoto==='function'&&activeWorkspace!=='forms')workspaceGoto('forms');
@@ -1993,7 +2218,7 @@ function edit(d,t){
  if($('paperTitle'))$('paperTitle').textContent=$('docTitle').value;
  if($('editorHeading'))$('editorHeading').textContent=d?'تحرير: '+(d.title||'المستند'):'إنشاء '+activeTemplate.title;
  showPhotos();editor.classList.add('visible');
- docsProgramExecutionPane(editor);
+ docsProgramExecutionPane(editor,false,docsMakkahKey(current));
  docsMountContextAiLocal(editor,d);
  if($('docsCompletenessSummary'))docsReviewCompleteness();
  renderOriginalA4Live();
@@ -2077,13 +2302,18 @@ function docsOpenExecutionDraft(field,isCurrent,onApply){
  document.body.append(dialog);dialog.showModal();notes.focus();
  watch.observe(document.documentElement,{attributes:true,attributeFilter:['data-docs-screen-locked']});
 }
-function docsProgramExecutionPane(editor,fromBoard=false){
+function docsProgramExecutionPane(editor,fromBoard=false,planKey=docsMakkahKey(current)){
  editor.querySelector('#docsProgramExecution')?.remove();
  if(!editor.hasAttribute('data-compact-program'))return;
  const owner=activeUser,connection=db,session=docsEditorSession;
  const section=document.createElement('section');section.id='docsProgramExecution';section.className='panel';
  section.innerHTML='<h3>تنفيذ البرنامج</h3><p class="muted" data-program-help></p><div class="row" data-program-steps></div><div class="row" data-program-actions></div><p role="status" data-program-notice></p>';
  $('editorHeading')?.closest('.docs-editor-header')?.after(section);
+ if(planKey){
+  const planned=docsMakkahMaster.get(planKey),p=document.createElement('p');
+  p.textContent='الخطة: الأسبوع '+planned.week+' · من '+planned.from+' إلى '+planned.to+' هـ. سجّل تاريخ التنفيذ الفعلي في خانة مستقلة.';
+  p.className='muted';section.querySelector('[data-program-help]').before(p);
+ }
  const status=$('docStatus'),notice=section.querySelector('[data-program-notice]'),help=section.querySelector('[data-program-help]');
  const steps=section.querySelector('[data-program-steps]'),actions=section.querySelector('[data-program-actions]');
  const valid=()=>section.isConnected&&owner===activeUser&&connection===db&&session===docsEditorSession&&
@@ -2111,8 +2341,10 @@ function docsProgramExecutionPane(editor,fromBoard=false){
   }
   const old=status.value,phase=classifyDocsWorkStatus(old);
   if(mode==='start'&&['active','done','approved','archived'].includes(phase))return;
-  if(mode==='complete'&&['done','approved','archived'].includes(phase))return;
-  if(mode==='complete'){
+  if((mode==='complete'&&['done','approved','archived'].includes(phase))||(mode==='approve'&&['approved','archived'].includes(phase)))return;
+  if(mode==='complete'||mode==='approve'){
+   const execution=$('officialFields').querySelector('[data-field="ما تم تنفيذه"]');
+   if(mode==='approve'&&execution?.value.trim().length<20){notice.textContent='اكتب وصفًا كافيًا لما نفّذته فعلًا قبل الاعتماد.';docsProgramExecutionFocus('details');return;}
    const review=docsReviewCompleteness();
    if(!review.canComplete||!docsFollowupDate($('hijriDate').value)){
     notice.textContent='لم يُغيّر وضع البرنامج. '+[...new Set([...review.issues.map(x=>x==='أدخل اسم المدرسة'?'حدّد اسم المدرسة من إعدادات الحساب':x),...(!docsFollowupDate($('hijriDate').value)?['أدخل تاريخ تنفيذ هجريًا صحيحًا']:[])])].join('، ')+'.';
@@ -2120,8 +2352,8 @@ function docsProgramExecutionPane(editor,fromBoard=false){
    }
   }
   saving=true;
-  if(mode==='start'||mode==='complete'){
-   status.value=mode==='start'?'قيد التنفيذ':'مكتمل';
+  if(mode==='start'||mode==='complete'||mode==='approve'){
+   status.value=mode==='start'?'قيد التنفيذ':mode==='approve'?'معتمد':'مكتمل';
    docsEditorChanged();
   }
   paint();notice.textContent='جارٍ الحفظ في سجل البرنامج نفسه…';
@@ -2129,10 +2361,10 @@ function docsProgramExecutionPane(editor,fromBoard=false){
    const ok=await docsSaveUpdated(false);
    if(!valid())return;
    if(!ok){
-    if(mode==='start'||mode==='complete')status.value=old;
+    if(mode==='start'||mode==='complete'||mode==='approve')status.value=old;
     notice.textContent='تعذّر تأكيد الحفظ. أبقِ المحرّر مفتوحًا وأعد المحاولة.';
    }else{
-    notice.textContent=mode==='start'?'تم بدء التنفيذ. حدّد التاريخ ووثّق ما نفّذت حين تكون جاهزًا.':mode==='complete'?'حُفظ البرنامج مكتملًا في سجله نفسه.':'حُفظت تفاصيل البرنامج في سجله نفسه.';
+    notice.textContent=mode==='approve'?'اعتمد التنفيذ وحُفظ في السجلات.':mode==='start'?'تم بدء التنفيذ. حدّد التاريخ ووثّق ما نفّذت حين تكون جاهزًا.':mode==='complete'?'حُفظ البرنامج مكتملًا في سجله نفسه.':'حُفظت تفاصيل البرنامج في سجله نفسه.';
     if(mode==='start')docsProgramExecutionFocus('details');
    }
   }finally{saving=false;if(valid())paint();}
@@ -2144,7 +2376,13 @@ function docsProgramExecutionPane(editor,fromBoard=false){
   actions.replaceChildren();
   if(!closed&&phase!=='active')actions.append(button('بدء التنفيذ',()=>finish('start'),'primary'));
   actions.append(button('حفظ التوثيق',()=>finish('save'),phase==='active'?'primary':'btn'));
-  if(!closed)actions.append(button('إكمال البرنامج',()=>finish('complete')));
+  if(planKey){
+   if(!['approved','archived'].includes(phase))actions.append(button('اعتماد التنفيذ',()=>finish('approve'),'primary'));
+   if(!fromBoard)actions.append(button('العودة إلى الخطة',async()=>{
+    if(!saving&&await docsFinishEditor('العودة إلى الخطة')&&owner===activeUser&&connection===db&&session===docsEditorSession)
+     docsMakkahReturn();
+   }));
+  }else if(!closed)actions.append(button('إكمال البرنامج',()=>finish('complete')));
   if(fromBoard)actions.append(button('العودة إلى أعمالي اليوم',async()=>{
    if(saving)return;
    if(await docsFinishEditor('العودة إلى أعمالي اليوم')&&owner===activeUser&&connection===db&&session===docsEditorSession)
@@ -2238,7 +2476,7 @@ async function docsSaveUpdated(asCopy=false){
  const revision=docsEditorRevision,owner=activeUser,connection=db,session=docsEditorSession;
  const sameEditor=()=>owner===activeUser&&connection===db&&session===docsEditorSession;
  docsEditorSaveStatus('saving','جارٍ حفظ المستند على هذا الجهاز…');
- try{const title=str($('docTitle').value)||str(activeTemplate?.title)||'مسودة بدون عنوان';const previous=docs.find(d=>d.id===current);const validation=docsReviewCompleteness();if($('docStatus').value==='مكتمل'&&!validation.canComplete&&!(docsGuidanceOrigin(previous)&&previous.status==='مكتمل'&&!asCopy)){$('docStatus').value='مسودة';say('السجل غير مكتمل؛ سيُحفظ كمسودة دون فقد البيانات.');}const fields=docsResolvedFields();const row={id:asCopy||!current?crypto.randomUUID():current,title,kind:activeTemplate.title,sourceTemplateLabel:previous?.sourceTemplateLabel||activeTemplate.sourceTemplateLabel||null,a4FieldDefinitions:previous?.a4FieldDefinitions||activeTemplate.officialDefinitions||null,sourceTemplateId:previous?.sourceTemplateId||activeTemplate.sourceTemplateId||null,group:activeTemplate.group,subgroup:activeTemplate.subgroup||'',department:a4Profile.department,counselor:a4Profile.counselor,schoolStage:a4Profile.stage,programWeek:Number(a4Weeks?.value||0)||null,programScope:programScope?.value||'regional',programName:($('programCustom')?.value||'').trim()||a4Programs?.value||'',programCustom:($('programCustom')?.value||'').trim(),signature:docsSignerValues()[0]?.signatureUrl||'',studentKey:$('docStudentSelect').value||null,studentName:(studentIndex.find(x=>x.key===$('docStudentSelect').value)?.name||($('docStudentSelect').value===previous?.studentKey?previous.studentName:'')||''),sampleFromAthat:previous?.sampleFromAthat||null,sourceA4:previous?.sourceA4||null,accountOrigin:docsGuidanceOrigin(previous)?previous.accountOrigin:null,...(docsGuidanceOrigin(previous)?{studentKeys:[...new Set([...(Array.isArray(previous.studentKeys)?previous.studentKeys:[]).filter(key=>key!==previous.studentKey),$('docStudentSelect').value].filter(Boolean))]}:{}),studentLinkReviewed:Boolean(previous?.sourceA4),sourceA4Kind:previous?.sourceA4Kind||null,...(Array.isArray(previous?.recoveryFiles)?{recoveryFiles:structuredClone(previous.recoveryFiles)}:{}),derivedFrom:asCopy?(previous?.id||null):previous?.derivedFrom||null,fields,body:Object.entries(fields).map(([k,v])=>k+': '+v).join('\n\n'),status:$('docStatus').value,school:str($('schoolName').value),number:previous?.number||'',hijriDate:str($('hijriDate').value),signers:docsSignerValues(),photos:[...photos],created:asCopy?new Date().toISOString():previous?.created||new Date().toISOString(),updated:new Date().toISOString()};await task('readwrite',s=>s.put(row),connection);if(!sameEditor())return false;current=row.id;await refresh();if(!sameEditor())return false;
+ try{const title=str($('docTitle').value)||str(activeTemplate?.title)||'مسودة بدون عنوان';const previous=docs.find(d=>d.id===current);const validation=docsReviewCompleteness();const planKey=!asCopy&&docsMakkahKey(current),planApproval=planKey&&$('docStatus').value==='معتمد'&&previous?.status!=='معتمد';if(planApproval&&(!validation.canComplete||!docsFollowupDate($('hijriDate').value)||String(docsResolvedFields()['ما تم تنفيذه']||'').trim().length<20)){docsEditorSaveStatus('pending','أكمل بيانات التنفيذ وتاريخه قبل الاعتماد.');return false}if($('docStatus').value==='مكتمل'&&!validation.canComplete&&!(docsGuidanceOrigin(previous)&&previous.status==='مكتمل'&&!asCopy)){$('docStatus').value='مسودة';say('السجل غير مكتمل؛ سيُحفظ كمسودة دون فقد البيانات.');}const fields=docsResolvedFields();const row={id:asCopy||!current?crypto.randomUUID():current,title,kind:activeTemplate.title,sourceTemplateLabel:previous?.sourceTemplateLabel||activeTemplate.sourceTemplateLabel||null,a4FieldDefinitions:previous?.a4FieldDefinitions||activeTemplate.officialDefinitions||null,sourceTemplateId:previous?.sourceTemplateId||activeTemplate.sourceTemplateId||null,group:activeTemplate.group,subgroup:activeTemplate.subgroup||'',department:a4Profile.department,counselor:a4Profile.counselor,schoolStage:a4Profile.stage,programWeek:planKey?docsMakkahMaster.get(planKey).week:Number(a4Weeks?.value||0)||null,programScope:programScope?.value||'regional',programName:($('programCustom')?.value||'').trim()||a4Programs?.value||'',programCustom:($('programCustom')?.value||'').trim(),signature:docsSignerValues()[0]?.signatureUrl||'',studentKey:$('docStudentSelect').value||null,studentName:(studentIndex.find(x=>x.key===$('docStudentSelect').value)?.name||($('docStudentSelect').value===previous?.studentKey?previous.studentName:'')||''),sampleFromAthat:previous?.sampleFromAthat||null,sourceA4:previous?.sourceA4||null,accountOrigin:docsGuidanceOrigin(previous)?previous.accountOrigin:null,...(docsGuidanceOrigin(previous)?{studentKeys:[...new Set([...(Array.isArray(previous.studentKeys)?previous.studentKeys:[]).filter(key=>key!==previous.studentKey),$('docStudentSelect').value].filter(Boolean))]}:{}),studentLinkReviewed:Boolean(previous?.sourceA4),sourceA4Kind:previous?.sourceA4Kind||null,...(Array.isArray(previous?.recoveryFiles)?{recoveryFiles:structuredClone(previous.recoveryFiles)}:{}),derivedFrom:asCopy?(previous?.id||null):previous?.derivedFrom||null,fields,body:Object.entries(fields).map(([k,v])=>k+': '+v).join('\n\n'),status:$('docStatus').value,school:str($('schoolName').value),number:previous?.number||'',hijriDate:str($('hijriDate').value),signers:docsSignerValues(),photos:[...photos],created:asCopy?new Date().toISOString():previous?.created||new Date().toISOString(),updated:new Date().toISOString()};if(planKey)await docsWriteMakkahRecord(connection,row,previous);else await task('readwrite',s=>s.put(row),connection);if(!sameEditor())return false;current=row.id;await refresh();if(!sameEditor())return false;
  const verified=await new Promise((resolve,reject)=>{const req=connection.transaction('documents','readonly').objectStore('documents').get(row.id);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});
  if(!sameEditor())return false;
  if(!verified)throw Error('لم يتم العثور على السجل بعد الكتابة');
@@ -6147,7 +6385,58 @@ const settingsClearTitle=document.createElement('h3');settingsClearTitle.textCon
 const clearButton=$('clearDocs');settingsClear.append(settingsClearTitle,clearButton);
 const legacyNote=docsMain.querySelector('.unified-note');
 const selector=document.createElement('nav');selector.id='docsViewSelector';selector.className='docs-view-selector';selector.setAttribute('aria-label','تصنيفات صفحة المستندات');
-const programBundle=document.createElement('section');programBundle.id='docsProgramBundle';programBundle.append(originalPrograms,originalLocalPlan);
+const programBundle=document.createElement('section');programBundle.id='docsProgramBundle';
+const makkahPlan=document.createElement('article');makkahPlan.id='docsMakkahPlan';makkahPlan.className='panel';
+const makkahLibrary=document.createElement('details');makkahLibrary.className='panel';
+const makkahLibraryTitle=document.createElement('summary');makkahLibraryTitle.textContent='مصادر البرامج والخطط الأخرى';makkahLibrary.append(makkahLibraryTitle,originalPrograms,originalLocalPlan);
+programBundle.append(makkahPlan,makkahLibrary);
+let makkahActive=0;
+function docsRenderMakkahPlan(){
+ const node=(tag,label)=>{const n=document.createElement(tag);n.textContent=label;return n};
+ const digits=x=>String(x).replace(/[0-9]/g,d=>'٠١٢٣٤٥٦٧٨٩'[Number(d)]);
+ const date=x=>digits(x.split('/').reverse().join('/'));
+ const oldOpen=new Set([...makkahPlan.querySelectorAll('details[open]')].map(x=>Number(x.dataset.makkahWeek)));
+ const header=node('h2','خطة التوجيه الطلابي · الفصل الأول ١٤٤٨هـ');
+ const intro=node('p','خطة تعليم مكة المكرمة مرتبة حسب الأسابيع. افتح البرنامج وسجّل ما نفّذته. فتح النموذج وحده لا يحفظه ولا يعتمد التنفيذ.');intro.className='muted';
+ const guide=node('p','«متابعة» تفتح سجل البرنامج الأصلي. تكرار العنوان في موعد مستقل له سجل مستقل. اعتمدنا تسلسل التواريخ في الخطة عند اختلاف ترقيم الأسبوع الأخير.');guide.className='muted';
+ makkahPlan.replaceChildren(header,intro,guide);
+ for(const [i,[from,to,items,note]] of docsMakkahWeeks.entries()){
+  const week=i+1,section=node('details','');section.dataset.makkahWeek=week;
+  section.open=oldOpen.has(week)||docsMakkahOpeningWeek===week;
+  const summary=node('summary','الأسبوع '+digits(week));
+  const range=node('span',date(from)+' إلى '+date(to)+' · ١٤٤٨هـ');summary.append(range);section.append(summary);
+  for(const [key,label,follow] of items){
+   const title=node('strong',label),row=node('div','');row.className='docs-plan-row';row.dataset.planProgram=key;
+   const text=node('div','');text.append(title);const id=docsMakkahPlanPrefix+key,existing=docs.find(d=>d.id===id);
+   const status=[follow?'متابعة مرتبطة':'',existing?.status||''].filter(Boolean).join(' · ');
+   if(status)text.append(node('small',status));
+   const button=node('button','فتح البرنامج');button.className='btn';button.type='button';
+   button.setAttribute('aria-label','فتح البرنامج: '+label);
+   button.onclick=async()=>{
+    if(!docsCanReplaceEditor())return;
+    const seq=++makkahActive,owner=activeUser,connection=db;
+    button.disabled=true;
+    try{
+     const found=await docsMakkahStored(connection,id);
+     if(owner!==activeUser||connection!==db||seq!==makkahActive||programBundle.hidden)return;
+     if(found.doc&&found.doc.kind!=='البرامج والأعمال')throw Error('تعذر فتح البرنامج: المعرّف مرتبط بسجل آخر.');
+     if(found.trash){say('البرنامج في سلة المحذوفات. استعده من سلة جدول أعمالي أولًا.');return;}
+     const planned=docsMakkahMaster.get(key),template=catalog.find(t=>t.title==='البرامج والأعمال');
+     if(!template)throw Error('تعذر العثور على نموذج البرامج والأعمال.');
+     const seed={id,kind:template.title,title:planned.title,status:'مسودة',programWeek:planned.week,programScope:'regional',
+      fields:{'الأسبوع المخطط في خطة مكة':digits(planned.week),'الفترة الهجرية المخططة':planned.from+' – '+planned.to}};
+     if(found.doc){const index=docs.findIndex(d=>d.id===id);if(index>=0)docs[index]=found.doc;else docs.push(found.doc);}
+     docsMakkahOpeningWeek=week;edit(found.doc||seed,template);
+    }catch(error){if(owner===activeUser&&connection===db)say(error.message||'تعذر فتح البرنامج.');}
+    finally{button.disabled=false;}
+   };
+   row.append(text,button);section.append(row);
+  }
+  if(note){const hint=node('p',note);hint.className='muted';section.append(hint);}
+  makkahPlan.append(section);
+ }
+};
+docsMakkahReturn=()=>{openDocsView('programs');const week=makkahPlan.querySelector('[data-makkah-week="'+docsMakkahOpeningWeek+'"]');week?.scrollIntoView({block:'start'});week?.querySelector('summary')?.focus({preventScroll:true});};
 const review= $('docsAuditPanel');
 const docsGuidancePanel=document.createElement('section');docsGuidancePanel.id='docsGuidancePanel';docsGuidancePanel.className='panel';docsGuidancePanel.innerHTML='<div class="row"><div><h2>السجلات المهيكلة · 1448 هـ</h2><p class="muted">المواظبة والجلسات والحالات والإحالات والبرامج واللجان والخطط من ملف الذات المرفق. يظل المصدر محفوظًا، ولا تُنشأ وثيقة كاملة لكل غياب.</p></div><button class="btn" id="docsGuidanceRefresh" type="button">تحديث</button></div><div class="docs-guidance-controls"><input id="docsGuidanceSearch" type="search" placeholder="البحث في عنوان السجل أو اسم الطالب" aria-label="البحث في السجلات"><select id="docsGuidanceKind" aria-label="نوع السجل"><option value="">كل أنواع السجلات</option></select></div><p id="docsGuidanceStats" class="muted" role="status"></p><div id="docsGuidanceList"></div>';const recordsSplit=document.createElement('div');recordsSplit.className='docs-records-split';
 const recordsLeft=document.createElement('div');recordsLeft.className='docs-records-left';
@@ -6166,7 +6455,7 @@ openDocsView=function(key){
  const target=['templates','editor','programs'].includes(key)?'forms':'documents';if(activeUser&&activeWorkspace!==target)workspaceGoto(target);
  for(const [name,element] of Object.entries(sections))element.hidden=name!==key;
  for(const btn of selector.querySelectorAll('button'))btn.setAttribute('aria-current',btn.dataset.view===key?'page':'false');
- if(key==='review')auditRender();if(key==='works'&&activeUser&&guidanceLoadedUser!==activeUser&&!guidanceLoadInFlight)loadGuidanceRecords().catch(e=>console.warn('guidance_list_unavailable',e.message));
+ if(key==='programs')docsRenderMakkahPlan();if(key==='review')auditRender();if(key==='works'&&activeUser&&guidanceLoadedUser!==activeUser&&!guidanceLoadInFlight)loadGuidanceRecords().catch(e=>console.warn('guidance_list_unavailable',e.message));
 };
 workspacePages.documents.append(recordsHeader,selector,originalWorks,docsGuidancePanel,originalArchive,review);
 const categoryPage=document.createElement('section');categoryPage.id='workspace-category';categoryPage.className='workspace-page';categoryPage.hidden=true;workspacePages.category=categoryPage;docsMain.append(categoryPage);
@@ -8204,7 +8493,7 @@ async function docsSaveColumnProperty(row,columnId,value){
  return docsSaveTableMetadata(row,'property',value,columnId);
 }
 
-const docsWorkTrashPrefix='work-table-trash-local:';
+const docsWorkTrashPrefix=docsLocalWorkTrashKey;
 const docsWorkTrashSources=new Set(['attendance','interviews','counseling_cases','referrals','programs','committees','plan_tasks']);
 function docsWorkTrashTarget(original){
  const type=String(original?.accountSourceTable??''),source=String(original?.source_record_id??'');
@@ -8961,7 +9250,7 @@ const sectionDomains=new Set(['plans','behavior','cases','achievement','committe
 const sectionGroups={
  work:[['المتابعة وإدارة الأعمال',[['الأعمال المطلوبة','المسودات والأعمال المنتظرة',()=>docsCommandJump('followup','docsWorkCenter','required')],['قيد التنفيذ','الأعمال الجارية',()=>docsCommandJump('followup','docsWorkCenter','active')],['الأعمال المكتملة','الأعمال الموسومة مكتملة',()=>docsCommandJump('followup','docsWorkCenter','done')],['الأعمال المعتمدة','السجلات المعتمدة',()=>docsCommandJump('followup','docsWorkCenter','approved')],['المتابعة اليومية','المواعيد والنواقص وقياس الأثر',()=>docsCommandJump('followup','docsFollowupCenter','')]]]],
  students:[['دليل الطلاب والمتابعة',[['ملفات الطلاب','البحث بالاسم والصف والفصل',()=>$('showStudent360').click()]]],['السجلات المرتبطة',[['السلوك والمواظبة','متابعة الغياب والسلوك',()=>docsOpenEditorialSection('behavior')],['الحالات الفردية','الجلسات والإحالات',()=>docsOpenEditorialSection('cases')],['التحصيل الدراسي','النتائج والدعم',()=>docsOpenEditorialSection('achievement')]]]],
- plans:[['البرامج والمبادرات',[['الأدلة والبرامج المساندة','القوالب المرجعية',()=>openDocsView('programs')],['الشواهد والمرفقات','المكتبة المساندة',()=>openDocsView('support')]]]],
+ plans:[['البرامج والمبادرات',[['خطة التوجيه الطلابي الأسبوعية','خطة مكة الفصل الأول ١٤٤٨هـ ونماذج التنفيذ',()=>openDocsView('programs'),'weekly-guidance-plan'],['الشواهد والمرفقات','المكتبة المساندة',()=>openDocsView('support')]]]],
  behavior:[['إدارة السجلات',[['ملفات الطلاب والمتابعة','الانتقال إلى دليل الطلاب',()=>$('showStudent360').click()]]]],
  cases:[['المتابعة والإجراءات',[['متابعة الحالات','المواعيد والنواقص والإجراءات',()=>docsCommandJump('followup','docsFollowupCenter','')]]]],
  achievement:[['النتائج وخطط الدعم',[
@@ -10163,6 +10452,16 @@ body[data-docs-theme] #workspace-home #docsCompactHomeGrid button:focus-visible{
 </style>
 
 <style id="docs-program-execution-style">
+#docsMakkahPlan{padding:clamp(12px,3vw,24px);min-width:0}
+#docsMakkahPlan details{border:1px solid var(--hulul-border,#ded2bd);border-radius:10px;margin-block:7px;padding:0 10px;background:var(--hulul-raised,#f7f4ed)}
+#docsMakkahPlan summary{padding:10px 0;min-height:44px;cursor:pointer;font-weight:700}
+#docsMakkahPlan summary span{display:inline-block;margin-inline-start:8px;font-size:.84em;font-weight:500}
+#docsMakkahPlan .docs-plan-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--hulul-border,#ded2bd)}
+#docsMakkahPlan .docs-plan-row strong{overflow-wrap:anywhere}
+#docsMakkahPlan .docs-plan-row small{display:block}
+#docsMakkahPlan .docs-plan-row button{min-height:44px;flex:none;white-space:nowrap}
+#docsProgramBundle>details>summary{cursor:pointer;min-height:44px}
+
 #docsProgramExecution,.docs-guidance-program-execution{border:1px solid #d9d4c9;border-inline-start:4px solid #484443;background:#f8f6f1;color:#2b2928;margin-block:10px}
 #docsProgramExecution h3,.docs-guidance-program-execution h3{margin-top:0}
 #docsProgramExecution button,.docs-guidance-program-execution button,.docs-workday-program-extras summary{min-height:44px}
