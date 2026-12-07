@@ -44,6 +44,7 @@ test("regional plans and local import work in browser without network upload", {
   await page.locator('#templatesPanel').waitFor({state:'visible'});
   await page.locator('[data-forms="programs"]').click();
   await page.locator('#docsProgramBundle').waitFor({state:'visible'});
+  if(!await page.locator("#docsProgramBundle > details").evaluate(e=>e.open))await page.locator("#docsProgramBundle > details > summary").click();
   await page.selectOption("#programScope","regional");
   await page.selectOption("#programWeek","3");
   const weekChoices=await page.locator("#programChoice option").allTextContents();
@@ -55,6 +56,7 @@ test("regional plans and local import work in browser without network upload", {
   await page.locator("#saveSchoolProfile").click();
   await openSections(page);await page.locator('#docsEditorialHome [data-editorial="forms"]').click();
   await page.locator('[data-forms="programs"]').click();
+  if(!await page.locator("#docsProgramBundle > details").evaluate(e=>e.open))await page.locator("#docsProgramBundle > details > summary").click();
   assert.equal(await page.locator("#programScope").inputValue(),"national");
   assert.match(await page.locator("#programSource").innerText(),/لا تتوفر خطة أسبوعية موثقة/);
   await page.selectOption("#programScope","local");
