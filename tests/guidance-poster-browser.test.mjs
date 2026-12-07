@@ -23,7 +23,14 @@ test('guidance poster uses one A4 preview, explicit parent-share confirmation an
    try{
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
     await page.addInitScript(()=>{
-     window.posterShares=[];window.posterInk=[];
+     window.posterShares=[];window.posterInk=[];window.posterLogoDraw=[];
+     const draw=CanvasRenderingContext2D.prototype.drawImage;
+     CanvasRenderingContext2D.prototype.drawImage=function(image,...args){
+      if(this.canvas.getAttribute('aria-label')==='معاينة المنشور على ورقة A4'){
+       window.posterLogoDraw.push({same:image===document.querySelector('header.top .brand .logo img'),src:image.currentSrc,w:args[6],h:args[7]});
+      }
+      return draw.call(this,image,...args);
+     };
      const ctx=CanvasRenderingContext2D.prototype,original=ctx.fillText;
      ctx.fillText=function(text,x,y,...rest){
       if(this.canvas.getAttribute('aria-label')==='معاينة المنشور على ورقة A4'){
@@ -41,6 +48,9 @@ test('guidance poster uses one A4 preview, explicit parent-share confirmation an
     await page.locator('#docsNewWorkDialog').getByRole('button',{name:'منشور توعوي',exact:true}).click();
     const studio=page.locator('#docsPosterStudio'),canvas=studio.locator('canvas');await studio.waitFor({state:'visible'});await studio.locator('canvas[data-orientation="portrait"]').waitFor();
     assert.deepEqual(await canvas.evaluate(el=>[el.width,el.height]),[1588,2246]);
+    const logo=await page.evaluate(()=>window.posterLogoDraw.at(-1));
+    assert.equal(logo.same,true);assert.match(logo.src,/\/brand-copper\.png/);
+    assert.ok(logo.w>=130&&logo.h>=80,'original artwork should be prominent rather than fitting the transparent padding');
     assert.ok(await studio.evaluate(el=>el.scrollWidth<=el.clientWidth+2));
     await studio.locator('[name=school]').fill('العلاء بن الحضرمي');
     const ink=await page.evaluate(()=>window.posterInk);

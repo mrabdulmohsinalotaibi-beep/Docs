@@ -1927,8 +1927,15 @@ function docsPosterPrograms(){
  for(const d of docs)if(d.kind==='البرامج والأعمال'&&!seen.has(d.id)){seen.add(d.id);built.push({id:d.id,title:d.title,week:d.programWeek||null});}
  return built;
 }
-function docsPosterLogo(){
- return new Promise((ok,no)=>{const image=new Image();image.onload=()=>ok(image);image.onerror=()=>no(Error('تعذر تحميل شعار مستندات الذات. أعد المحاولة.'));image.src=DOCS_COPPER_A4_FOOTER_LOGO;});
+async function docsPosterLogo(){
+ // Use the same image element as the site header. Do not load a second brand variant.
+ const image=document.querySelector('header.top .brand .logo img');
+ if(!image)throw Error('شعار الموقع غير متاح.');
+ if(!image.complete||!image.naturalWidth){
+  try{await image.decode()}catch{throw Error('تعذر تحميل شعار الموقع. أعد المحاولة.');}
+ }
+ if(!image.naturalWidth||!image.naturalHeight)throw Error('تعذر تحميل شعار الموقع. أعد المحاولة.');
+ return image;
 }
 function docsPosterSave(connection,row,expected,valid){
  return new Promise((ok,no)=>{

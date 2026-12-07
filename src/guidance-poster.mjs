@@ -24,6 +24,27 @@ function docsPosterConfirmed(items){
  const ids=new Set(items.filter(d=>d.kind===DOCS_POSTER_KIND&&d.poster?.audience==='parents'&&d.poster?.confirmedAt).map(d=>d.poster.originalId||d.id));
  return ids.size;
 }
+const docsPosterLogoBounds=new WeakMap();
+function docsPosterVisibleLogo(image){
+ const src=image.currentSrc||image.src,cached=docsPosterLogoBounds.get(image);
+ if(cached?.src===src)return cached;
+ const width=image.naturalWidth,height=image.naturalHeight,thumb=document.createElement('canvas');
+ const scale=Math.min(160/width,160/height,1),w=thumb.width=Math.max(1,Math.ceil(width*scale)),h=thumb.height=Math.max(1,Math.ceil(height*scale));
+ let box={src,x:0,y:0,w:width,h:height};
+ try{
+  const ctx=thumb.getContext('2d',{willReadFrequently:true});ctx.drawImage(image,0,0,w,h);
+  const alpha=ctx.getImageData(0,0,w,h).data;let l=w,t=h,r=-1,b=-1;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(alpha[(y*w+x)*4+3]){
+   l=Math.min(l,x);t=Math.min(t,y);r=Math.max(r,x);b=Math.max(b,y);
+  }
+  if(r>=l&&b>=t){
+   // Conservative outward rounding leaves all artwork intact, including faint edge pixels.
+   const x=Math.max(0,Math.floor((l-1)*width/w)),y=Math.max(0,Math.floor((t-1)*height/h));
+   box={src,x,y,w:Math.min(width,Math.ceil((r+2)*width/w))-x,h:Math.min(height,Math.ceil((b+2)*height/h))-y};
+  }
+ }catch{/* A non-readable image can still be drawn without cropping its margins. */}
+ docsPosterLogoBounds.set(image,box);return box;
+}
 function docsPosterCanvas(canvas,raw,logo){
  const p=docsPosterModel(raw),c=docsPosterPalette(p.palette),land=p.orientation==='landscape';
  const w=land?1123:794,h=land?794:1123;canvas.width=w*2;canvas.height=h*2;
@@ -61,11 +82,13 @@ function docsPosterCanvas(canvas,raw,logo){
   }
   return false;
  };
- const M=38,W=w-M*2,G=11,top=96,head=land?131:170,brandW=Math.round(W*.32),weekW=land?102:91,bodyY=M+top+G+head+G+18+G;
+ const M=38,W=w-M*2,G=11,top=111,head=land?131:170,brandW=Math.round(W*.32),weekW=land?102:91,bodyY=M+top+G+head+G+18+G;
  ctx.fillStyle=c.paper;ctx.fillRect(0,0,w,h);
- box(M,M,brandW,top,c.logo);box(M+brandW+G,M,W-brandW-G,top,c.school);
- const ratio=Math.min((brandW-35)/logo.width,69/logo.height);
- ctx.drawImage(logo,M+(brandW-logo.width*ratio)/2,M+(top-logo.height*ratio)/2,logo.width*ratio,logo.height*ratio);
+ box(M,M,brandW,top,'#ffffff');box(M+brandW+G,M,W-brandW-G,top,c.school);
+ const mark=docsPosterVisibleLogo(logo),ratio=Math.min((brandW-24)/mark.w,(top-18)/mark.h);
+ const brandMarkW=mark.w*ratio,brandMarkH=mark.h*ratio;
+ ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+ ctx.drawImage(logo,mark.x,mark.y,mark.w,mark.h,M+(brandW-brandMarkW)/2,M+(top-brandMarkH)/2,brandMarkW,brandMarkH);
  fit('المدرسة',M+brandW+25,M+11,W-brandW-45,22,{size:15,min:13,weight:'700',spacing:1.18});
  const schoolOk=fit(p.school||'مستندات الذات',M+brandW+25,M+37,W-brandW-45,49,{size:25,min:13,weight:'800',spacing:1.18});
  const hy=M+top+G,mainX=M+weekW+G,mainW=W-weekW-G;
