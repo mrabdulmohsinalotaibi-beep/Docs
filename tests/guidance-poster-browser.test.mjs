@@ -23,7 +23,14 @@ test('guidance poster uses one A4 preview, explicit parent-share confirmation an
    try{
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
     await page.addInitScript(()=>{
-     window.posterShares=[];
+     window.posterShares=[];window.posterInk=[];
+     const ctx=CanvasRenderingContext2D.prototype,original=ctx.fillText;
+     ctx.fillText=function(text,x,y,...rest){
+      if(this.canvas.getAttribute('aria-label')==='معاينة المنشور على ورقة A4'){
+       window.posterInk.push({text,x,y,align:this.textAlign});if(window.posterInk.length>500)window.posterInk.splice(0,200);
+      }
+      return original.call(this,text,x,y,...rest);
+     };
      Object.defineProperty(navigator,'canShare',{configurable:true,value:({files})=>files?.[0]?.type==='image/png'});
      Object.defineProperty(navigator,'share',{configurable:true,value:async({files})=>{window.posterShares.push({name:files[0].name,type:files[0].type,size:files[0].size})}});
     });
@@ -35,10 +42,17 @@ test('guidance poster uses one A4 preview, explicit parent-share confirmation an
     const studio=page.locator('#docsPosterStudio'),canvas=studio.locator('canvas');await studio.waitFor({state:'visible'});await studio.locator('canvas[data-orientation="portrait"]').waitFor();
     assert.deepEqual(await canvas.evaluate(el=>[el.width,el.height]),[1588,2246]);
     assert.ok(await studio.evaluate(el=>el.scrollWidth<=el.clientWidth+2));
+    await studio.locator('[name=school]').fill('العلاء بن الحضرمي');
+    const ink=await page.evaluate(()=>window.posterInk);
+    assert.ok(ink.some(k=>k.text==='متوسطة العلاء بن الحضرمي'&&k.y<150));
+    assert.ok(ink.some(k=>k.text==='التوجيه الطلابي بمتوسطة العلاء بن الحضرمي'&&k.align==='center'&&k.y>950));
+    assert.ok(ink.some(k=>k.text.startsWith('التاريخ الهجري:')&&k.y>1000&&k.align==='right'));
+    assert.equal(await studio.locator('[name=evidence]').isDisabled(),true);
     await studio.locator('[name=title]').fill('الاستخدام الآمن للإنترنت');
     await studio.locator('[name=body]').fill('ناقشوا أبناءكم في طريقة حماية كلمات المرور، وكيفية التعامل مع الروابط المجهولة.\nإذا وصلك رابط غير معروف فلا تضغط عليه.');
     await studio.locator('[name=reminder]').fill('لا تشارك كلمة المرور.');
     await studio.locator('[name=programId]').selectOption('makkah-1448-t1:internet');
+    await studio.locator('[name=evidence]').check();
     await studio.locator('[name=orientation]').selectOption('landscape');
     await studio.locator('[name=palette]').selectOption('olive');
     assert.deepEqual(await canvas.evaluate(el=>[el.width,el.height]),[2246,1588]);
@@ -48,7 +62,7 @@ test('guidance poster uses one A4 preview, explicit parent-share confirmation an
     },user.id);
     await studio.locator('[data-poster-save]').click();await studio.getByRole('status').getByText(/حُفظ المنشور/).waitFor();
     const [draft]=await read();
-    assert.equal(draft.status,'مسودة');assert.equal(draft.poster.confirmedAt,null);assert.equal(draft.poster.programId,'makkah-1448-t1:internet');
+    assert.equal(draft.status,'مسودة');assert.equal(draft.poster.confirmedAt,null);assert.equal(draft.poster.programId,'makkah-1448-t1:internet');assert.equal(draft.poster.evidence,true);assert.equal(draft.school,'متوسطة العلاء بن الحضرمي');
     await studio.locator('[data-poster-share]').click();await studio.locator('[data-poster-file]').click();
     await studio.getByRole('status').getByText(/إذا أرسلت الصورة فعلًا/).waitFor();
     assert.ok((await page.evaluate(()=>window.posterShares[0])).size>1000);
@@ -72,8 +86,11 @@ test('guidance poster uses one A4 preview, explicit parent-share confirmation an
     await openSections(page);await page.locator('#docsEditorialHome [data-editorial="forms"]').click();await page.locator('[data-forms="programs"]').click();
     const wk=page.locator('#docsMakkahPlan [data-makkah-week="14"]');
     if(!await wk.evaluate(e=>e.open))await wk.locator('summary').click();
-    await wk.getByRole('button',{name:'منشور: الاستخدام الآمن للإنترنت',exact:true}).click();
+    await wk.getByText('شواهد البرنامج',{exact:true}).waitFor();
+    await wk.getByRole('button',{name:'شاهد: الاستخدام الآمن للإنترنت',exact:true}).click();
     assert.equal(await studio.locator('[name=orientation]').inputValue(),'landscape');
+    assert.ok(await studio.locator('[name=evidence]').isChecked());
+    assert.equal((await read()).length,1,'linking proof must not create or approve a program');
     await studio.locator('[data-poster-close]').click();
     assert.deepEqual(errors,[]);
    }finally{await page.close();}
