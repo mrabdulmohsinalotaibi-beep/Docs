@@ -1962,7 +1962,7 @@ function docsOpenPoster(record=null,programId=''){
  let saved=record,busy=false,closed=false,logo=null,output=null,format='',printingFrame=null;
  const p=docsPosterModel(record?.poster||{title:docsPosterPrograms().find(x=>x.id===programId)?.title,programId,audience:'parents',school:a4Profile.school,date:hijriToday()});
  const dlg=document.createElement('dialog');dlg.id='docsPosterStudio';dlg.className='panel';dlg.dir='rtl';dlg.setAttribute('aria-labelledby','docsPosterStudioTitle');
- dlg.innerHTML='<header class="docs-poster-studio-header"><div><h2 id="docsPosterStudioTitle">منشور توعوي</h2><p class="muted">تصميم التوجيه الأسبوعي · ورقة A4 واحدة</p></div><button type="button" class="btn" data-poster-close>إغلاق</button></header><div class="docs-poster-studio-grid"><form data-poster-form><label>اسم المدرسة الكامل<input name="school" maxlength="100" placeholder="مثال: متوسطة العلاء بن الحضرمي"></label><label>عنوان المنشور<input name="title" maxlength="105" required></label><label>مقدمة قصيرة (اختياري)<input name="intro" maxlength="150"></label><label>نص المنشور<textarea name="body" rows="6" maxlength="850" required></textarea></label><label>تذكير بارز (اختياري)<input name="reminder" maxlength="145"></label><div class="docs-poster-fields"><label>الفئة<select name="audience"></select></label><label>اتجاه الورقة<select name="orientation"><option value="portrait">A4 طولي</option><option value="landscape">A4 عرضي</option></select></label><label>الألوان<select name="palette"></select></label><label>التاريخ الهجري<input name="date" dir="ltr" inputmode="text" maxlength="20" placeholder="1448/07/01"></label></div><label>ربط ببرنامج (اختياري)<select name="programId"></select></label><label class="docs-poster-check"><input type="checkbox" name="evidence"> أضف هذا المنشور إلى شواهد البرنامج</label><small data-poster-evidence-hint class="muted" aria-live="polite"></small><p class="muted">لا تضع أسماء الطلاب أو بياناتهم في المنشور. الحفظ خاص ولا ينشر شيئًا تلقائيًا.</p></form><section aria-label="معاينة المنشور" class="docs-poster-preview"><canvas role="img" aria-label="معاينة المنشور على ورقة A4"></canvas></section></div><p data-poster-status role="status" aria-live="polite"></p><div class="docs-poster-actions"><button type="button" class="primary" data-poster-save>حفظ المنشور</button><button type="button" class="btn" data-poster-share>مشاركة صورة على واتساب</button><button type="button" class="btn" data-poster-pdf>تنزيل PDF</button><button type="button" class="btn" data-poster-print>طباعة A4</button><button type="button" class="btn" data-poster-confirm>تمت المشاركة</button><button type="button" class="btn" data-poster-file hidden></button><a class="btn" data-poster-download hidden>تنزيل الصورة</a></div>';
+ dlg.innerHTML='<header class="docs-poster-studio-header"><div><h2 id="docsPosterStudioTitle">منشور توعوي</h2><p class="muted">تصميم التوجيه الأسبوعي · ورقة A4 واحدة</p></div><button type="button" class="btn" data-poster-close>إغلاق</button></header><div class="docs-poster-studio-grid"><form data-poster-form><label>اسم المدرسة الكامل<input name="school" maxlength="100" placeholder="مثال: متوسطة العلاء بن الحضرمي"></label><label>عنوان المنشور<input name="title" maxlength="105" required></label><label>مقدمة قصيرة (اختياري)<input name="intro" maxlength="150"></label><label>نص المنشور<textarea name="body" rows="6" maxlength="850" required></textarea></label><label>تذكير بارز (اختياري)<input name="reminder" maxlength="145"></label><div class="docs-poster-fields"><label>الفئة<select name="audience"></select></label><label>اتجاه الورقة<select name="orientation"><option value="portrait">A4 طولي</option><option value="landscape">A4 عرضي</option></select></label><label>الألوان<select name="palette"></select></label><label>التاريخ الهجري<input name="date" dir="ltr" inputmode="text" maxlength="20" placeholder="1448/07/01"></label></div><label>ربط ببرنامج (اختياري)<select name="programId"></select></label><label class="docs-poster-check"><input type="checkbox" name="evidence"> أضف هذا المنشور إلى شواهد البرنامج</label><small data-poster-evidence-hint class="muted" aria-live="polite"></small><p class="muted">لا تضع أسماء الطلاب أو بياناتهم في المنشور. الحفظ خاص ولا ينشر شيئًا تلقائيًا.</p></form><section aria-label="معاينة المنشور" class="docs-poster-preview"><canvas role="img" aria-label="معاينة المنشور على ورقة A4"></canvas></section></div><p data-poster-status role="status" aria-live="polite"></p><div class="docs-poster-actions"><button type="button" class="primary" data-poster-save>حفظ المنشور</button><button type="button" class="btn" data-poster-share>مشاركة صورة على واتساب</button><button type="button" class="btn" data-poster-pdf>تنزيل PDF</button><button type="button" class="btn" data-poster-print>طباعة A4</button><button type="button" class="btn" data-poster-archive hidden>أضف للأرشيف</button><button type="button" class="btn" data-poster-confirm>تمت المشاركة</button><button type="button" class="btn" data-poster-file hidden></button><a class="btn" data-poster-download hidden>تنزيل الصورة</a></div>';
  const q=s=>dlg.querySelector(s),form=q('form'),canvas=q('canvas'),status=q('[data-poster-status]'),fileButton=q('[data-poster-file]'),download=q('[data-poster-download]'),confirmButton=q('[data-poster-confirm]');
  const input=n=>form.elements.namedItem(n),programs=docsPosterPrograms();
  for(const [k,label] of Object.entries(docsPosterAudiences))input('audience').add(new Option(label,k));
@@ -2061,6 +2061,14 @@ function docsOpenPoster(record=null,programId=''){
  q('[data-poster-save]').onclick=()=>void persist();confirmButton.onclick=()=>void persist(true);
  const dirty=()=>editableKey(model())!==editableKey(docsPosterModel(saved?.poster||p))||(input('evidence').checked!==Boolean(saved?.poster?.evidence));
  const quit=()=>{if(busy)return;if(!dirty()||window.confirm('إغلاق المنشور دون حفظ التغييرات؟'))dlg.close();};
+ const archive=q('[data-poster-archive]');archive.hidden=activeUser!==DOCS_MY_ARCHIVE_OWNER;
+ archive.onclick=()=>{
+  if(!usable()||busy)return;
+  if(!saved||dirty()){status.textContent='احفظ المنشور أولًا، ثم أضفه للأرشيف.';return}
+  try{const current=validate();void docsOpenMyArchive({record:saved,valid:()=>usable()&&!dirty(),source:'poster',raster:async(writer,guard)=>{guard();await writer.page(canvas,current.orientation);guard()}})}
+  catch(e){status.textContent=e.message||'تعذر تجهيز النسخة.'}
+ };
+
  q('[data-poster-close]').onclick=quit;dlg.addEventListener('cancel',e=>{e.preventDefault();quit();});
  form.onsubmit=e=>{e.preventDefault();void persist()};
  function refreshInput(){
@@ -4138,13 +4146,74 @@ function docsArticleCategories(select){
   if(!root.children.length)root.textContent='تظهر التصنيفات عند حفظ أعمالك أو تحميل سجلات الحساب.';
  }
 }
+const DOCS_MY_ARCHIVE_ORIGIN='https://my.athat.app';
+const DOCS_MY_ARCHIVE_OWNER='usr_6a351b83-70aa-46f6-98f1-15bf076d019e';
+function docsMyArchiveCategory(record,model){
+ if(activeUser!==DOCS_MY_ARCHIVE_OWNER||!record?.id&&!record?.source_record_id)return '';
+ const fields=record.fields||{};
+ if([record.studentId,record.student_id,record.student,record.studentName,record.student_name,record.studentNumber,model?.student?.name].some(Boolean))return '';
+ if(Object.entries(fields).some(([k,v])=>v&&/(اسم الطالب|اسم الطالبة|ولي الأمر|رقم الهوية|السجل المدني|هاتف|جوال)/.test(k)))return '';
+ if(model?.fields?.some(f=>String(f?.value||'').trim()&&/(اسم الطالب|اسم الطالبة|ولي الأمر|رقم الهوية|السجل المدني|هاتف|جوال)/.test(f?.label||'')))return '';
+ const label=String(record.kind||model?.title||'');
+ if(/حالة فردية|مواظبة|غياب|مخالفة|إحالة|جلسة|مقابلة|طالب 360/.test(label))return '';
+ if(label===DOCS_POSTER_KIND)return 'posters';
+ if(/البرامج والأعمال|تنفيذ برنامج/.test(label))return 'programs';
+ if(/خطة|الخطط/.test(label))return 'plans';
+ if(/محضر اجتماع|لجنة|اللجان/.test(label))return 'committees';
+ if(/تقرير عام|تقرير برنامج|تقرير إحصائي/.test(label))return 'reports';
+ return '';
+}
+async function docsOpenMyArchive({record,model=null,valid,source='local',raster=null}){
+ const cat=docsMyArchiveCategory(record,model);
+ if(!cat||!valid()||$('docsMyArchiveDialog'))return;
+ const owner=activeUser,connection=db,element=document.createElement('dialog');element.id='docsMyArchiveDialog';element.className='panel';element.dir='rtl';element.setAttribute('aria-labelledby','docsMyArchiveTitle');
+ element.innerHTML='<h2 id="docsMyArchiveTitle">إضافة إلى أرشيف ماي الذات</h2><p>تُحفظ نسخة PDF فقط في أرشيفك الخاص. راجعها قبل الرفع، ولا تضف ملفات تتضمن أسماء الطلاب أو أرقام التواصل أو بيانات خاصة.</p><p role="status" data-status>جارٍ تجهيز معاينة PDF على جهازك…</p><p><a data-preview target="_blank" rel="noopener noreferrer" hidden>فتح معاينة PDF قبل الاعتماد</a></p><a href="https://my.athat.app/archive/" target="_blank" rel="noopener noreferrer" data-connect hidden>افتح أرشيف ماي الذات وسجّل الدخول</a><label><input data-approval type="checkbox" disabled> راجعت الـPDF وأوافق على حفظه في أرشيفي الخاص</label><div class="actions"><button type="button" class="primary" data-save disabled>اعتمد وأضف للأرشيف</button><button type="button" class="btn" data-close>إغلاق</button></div><p><a data-result target="_blank" rel="noopener noreferrer" hidden>فتح العمل في ماي الذات</a></p>';
+ document.body.append(element);
+ const q=v=>element.querySelector(v),approval=q('[data-approval]'),save=q('[data-save]'),status=q('[data-status]'),preview=q('[data-preview]'),result=q('[data-result]'),connect=q('[data-connect]');
+ let file=null,url='',busy=false,controller=new AbortController();
+ const usable=()=>element.open&&valid()&&owner===activeUser&&connection===db&&!docsSessionLeaving&&!document.documentElement.hasAttribute('data-docs-screen-locked');
+ const guard=()=>{if(!usable())throw Error('تغيّر الحساب أو أُغلقت المعاينة.')};
+ const logout=()=>element.close();
+ const resetButton=()=>{save.disabled=busy||!file||!approval.checked};
+ approval.onchange=resetButton;
+ q('[data-close]').onclick=()=>{if(!busy)element.close()};
+ element.addEventListener('cancel',e=>{if(busy)e.preventDefault()});
+ element.addEventListener('close',()=>{controller.abort();if(url)URL.revokeObjectURL(url);element.remove();document.removeEventListener('athat-docs-logout',logout)},{once:true});
+ document.addEventListener('athat-docs-logout',logout,{once:true});element.showModal();
+ try{
+  const writer=docsBulkPdfWriter(),warnings={count:0};
+  if(raster)await raster(writer,guard);else await docsBulkRasterRecord(model,writer,guard,warnings);
+  guard();if(warnings.count)throw Error('بعض المرفقات لم تظهر. افحص العمل قبل اعتماده.');
+  file=new Blob([writer.finish()],{type:'application/pdf'});
+  if(file.size>10*1024*1024)throw Error('حجم الملف أكبر من ١٠ ميغابايت. قلّل الصور ثم حاول مجددًا.');
+  url=URL.createObjectURL(file);preview.href=url;preview.hidden=false;approval.disabled=false;status.textContent='المعاينة جاهزة. لا يُرفع الملف إلا بعد اعتمادك.';
+ }catch(e){if(usable())status.textContent=e.message||'تعذر تجهيز الملف.'}
+ save.onclick=async()=>{
+  if(!usable()||busy||!approval.checked||!file)return;
+  busy=true;resetButton();connect.hidden=true;status.textContent='جارٍ التحقق من اتصال الأرشيف…';
+  try{
+   const session=await fetch(DOCS_MY_ARCHIVE_ORIGIN+'/api/archive/ready',{credentials:'include',signal:controller.signal,cache:'no-store'});guard();
+   if(session.status===401){connect.hidden=false;status.textContent='افتح ماي الذات وسجّل الدخول، ثم ارجع هنا واضغط الاعتماد مجددًا.';return}
+   if(!session.ok)throw Error('تعذر الاتصال بالأرشيف. لم يُرفع الملف.');
+   const id=String(record.id||record.source_record_id),hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(source+'|'+id))),b=>b.toString(16).padStart(2,'0')).join('');
+   const label=Array.from(String(record.title||model?.title||'عمل توجيهي').trim().replace(/[\u0000-\u001f\u007f-\u009f]/g,' ')).slice(0,85).join('');
+   guard();status.textContent='جارٍ حفظ نسخة الـPDF المعتمدة…';
+   const reply=await fetch(DOCS_MY_ARCHIVE_ORIGIN+'/api/archive/store',{method:'POST',credentials:'include',signal:controller.signal,headers:{'content-type':'application/pdf','x-archive-approved':'yes','x-archive-ref':hash,'x-archive-category':cat,'x-archive-title':btoa(String.fromCharCode(...new TextEncoder().encode(label)))},body:file});
+   const data=await reply.json();guard();
+   if(!reply.ok||!data.ok||!/^https:\/\/my\.athat\.app\/archive\/item\/[a-f0-9]{40}$/.test(data.url||''))throw Error('تعذر تأكيد حفظ النسخة. افتح الأرشيف قبل إعادة المحاولة.');
+   result.href=data.url;result.hidden=false;approval.checked=false;status.textContent='حُفظت النسخة في أرشيفك الخاص، والرابط ثابت عند إعادة الاعتماد.';
+  }catch(e){if(usable())status.textContent=e?.message||'تعذر حفظ نسخة الأرشيف.'}
+  finally{busy=false;resetButton()}
+ };
+}
+
 let docsArticleBack='documents';
 function docsArticleDialog(){
  let d=$('docsWorkArticle');if(d)return d;
  d=document.createElement('section');d.id='docsWorkArticle';d.hidden=true;d.setAttribute('aria-labelledby','docsWorkArticleTitle');
- d.innerHTML='<div class="docs-article-top"><span>موقع أعمالي · عرض خاص</span><button type="button" class="btn" data-close>رجوع</button></div><h2 id="docsWorkArticleTitle" class="docs-article-heading"></h2><p data-meta class="muted"></p><div data-body></div><div class="docs-article-actions"><button type="button" class="primary" data-edit disabled>تحرير</button><button type="button" class="btn" data-print disabled>طباعة A4</button><button type="button" class="btn" data-share disabled>إرسال PDF</button></div>';
+ d.innerHTML='<div class="docs-article-top"><span>موقع أعمالي · عرض خاص</span><button type="button" class="btn" data-close>رجوع</button></div><h2 id="docsWorkArticleTitle" class="docs-article-heading"></h2><p data-meta class="muted"></p><div data-body></div><div class="docs-article-actions"><button type="button" class="primary" data-edit disabled>تحرير</button><button type="button" class="btn" data-print disabled>طباعة A4</button><button type="button" class="btn" data-share disabled>إرسال PDF</button><button type="button" class="btn" data-my-archive hidden>أضف للأرشيف</button></div>';
  const host=document.createElement('section');host.id='workspace-article';host.className='workspace-page';host.hidden=true;workspacePages.article=host;docsMain.append(host);host.append(d);Object.defineProperty(d,'open',{get:()=>!d.hidden});d.close=()=>{d.hidden=true;d.dispatchEvent(new Event('close'));if(activeWorkspace==='article')workspaceGoto(docsArticleBack||'documents')};d.querySelector('[data-close]').onclick=()=>d.close();
- d.addEventListener('close',()=>{if(d.open)return;docsArticleEpoch++;d.querySelector('[data-body]').replaceChildren();d.querySelector('h2').textContent='';d.querySelector('[data-meta]').textContent='';for(const b of d.querySelectorAll('[data-edit],[data-print],[data-share]')){b.disabled=true;b.onclick=null}});
+ d.addEventListener('close',()=>{if(d.open)return;docsArticleEpoch++;d.querySelector('[data-body]').replaceChildren();d.querySelector('h2').textContent='';d.querySelector('[data-meta]').textContent='';for(const b of d.querySelectorAll('[data-edit],[data-print],[data-share],[data-my-archive]')){b.disabled=true;b.onclick=null}});
  return d;
 }
 function docsArticleField(root,title,value){
@@ -4158,7 +4227,7 @@ async function docsReadArticle(kind,id,type=''){
  const owner=activeUser,connection=db,d=docsArticleDialog(),epoch=++docsArticleEpoch;
  const valid=()=>owner===activeUser&&db===connection&&d.open&&epoch===docsArticleEpoch;
  const root=d.querySelector('[data-body]'),heading=d.querySelector('h2'),meta=d.querySelector('[data-meta]'),editBtn=d.querySelector('[data-edit]'),printBtn=d.querySelector('[data-print]'),shareBtn=d.querySelector('[data-share]');
- heading.textContent='جارٍ فتح المستند…';meta.textContent='';root.replaceChildren();editBtn.disabled=printBtn.disabled=shareBtn.disabled=true;editBtn.onclick=printBtn.onclick=shareBtn.onclick=null;
+ d.querySelector('[data-my-archive]').hidden=true;heading.textContent='جارٍ فتح المستند…';meta.textContent='';root.replaceChildren();editBtn.disabled=printBtn.disabled=shareBtn.disabled=true;editBtn.onclick=printBtn.onclick=shareBtn.onclick=null;
  if(activeWorkspace!=='article'){docsArticleBack=activeWorkspace==='forms'?'documents':activeWorkspace;workspaceGoto('article')}d.hidden=false;window.scrollTo(0,0);
  try{
   let model,record,editRecord;
@@ -4184,6 +4253,9 @@ async function docsReadArticle(kind,id,type=''){
   editBtn.disabled=false;editBtn.onclick=async()=>{if(!valid()||!docsCanReplaceEditor())return;docsArticleReturn={owner,connection,kind,id,type,back:docsArticleBack};d.close();try{if(kind==='guidance')openDocsView('templates');await editRecord()}catch(e){docsArticleReturn=null;say('تعذر فتح المحرر: '+e.message)}};
   printBtn.disabled=false;printBtn.onclick=()=>{if(valid())printOriginalA4Docs([],[model])};
   shareBtn.disabled=false;shareBtn.onclick=()=>{if(valid())docsShareArticlePDF(model,valid)};
+  const archiveBtn=d.querySelector('[data-my-archive]');archiveBtn.hidden=!docsMyArchiveCategory(record,model);archiveBtn.disabled=archiveBtn.hidden;
+  archiveBtn.onclick=()=>{if(valid())void docsOpenMyArchive({record,model,valid,source:kind+':'+type})};
+
  }catch(e){if(valid()){heading.textContent='تعذر فتح المستند';root.textContent=e.message||'حاول مرة أخرى.'}}
 }
 async function docsShareArticlePDF(model,valid){
