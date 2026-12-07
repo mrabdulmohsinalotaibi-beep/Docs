@@ -47,7 +47,11 @@ const lockSources=await Promise.all(['app-lock-verifier.mjs','app-lock-session.m
 const screenLockBundle='window.docsScreenLock=(()=>{'+lockSources.join('\n')+';return Object.freeze({mountDocsScreenLock});})();';
 new Script(screenLockBundle,{filename:'screen-lock-bundle.js'});
 if(screenLockBundle.includes('</script'))throw Error('Unsafe screen lock bundle');
-const page = insertWorkday(docsDarkScreen(pageWithDensity)).replace(marker,()=>'<script>'+bundle+'</script><script>'+recoveryBundle+'</script><script>'+accountExcelBundle+'</script><script>'+screenLockBundle+'</script>');
+const posterMarker='/* DOCS_GUIDANCE_POSTER */';
+if(pageSource.split(posterMarker).length!==2)throw Error('Missing guidance poster marker');
+const poster=await readFile(new URL('src/guidance-poster.mjs',root),'utf8');
+if(/<\/script/i.test(poster))throw Error('Unsafe guidance poster module');
+const page = insertWorkday(docsDarkScreen(pageWithDensity)).replace(posterMarker,()=>poster).replace(marker,()=>'<script>'+bundle+'</script><script>'+recoveryBundle+'</script><script>'+accountExcelBundle+'</script><script>'+screenLockBundle+'</script>');
 const brandFiles = ['brand','icon-192','icon-512','mask-192','mask-512'];
 const brandAssets = Object.fromEntries(await Promise.all(brandFiles.map(async name =>
   [name,(await readFile(new URL('assets/copper/'+name+'.png',root))).toString('base64')])));
