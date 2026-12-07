@@ -101,6 +101,7 @@ test("WebRTC transfers documents with photos between two independent accounts' l
       if(!await page.locator('#docsFixedMenu').evaluate(el=>el.open))await page.locator('#docsFixedMenu>summary').click();await page.locator('#workspaceSettingsLink').click();
       await page.locator('[data-ds-tab="sync"]').click();
       await page.locator('#dsPairOpen').click();
+      await page.locator('#settingsPeerSlot').locator('xpath=..').locator('summary').click();
       try{await page.locator("#athatPeerSync").waitFor({state:"visible",timeout:10000});}
       catch(error){
         const info=await page.evaluate(()=>{
