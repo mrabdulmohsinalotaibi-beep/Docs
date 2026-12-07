@@ -70,3 +70,34 @@ export function parseWorkdaySchedule(input){
   throw Error('رقم الأسبوع من 1 إلى 53، أو اتركه فارغًا.');
  return {due:parsed?[parsed[1],parsed[2].padStart(2,'0'),parsed[3].padStart(2,'0')].join('/'):'',week:rawWeek?String(Number(rawWeek)):''};
 }
+
+// Use the same baseline as the editor. Applying these rules never saves or changes a status.
+export function workRecordBasics({title,date,school,fields={},required=[],program=false}){
+ const issues=[],clean=v=>String(v||'').trim();
+ const content=Object.values(fields).filter(v=>clean(v).length>=3);
+ if(clean(title).length<4)issues.push('أكمل عنوان السجل');
+ if(!clean(date))issues.push('أدخل تاريخ السجل');
+ if(!clean(school))issues.push('أدخل اسم المدرسة');
+ if(!content.length)issues.push('أدخل تفاصيل السجل');
+ else if(!content.some(v=>clean(v).length>=20))issues.push('أضف وصفًا كافيًا للإجراءات أو النتائج');
+ const essential=required.map(f=>f.split('|')[0]).filter(f=>!program&&/اسم الطالب|اسم البرنامج|موضوع الجلسة|سبب الإحالة|وصف الحالة|الإجراءات المتخذة|العمل المسجل|الأعمال المنفذة|مجريات الجلسة|الأهداف|النتائج الفعلية|موضوع العمل|الواقعة/.test(f));
+ for(const f of essential)if(!clean(fields[f]))issues.push('حقل يحتاج استكمالًا: '+f);
+ if(program&&!clean(fields['ما تم تنفيذه']))issues.push('اكتب ما تم تنفيذه');
+ return {issues,canComplete:issues.length===0};
+}
+export function workReadinessIssues(record,{status,school,required,program=false,compactProgram=program,minutes=false}) {
+ // A partial account index, approved document or archived record is not a finding.
+ if(!record||!record.fields||typeof record.fields!=='object'||Array.isArray(record.fields)||!Array.isArray(required)||!required.length||['archived','approved'].includes(status))return null;
+ const fields={...record.fields};
+ if(compactProgram&&!String(fields['ما تم تنفيذه']||'').trim())fields['ما تم تنفيذه']=fields['آلية التنفيذ']||fields['الأعمال المنفذة']||'';
+ const checks=workRecordBasics({title:record.title,date:record.hijriDate||(compactProgram?fields['تاريخ التنفيذ الهجري']:''),school:school||record.school,fields,required,program:compactProgram}).issues;
+ const has=items=>Array.isArray(items)&&items.some(x=>typeof x==='string'?Boolean(x.trim()):!!(x&&typeof x==='object'&&(x.path||x.url||x.data||x.id||x.file||x.blob)));
+ const hasProof=[record.photos,record.evidence,record.attachments,record.recoveryFiles].some(has)
+  ||Object.entries(fields).some(([k,v])=>/شاهد|مرفق|توثيق/u.test(k)&&typeof v==='string'&&/^data:image\//u.test(v));
+ if(program&&status==='done'&&!hasProof)checks.push('أرفق شاهدًا للتنفيذ');
+ // Do not assume every template needs signatures or that a blank signer row is mandatory.
+ if(minutes&&status==='done'&&Array.isArray(record.signers)&&record.signers.some(s=>s?.name?.trim?.()&&s?.role?.trim?.()&&!String(s.signatureUrl||s.signature||s.signatureText||'').trim())){
+  if(!record.signature||record.signers.length>1)checks.push('أكمل توقيع أحد الموقّعين المحددين');
+ }
+ return [...new Set(checks)];
+}

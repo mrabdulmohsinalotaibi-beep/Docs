@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {workdayMetadata,workdayTiming,parseWorkdaySchedule} from '../src/workday-links.mjs';
+import {workdayMetadata,workdayTiming,parseWorkdaySchedule,workReadinessIssues} from '../src/workday-links.mjs';
 test('workday index projects only relationship and scheduling data',()=>{
  assert.deepEqual(workdayMetadata({'مرجع مهمة الخطة':'2-1','الأُسبوع':'الأسبوع الأول',
    dueDate:'1448/05/20', notes:'must remain private',student_name:'private',
@@ -49,4 +49,23 @@ test('workday schedule recognizes Arabic digits and validates before saving',()=
  assert.deepEqual(parseWorkdaySchedule({week:'',due:''}),{week:'',due:''});
  assert.throws(()=>parseWorkdaySchedule({week:'54',due:'1448/06/15'}),/رقم الأسبوع/);
  assert.throws(()=>parseWorkdaySchedule({week:'9',due:'1448/13/15'}),/موعدًا هجريًا/);
+});
+
+test('readiness checks saved content, proof and explicit signers without altering status',()=>{
+ const proof='data:image/png;base64,fixture';
+ const base={title:'برنامج مدرسي تجريبي',hijriDate:'1448/05/10',school:'مدرسة تجريبية',fields:{'ما تم تنفيذه':'تم تنفيذ اللقاء وتوثيق إجراءات المشاركة.'},status:'مكتمل',photos:[]};
+ const opts={status:'done',required:['ما تم تنفيذه|multi'],program:true};
+ assert.deepEqual(workReadinessIssues(base,opts),['أرفق شاهدًا للتنفيذ']);
+ assert.deepEqual(workReadinessIssues({...base,photos:[proof]},opts),[]);
+ assert.deepEqual(workReadinessIssues({...base,fields:{...base.fields,'توقيع المدير':proof}},opts),['أرفق شاهدًا للتنفيذ']);
+ assert.deepEqual(workReadinessIssues(base,{...opts,status:'required'}),[]);
+ assert.deepEqual(workReadinessIssues({...base,fields:{...base.fields,'شاهد مصور':proof}},opts),[]);
+ assert.equal(workReadinessIssues({...base,fields:undefined},opts),null);
+ assert.equal(workReadinessIssues(base,{...opts,status:'approved'}),null);
+ const signer={name:'اسم تجريبي',role:'أمين الاجتماع',signatureText:''};
+ const minutes={...opts,program:false,minutes:true};
+ assert.deepEqual(workReadinessIssues({...base,signers:[signer]},minutes),['أكمل توقيع أحد الموقّعين المحددين']);
+ assert.deepEqual(workReadinessIssues({...base,signers:[{...signer,signatureText:'موقّع'}]},minutes),[]);
+ assert.equal(base.status,'مكتمل');
+ assert.deepEqual(base.photos,[]);
 });

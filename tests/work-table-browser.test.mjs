@@ -458,3 +458,67 @@ test('the signed-in work hub creates originals using existing forms and returns 
   }
  }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}
 });
+
+test('work readiness reports a missing proof, edits the same saved program and clears the finding',{timeout:90000},async()=>{
+ const uid='usr_readiness_proof_fixture';
+ const data={id:'work-ready-original',title:'برنامج توعوي تجريبي للاختبار',kind:'البرامج والأعمال',hijriDate:'1448/05/10',school:'مدرسة التجربة',fields:{'ما تم تنفيذه':'نُفّذ البرنامج وشارك الطلاب في مجموعة من الأنشطة التوعوية.'},status:'مكتمل',photos:[]};
+ const server=createServer(async(req,res)=>{
+  const path=new URL(req.url,'http://127.0.0.1').pathname;
+  if(path.startsWith('/api/')){
+   const signed=path==='/api/auth/me';
+   const body=signed?{ok:true,user:{id:uid,name:'حساب الجاهزية التجريبي',loginIdentifier:'readiness@example.invalid'}}:
+    path==='/api/guidance/records'?{ok:true,records:[{source_table:'programs',source_record_id:'index-only',title:'برنامج ما عندنا تفاصيله',status:'مكتمل'}]}:
+    {ok:true,students:[],rows:[],records:[],categories:[],insights:{}};
+   return res.writeHead(200,{'content-type':'application/json','cache-control':'no-store'}).end(JSON.stringify(body));
+  }
+  const response=await worker.fetch(new Request('https://docs.athat.app'+path),{});
+  res.writeHead(response.status,Object.fromEntries(response.headers));res.end(Buffer.from(await response.arrayBuffer()));
+ });
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ let browser;
+ try{
+  browser=process.env.DOCS_BROWSER_ENGINE==='webkit'?await webkit.launch():await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage']});
+  for(const width of [390,820]){
+   const page=await browser.newPage({viewport:{width,height:850},serviceWorkers:'block'});page.setDefaultTimeout(14000);
+   const errors=[];page.on('pageerror',e=>errors.push(e.message));
+   const origin='http://127.0.0.1:'+server.address().port,waitQuiet=await watchFixtureNetwork(page,origin);
+   await page.route(new RegExp('^(?!'+origin+'/).*://'),route=>route.abort());
+   await page.addInitScript(uid=>localStorage.setItem('athat-docs-local-write-consent-v1-'+uid,'no'),uid);
+   await page.goto(origin);
+   const table=page.locator('#docsWorksTable');await table.waitFor();
+   await page.evaluate(({uid,data})=>new Promise((resolve,reject)=>{
+    const req=indexedDB.open('athat-docs-unified-v2-'+uid);
+    req.onsuccess=()=>{const conn=req.result,tx=conn.transaction('documents','readwrite');tx.objectStore('documents').put(data);tx.oncomplete=()=>{conn.close();resolve()};tx.onabort=()=>reject(tx.error)};
+    req.onerror=()=>reject(req.error);
+   }),{uid,data});
+   await waitQuiet();await page.reload();await table.getByRole('button',{name:data.title,exact:true}).waitFor();
+   await page.locator('#docsWorksSections').click();
+   await page.locator('#docsCompactHomeGrid [data-home-group=management]').click();
+   const readiness=page.locator('#docsWorkReadiness'),card=readiness.locator('.docs-readiness-row');
+   await card.getByText('أرفق شاهدًا للتنفيذ',{exact:true}).waitFor();
+   assert.equal(await card.count(),1);
+   assert.equal(await card.getByRole('heading').textContent(),data.title);
+   assert.equal(await readiness.getByText('برنامج ما عندنا تفاصيله',{exact:true}).count(),0);
+   assert.equal(await readiness.getByRole('button',{name:'المواعيد والخطط',exact:true}).isVisible(),true);
+   await card.getByRole('button',{name:'استكمل: '+data.title,exact:true}).click();
+   await page.locator('#editor').waitFor();
+   assert.equal(await page.locator('#docTitle').inputValue(),data.title);
+   assert.equal(await page.locator('#docStatus').inputValue(),'مكتمل');
+   await page.locator('#photoInput').setInputFiles({name:'witness.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAFElEQVR4nGO8VqHBgA0wYRUdtBIAKQkBhkRJxL4AAAAASUVORK5CYII=','base64')});
+   await page.locator('#evidencePreview img').waitFor({state:'attached'});
+   const saveReturn=page.locator('#saveDocReturn');
+   if(!await saveReturn.isVisible())await page.locator('#editor [data-jump="saveDoc"]').click();
+   assert.deepEqual(errors,[]);assert.equal(await saveReturn.textContent(),'حفظ والعودة للجاهزية');await saveReturn.click();
+   await readiness.getByText('لا توجد نواقص ظاهرة في السجلات المفحوصة.',{exact:true}).waitFor();
+   const stored=await page.evaluate(uid=>new Promise((resolve,reject)=>{
+    const req=indexedDB.open('athat-docs-unified-v2-'+uid);
+    req.onsuccess=()=>{const conn=req.result,q=conn.transaction('documents').objectStore('documents').getAll();q.onsuccess=()=>{conn.close();resolve(q.result)};q.onerror=()=>reject(q.error)};
+    req.onerror=()=>reject(req.error);
+   }),uid);
+   assert.equal(stored.length,1);assert.equal(stored[0].id,data.id);assert.equal(stored[0].status,'مكتمل');assert.equal(stored[0].photos.length,1);
+   await readiness.getByRole('button',{name:'جدول أعمالي',exact:true}).click();
+   await table.getByRole('button',{name:data.title,exact:true}).waitFor();
+   await page.close();
+  }
+ }finally{await browser?.close();await new Promise(resolve=>server.close(resolve))}
+});

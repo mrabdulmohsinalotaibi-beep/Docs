@@ -58,7 +58,7 @@ test('work management opens the workday directly, separates explicit deadlines a
      try{await new Promise((resolve,reject)=>{const t=db.transaction('documents','readwrite'),s=t.objectStore('documents');for(const [id,title,kind,status,due] of data)s.put({id,title,kind,status,created:new Date(2016,0,1).toISOString(),fields:due?{'موعد التنفيذ الهجري':due}:{}});t.oncomplete=resolve;t.onabort=()=>reject(t.error);});}finally{db.close();}
     },user.id);
     await reload();
-    await openSections(page);await page.locator('#docsCompactHomeGrid [data-home-group="management"]').click();
+    await openSections(page);await page.locator('#docsCompactHomeGrid [data-home-group="management"]').click();await page.locator('[data-readiness-schedule]').click();
     const board=page.locator('#docsWorkdayBoard'), list=board.locator('[data-workday-list]');
     await list.getByRole('heading',{name:'برنامج اليوم',exact:true}).waitFor();
     assert.equal(await list.locator('article').count(),1);
@@ -91,7 +91,7 @@ test('work management opens the workday directly, separates explicit deadlines a
     const scheduled=list.locator('article').filter({has:page.getByRole('heading',{name:'برنامج بلا موعد',exact:true})});
     await scheduled.getByText(/الأسبوع 10/).waitFor();
     await reload();
-    await openSections(page);await page.locator('#docsCompactHomeGrid [data-home-group="management"]').click();
+    await openSections(page);await page.locator('#docsCompactHomeGrid [data-home-group="management"]').click();await page.locator('[data-readiness-schedule]').click();
     await board.locator('[data-workday-filter="upcoming"]').click();
     await scheduled.getByText(/الأسبوع 10/).waitFor();
     await scheduled.getByRole('button',{name:'الأسبوع والموعد',exact:true}).click();
@@ -123,7 +123,7 @@ test('work management opens the workday directly, separates explicit deadlines a
     assert.equal(await page.locator('#docTitle').inputValue(),'برنامج اليوم');
     await page.locator('#closeEditor').click();
     await page.locator('#docsFixedMenu>summary').click();
-    await page.locator('#docsFixedMenu [data-primary-group="management"]').click();
+    await page.locator('#docsFixedMenu [data-primary-group="management"]').click();await page.locator('[data-readiness-schedule]').click();
     await board.getByRole('heading',{name:'أعمالي اليوم',exact:true}).waitFor();
     await list.getByText('خيارات البرنامج الأخرى',{exact:true}).click();
     await list.getByRole('button',{name:'إضافة شاهد',exact:true}).click();
@@ -150,7 +150,7 @@ test('work management opens the workday directly, separates explicit deadlines a
      return r.fulfill({json:{ok:true,record:fixtures.find(row=>row.source_record_id===id)}});
     });
     await page.locator('#docsFixedMenu>summary').click();
-    await page.locator('#docsFixedMenu [data-primary-group="management"]').click();
+    await page.locator('#docsFixedMenu [data-primary-group="management"]').click();await page.locator('[data-readiness-schedule]').click();
     await board.getByRole('button',{name:'تحديث',exact:true}).click();
     await board.locator('[data-workday-filter="all"]').click();
     await list.getByRole('heading',{name:'04 - برنامج رفق',exact:true}).waitFor();

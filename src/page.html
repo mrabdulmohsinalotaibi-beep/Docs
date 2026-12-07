@@ -2176,19 +2176,9 @@ function docsResolvedFields(){
  }
  return values;
 }
+/* DOCS_WORKDAY_LINK_HELPERS */
 function docsCompletenessReport(){
- const values=docsResolvedFields(),issues=[],required=activeTemplate?.fields||[];
- const title=str($('docTitle')?.value||''),date=str($('hijriDate')?.value||''),school=str($('schoolName')?.value||'');
- const content=Object.values(values).filter(v=>String(v||'').trim().length>=3);
- if(title.length<4)issues.push('أكمل عنوان السجل');
- if(!date)issues.push('أدخل تاريخ السجل');
- if(!school)issues.push('أدخل اسم المدرسة');
- if(!content.length)issues.push('أدخل تفاصيل السجل');
- else if(!content.some(v=>String(v).trim().length>=20))issues.push('أضف وصفًا كافيًا للإجراءات أو النتائج');
- const essential=required.map(f=>f.split('|')[0]).filter(f=>activeTemplate?.title==='البرامج والأعمال'?false:/اسم الطالب|اسم البرنامج|موضوع الجلسة|سبب الإحالة|وصف الحالة|الإجراءات المتخذة|العمل المسجل|الأعمال المنفذة|مجريات الجلسة|الأهداف|النتائج الفعلية|موضوع العمل|الواقعة/.test(f));
- for(const f of essential)if(!String(values[f]||'').trim())issues.push('حقل يحتاج استكمالًا: '+f);
- if(activeTemplate?.title==='البرامج والأعمال'&&!values['ما تم تنفيذه']?.trim())issues.push('اكتب ما تم تنفيذه');
- return {issues,canComplete:issues.length===0};
+ return workRecordBasics({title:$('docTitle')?.value,date:$('hijriDate')?.value,school:$('schoolName')?.value,fields:docsResolvedFields(),required:activeTemplate?.fields||[],program:activeTemplate?.title==='البرامج والأعمال'});
 }
 function docsReviewCompleteness(){
  const result=docsCompletenessReport(),summary=$('docsCompletenessSummary'),list=$('docsCompletenessIssues');
@@ -2209,7 +2199,7 @@ function docsWorkEditorReturning(){
  return docsWorkCreation?.session===docsEditorSession&&docsWorkCreation.owner===activeUser&&docsWorkCreation.connection===db;
 }
 function docsSyncWorkEditorReturn(){
- $('saveDocReturn').textContent=docsWorkEditorReturning()?'حفظ والعودة للجدول':'حفظ والعودة للعرض';
+ $('saveDocReturn').textContent=docsWorkEditorReturning()?(docsWorkCreation.destination==='readiness'?'حفظ والعودة للجاهزية':'حفظ والعودة للجدول'):'حفظ والعودة للعرض';
 }
 let docsEditorDirty=false,docsEditorRevision=0,docsEditorSession=0,docsSessionLeaving=false;
 function docsCanReplaceEditor(){
@@ -2321,7 +2311,7 @@ docsDeleteCurrentButton.onclick=async()=>{
  await refresh();say('حُذف المستند من الجهاز وسُجل للمزامنة القادمة.');
 };
 $('saveDoc').onclick=()=>docsSaveUpdated(false);
-$('saveDocReturn').onclick=async()=>{const owner=activeUser,connection=db,session=docsEditorSession;if(await docsSaveUpdated(false)&&!docsEditorDirty&&owner===activeUser&&connection===db&&session===docsEditorSession){if(docsWorkEditorReturning()){if(await docsFinishEditor('العودة إلى جدول أعمالي')){docsReturnArticle();docsWorkSavedMessage(current)}return;}docsArticleReturn={owner,connection,kind:'local',id:current,type:''};if(await docsFinishEditor('العودة إلى العرض'))docsReturnArticle()}};
+$('saveDocReturn').onclick=async()=>{const owner=activeUser,connection=db,session=docsEditorSession;if(await docsSaveUpdated(false)&&!docsEditorDirty&&owner===activeUser&&connection===db&&session===docsEditorSession){if(docsWorkEditorReturning()){if(await docsFinishEditor('العودة إلى جدول أعمالي')){docsReturnArticle();if(activeWorkspace==='worktable')docsWorkSavedMessage(current)}return;}docsArticleReturn={owner,connection,kind:'local',id:current,type:''};if(await docsFinishEditor('العودة إلى العرض'))docsReturnArticle()}};
 $('saveDocCopy').onclick=()=>docsSaveUpdated(true);
 async function docsFinishEditor(action){
  clearTimeout(docsAutoSaveTimer);
@@ -3790,7 +3780,7 @@ async function docsShareArticlePDF(model,valid){
  try{const writer=docsBulkPdfWriter(),warnings={count:0};await docsBulkRasterRecord(model,writer,guard,warnings);guard();file=new File([writer.finish()],docsBulkSafeName(model.title)+'.pdf',{type:'application/pdf'});url=URL.createObjectURL(file);q('[role=status]').textContent=warnings.count?'تم التجهيز مع مرفقات غير متاحة: '+warnings.count:'الملف جاهز للمشاركة أو التحميل';q('[data-download]').disabled=false;q('[data-download]').onclick=()=>{if(!valid()||closed||!file)return;const a=document.createElement('a');a.href=url;a.download=file.name;document.body.append(a);a.click();a.remove()};q('[data-send]').disabled=!navigator.canShare?.({files:[file]});q('[data-send]').onclick=async()=>{if(!valid()||closed||!file)return;try{await navigator.share({files:[file],title:model.title})}catch(e){if(e.name!=='AbortError')q('[role=status]').textContent='تعذرت المشاركة، استخدم تحميل PDF.'}}}catch(e){if(!closed)q('[role=status]').textContent=e.message||'تعذر تجهيز المستند'}
 }
 function docsReturnArticle(){
- if(docsWorkEditorReturning()){docsWorkCreation=null;docsArticleReturn=null;docsSyncWorkEditorReturn();docsOpenWorksTable();return;}
+ if(docsWorkEditorReturning()){const destination=docsWorkCreation.destination;docsWorkCreation=null;docsArticleReturn=null;docsSyncWorkEditorReturn();if(destination==='readiness')document.dispatchEvent(new Event('docs:return-to-readiness'));else docsOpenWorksTable();return;}
  const next=docsArticleReturn;docsArticleReturn=null;openDocsView('works');if(next?.back==='category'&&docsCategoryKind)workspaceGoto('category');if(next?.back==='worktable')workspaceGoto('worktable');
  if(next&&next.owner===activeUser&&next.connection===db){const local=next.kind==='a4'?docs.find(row=>row.sourceA4===next.id):null;docsReadArticle(local?'local':next.kind,local?local.id:next.id,next.type)}
 }
@@ -3804,6 +3794,7 @@ function draw(){
  const allOriginals=docsAccountOriginals();
  docsRenderWorkCenter(allOriginals);
  if(activeWorkspace==='worktable')docsWorksTableInstance?.refresh();
+ if(activeWorkspace==='section'&&$('docsWorkReadiness'))document.dispatchEvent(new Event('docs:work-readiness-refresh'));
  docsRenderMobileRecent();
  docsRenderFollowupCenter();
  docsRenderDailyBrief();
@@ -9043,13 +9034,13 @@ document.addEventListener('athat-docs-logout',()=>{selectedEditorialSection='';s
 /* DOCS_EDITORIAL_SECTION_PAGES_END */
 
 /* DOCS_SIX_SECTION_NAV_START */
-const docsPrimaryGroups=[["management","إدارة الأعمال","المهام والخطط والبرامج",["work","plans"],"#5b3c19","#fff0d6","M4 4h16v16H4z M8 9h8 M8 13h8 M8 17h4"],["student-affairs","شؤون الطلاب","الطلاب والسلوك والحالات والتحصيل",["students","behavior","cases","achievement"],"#246C51","#E4F4EA","M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M4 21v-2a8 8 0 0 1 16 0v2"],["communication","اللجان والتواصل","اللجان والاجتماعات والرسائل",["committees"],"#80521F","#FAEEDC","M3 5h18v11H9l-6 5z M7 9h10 M7 12h7"],["documentation","التوثيق والإنجاز","السجلات والتقارير وملف الإنجاز",["records","reports","portfolio"],"#654A91","#EEE8FA","M3 7h7l2 2h9v12H3z M8 15l3 3 5-6"],["education","الأدوات التربوية","القياس والاستبانات والمساعد الذكي",["tools"],"#176C74","#E0F3F3","M12 3l2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z"],["configuration","الإعدادات","الحساب والبيانات والحفظ",["settings"],"#515862","#E9EDF2","M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M12 2v3 M12 19v3 M2 12h3 M19 12h3 M5 5l2 2 M17 17l2 2 M19 5l-2 2 M7 17l-2 2"]];
+const docsPrimaryGroups=[["management","جاهزية الأعمال","النواقص التي تحتاج استكمالًا",["work","plans"],"#5b3c19","#fff0d6","M4 4h16v16H4z M8 9h8 M8 13h8 M8 17h4"],["student-affairs","شؤون الطلاب","الطلاب والسلوك والحالات والتحصيل",["students","behavior","cases","achievement"],"#246C51","#E4F4EA","M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M4 21v-2a8 8 0 0 1 16 0v2"],["communication","اللجان والتواصل","اللجان والاجتماعات والرسائل",["committees"],"#80521F","#FAEEDC","M3 5h18v11H9l-6 5z M7 9h10 M7 12h7"],["documentation","التوثيق والإنجاز","السجلات والتقارير وملف الإنجاز",["records","reports","portfolio"],"#654A91","#EEE8FA","M3 7h7l2 2h9v12H3z M8 15l3 3 5-6"],["education","الأدوات التربوية","القياس والاستبانات والمساعد الذكي",["tools"],"#176C74","#E0F3F3","M12 3l2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z"],["configuration","الإعدادات","الحساب والبيانات والحفظ",["settings"],"#515862","#E9EDF2","M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M12 2v3 M12 19v3 M2 12h3 M19 12h3 M5 5l2 2 M17 17l2 2 M19 5l-2 2 M7 17l-2 2"]];
 const docsPrimaryFor=id=>docsPrimaryGroups.find(g=>g[3].includes(id)||g[0]===id);
 const docsPrimaryIcon=path=>{const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','1.7');svg.setAttribute('stroke-linejoin','round');svg.setAttribute('stroke-linecap','round');const p=document.createElementNS(svg.namespaceURI,'path');p.setAttribute('d',path);svg.append(p);return svg};
 function docsSetSectionColor(id){const g=docsPrimaryFor(id);sectionHub.style.setProperty('--section-accent',g?.[4]||'#484443');sectionHub.style.setProperty('--section-tint',g?.[5]||'#ECE9E0')}
 
 /* DOCS_WORKDAY_BOARD_START */
-/* DOCS_WORKDAY_LINK_HELPERS */
+
 const workdayLabels={today:'اليوم',upcoming:'القادم',overdue:'متأخر بموعد',unscheduled:'بدون موعد',all:'كل أعمال القسم'};
 let workdayFilter='today',workdayLimit=25,workdayRequest=0;
 function docsWorkdayDeadline(row){
@@ -9360,8 +9351,82 @@ document.addEventListener('docs:return-to-workday',()=>{if(activeUser&&db)docsOp
 document.addEventListener('athat-docs-logout',()=>{workdayRequest++;$('docsWorkdayBoard')?.remove();});
 /* DOCS_WORKDAY_BOARD_END */
 
+/* DOCS_WORK_READINESS_START */
+let docsReadinessLimit=18;
+function docsReadinessNative(row){
+ return row.localRecord||(row.accountSourceTable==='local'&&row.id?row:null);
+}
+function docsReadinessTemplate(record){
+ return catalog.find(t=>record.sourceTemplateId&&t.sourceTemplateId===record.sourceTemplateId)
+  ||catalog.find(t=>t.title===record.kind)||catalog.find(t=>t.canonicalTitle===record.kind);
+}
+function docsRenderWorkReadiness(originals=docsAccountOriginals()){
+ const root=$('docsWorkReadiness');
+ if(activeWorkspace!=='section'||selectedEditorialSection!=='management'||!root?.isConnected||!activeUser||!db)return;
+ const owner=activeUser,connection=db,rows=[],seen=new Set();
+ let unavailable=0,reviewed=0;
+ for(const original of originals){
+  const record=docsReadinessNative(original);
+  if(!record?.id){unavailable++;continue}
+  if(seen.has(record.id))continue;seen.add(record.id);
+  const status=classifyDocsWorkStatus(record.status),template=docsReadinessTemplate(record);
+  if(status==='archived'||status==='approved')continue;
+  const kind=template?.canonicalTitle||template?.title||record.kind||'';
+  const program=template?.title==='البرامج والأعمال'||/^(برامج الوزارة|تقرير التنفيذ|برنامج إرشادي)$/u.test(kind);
+  const minutes=/محضر.*(?:لجنة|اجتماع|مجلس)|لجنة التوجيه الطلابي/u.test(kind);
+  const issues=workReadinessIssues(record,{status,school:a4Profile.school,required:template?.fields,program,compactProgram:template?.title==='البرامج والأعمال',minutes});
+  if(!issues){unavailable++;continue}
+  reviewed++;if(issues.length)rows.push({record,issues,status});
+ }
+ const rank={done:0,active:1,overdue:1,required:2,unknown:2};
+ rows.sort((a,b)=>rank[a.status]-rank[b.status]||b.issues.length-a.issues.length||String(a.record.title||'').localeCompare(String(b.record.title||''),'ar'));
+ const tally=root.querySelector('[data-readiness-count]');tally.textContent=rows.length.toLocaleString('ar-SA')+' تحتاج استكمالًا';
+ root.querySelector('[data-readiness-scope]').textContent=unavailable?'فُحص '+reviewed.toLocaleString('ar-SA')+' سجل متاح للتعديل على هذا الجهاز. السجلات التي لا تتوفر تفاصيلها هنا لم تُحسب ضمن النواقص.':'يُفحص المحتوى المحفوظ على هذا الجهاز؛ الجاهزية لا تعني اعتماد السجل.';
+ const list=root.querySelector('[data-readiness-list]');list.replaceChildren();
+ if(!rows.length){
+  const empty=document.createElement('p');empty.className='muted';empty.textContent=reviewed?'لا توجد نواقص ظاهرة في السجلات المفحوصة.':'لا توجد سجلات محفوظة ومتاح فحصها على هذا الجهاز.';list.append(empty);
+ }
+ for(const {record,issues} of rows.slice(0,docsReadinessLimit)){
+  const card=document.createElement('article');card.className='docs-readiness-row';
+  const title=document.createElement('h3');title.textContent=record.title||'سجل بلا عنوان';
+  const reason=document.createElement('ul');
+  for(const text of issues){const li=document.createElement('li');li.textContent=text;reason.append(li)}
+  const open=docsWorkdayButton('استكمل',()=>{
+   if(root!==$('docsWorkReadiness')||!root.isConnected||activeWorkspace!=='section'||owner!==activeUser||connection!==db||!docsCanReplaceEditor())return;
+   const live=docs.find(row=>row.id===record.id);
+   if(!live||!docsAccountOriginals().some(row=>docsReadinessNative(row)?.id===live.id)){docsRenderWorkReadiness();return}
+   if(edit(live)===false)return;
+   docsArticleReturn=null;docsWorkCreation={owner,connection,session:docsEditorSession,destination:'readiness'};
+   docsSyncWorkEditorReturn();
+   if(issues.includes('أرفق شاهدًا للتنفيذ')){
+    $('editor').querySelector('[data-program-section="evidence"]')?.click();
+    if(!$('editor').hasAttribute('data-compact-program'))$('editor').querySelector('[data-jump="photoInput"]')?.click();
+   }else if(issues.some(x=>x.startsWith('أكمل توقيع'))&&!$('editor').hasAttribute('data-compact-program')){
+    $('editor').querySelector('[data-jump="manualSigners"]')?.click();
+   }
+  },'primary');
+  open.setAttribute('aria-label','استكمل: '+title.textContent);
+  card.append(title,reason,open);list.append(card);
+ }
+ const more=root.querySelector('[data-readiness-more]');more.hidden=rows.length<=docsReadinessLimit;
+}
+function docsOpenWorkReadiness(){
+ if(!activeUser||!db||!docsCanReplaceEditor())return;
+ selectedEditorialSection='management';sectionHub.dataset.section='management';docsSetSectionColor('management');docsReadinessLimit=18;
+ const root=document.createElement('section');root.id='docsWorkReadiness';
+ root.innerHTML='<header class="docs-section-hero"><div class="docs-section-crumb"><button type="button" data-readiness-back>جدول أعمالي</button></div><h1>جاهزية الأعمال</h1><p>استكمل النواقص في سجلاتك قبل الطباعة أو الاعتماد.</p></header><section class="docs-section-frame docs-readiness-panel" aria-label="الأعمال التي تحتاج استكمالًا"><h2 class="docs-frame-title" data-readiness-count>جارٍ فحص السجلات…</h2><div class="docs-readiness-list" data-readiness-list></div><button type="button" class="btn" data-readiness-more hidden>عرض المزيد</button><p class="muted" data-readiness-scope></p></section><button type="button" class="btn" data-readiness-schedule>المواعيد والخطط</button>';
+ root.querySelector('[data-readiness-back]').onclick=()=>docsOpenWorksTable();
+ root.querySelector('[data-readiness-more]').onclick=()=>{docsReadinessLimit+=18;docsRenderWorkReadiness()};
+ root.querySelector('[data-readiness-schedule]').onclick=()=>docsOpenWorkday();
+ sectionHub.replaceChildren(root);workspaceGoto('section');docsRenderWorkReadiness();
+}
+document.addEventListener('docs:work-readiness-refresh',()=>docsRenderWorkReadiness());
+document.addEventListener('docs:return-to-readiness',()=>docsOpenWorkReadiness());
+document.addEventListener('athat-docs-logout',()=>$('docsWorkReadiness')?.remove());
+/* DOCS_WORK_READINESS_END */
+
 function docsOpenPrimaryGroup(id){
- if(id==='management'){docsOpenWorkday();return;}
+ if(id==='management'){docsOpenWorkReadiness();return;}
  const group=docsPrimaryGroups.find(g=>g[0]===id);if(!group||!activeUser||!db||!docsCanReplaceEditor())return;
  selectedEditorialSection=id;sectionHub.replaceChildren();sectionHub.dataset.section=id;docsSetSectionColor(id);
  const make=(tag,cls,value)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(value!==undefined)el.textContent=value;return el};
