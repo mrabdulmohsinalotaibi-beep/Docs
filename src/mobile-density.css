@@ -29,10 +29,6 @@
   html body #authGate :is(.auth-card, .auth-feature-grid article) { padding: 10px 12px !important; border-radius: var(--docs-m-radius); }
   html body #authGate .auth-layout { gap: var(--docs-m-3); }
   html body #authGate .auth-value-panel h1 { font-size: clamp(22px, 6vw, 29px); margin-block: 4px 8px; }
-  html body #docsMobileHealth > summary {
-    padding: 5px 7px !important; min-height: 32px; font-size: 12px !important; line-height: 1.5;
-  }
-  html body #docsMobileHealth :is(.docs-live-indicators,.docs-live-indicator) { gap: 4px; padding: 4px 6px; }
   html body[data-docs-theme] #appMain :where(.workspace-page, .workspace-home, .docs-workday-list, .docs-workday-controls) { gap: var(--docs-m-3); }
   html body[data-docs-theme] #appMain :is(.panel, .docs-section-frame, .docs-section-hero, .docs-workday-hero, .docs-workday-row, .docs-orange-page-intro, .docs-centered-intro, .docs-blog-intro, .docs-editorial-masthead, .s360-hero, .s360-card, .s360-sync-hero, .docs-completeness, .docs-audit-panel, .docs-audit-stat, .docs-guidance-panel, .docs-professional-actions, .msg-head, .msg-compose-ai, .ds-card, .ds-pane, .ds-welcome, .admin-hero, .admin-pane):not(:where(.paper, .paper *, .doc-a4, .doc-a4 *, .s360-a4-paper, .s360-a4-paper *, .docs-canonical-host, .docs-canonical-host *, .official-sheet, .official-sheet *)) {
     padding: var(--docs-m-3) !important; border-radius: var(--docs-m-radius) !important;

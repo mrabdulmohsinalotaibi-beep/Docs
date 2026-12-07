@@ -215,7 +215,7 @@ test('pairing shortcut reveals Sync settings instead of scrolling a hidden panel
 });
 
 test('read-only save and sync indicators never intercept navigation clicks',()=>{
- assert.match(page,/\.docs-live-indicators\{position:sticky;top:0;z-index:20;pointer-events:none;/);
+ assert.match(page,/\.docs-live-indicators\{[^}]*pointer-events:none;[^}]*flex-wrap:nowrap;/);
  assert.match(page,/#workspaceNav\{position:fixed!important/);
 });
 
