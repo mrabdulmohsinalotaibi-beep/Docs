@@ -7,9 +7,15 @@ const docsPosterPalettes={
 };
 const docsPosterPalette=key=>Object.hasOwn(docsPosterPalettes,key)?docsPosterPalettes[key]:docsPosterPalettes.copper;
 const docsPosterText=(v,n)=>String(v??'').trim().slice(0,n);
+function docsPosterSchool(value){
+ const school=docsPosterText(value,100).replace(/\s+/g,' ');
+ // Normalize only the known short label, not the institution setting or other schools.
+ if(/^(?:(?:المدرسة|متوسطة) )?العلاء بن الحضرمي(?: المتوسطة)?$/.test(school))return 'متوسطة العلاء بن الحضرمي';
+ return school;
+}
 function docsPosterModel(raw={}){
  return {title:docsPosterText(raw.title,105),intro:docsPosterText(raw.intro,150),body:docsPosterText(raw.body,850),reminder:docsPosterText(raw.reminder,145),
-  date:docsPosterText(raw.date,20),school:docsPosterText(raw.school,100),counselor:docsPosterText(raw.counselor,95),
+  date:docsPosterText(raw.date,20),school:docsPosterSchool(raw.school),
   orientation:raw.orientation==='landscape'?'landscape':'portrait',palette:Object.hasOwn(docsPosterPalettes,raw.palette)?raw.palette:'copper',
   audience:Object.hasOwn(docsPosterAudiences,raw.audience)?raw.audience:'parents',
   programId:docsPosterText(raw.programId,200),programTitle:docsPosterText(raw.programTitle,180),week:Number.isInteger(raw.week)&&raw.week>=1&&raw.week<=18?raw.week:null};
@@ -60,8 +66,8 @@ function docsPosterCanvas(canvas,raw,logo){
  box(M,M,brandW,top,c.logo);box(M+brandW+G,M,W-brandW-G,top,c.school);
  const ratio=Math.min((brandW-35)/logo.width,69/logo.height);
  ctx.drawImage(logo,M+(brandW-logo.width*ratio)/2,M+(top-logo.height*ratio)/2,logo.width*ratio,logo.height*ratio);
- fit('التوجيه الطلابي',M+brandW+25,M+15,W-brandW-45,22,{size:17,min:15,weight:'700'});
- fit(p.school||'مستندات الذات',M+brandW+25,M+43,W-brandW-45,45,{size:21,min:14,weight:'700'});
+ fit('المدرسة',M+brandW+25,M+11,W-brandW-45,22,{size:15,min:13,weight:'700',spacing:1.18});
+ const schoolOk=fit(p.school||'مستندات الذات',M+brandW+25,M+37,W-brandW-45,49,{size:25,min:13,weight:'800',spacing:1.18});
  const hy=M+top+G,mainX=M+weekW+G,mainW=W-weekW-G;
  box(M,hy,weekW,head,c.week);box(mainX,hy,mainW,head,c.mast);
  fit(p.week?'الأسبوع':'الفئة',M+6,hy+head/2-29,weekW-12,25,{size:16,min:13,color:'#fff',center:true,weight:'700'});
@@ -76,7 +82,10 @@ function docsPosterCanvas(canvas,raw,logo){
  let reminderOk=true;
  if(p.reminder){box(M,bodyEnd+10,W,63,c.school,15);box(w-M-6,bodyEnd+13,4,57,c.week,2);reminderOk=fit(p.reminder,M+18,bodyEnd+21,W-42,43,{size:20,min:13,spacing:1.4,weight:'700'});}
  box(M,footerY,W,66,c.school,15);
- fit(p.counselor?'التوجيه الطلابي · '+p.counselor:'التوجيه الطلابي',M+14,footerY+11,W*.60,40,{size:17,min:12,weight:'700'});
- font('400',15);ctx.fillStyle=c.ink;ctx.textAlign='left';ctx.direction='ltr';ctx.fillText(p.date?p.date+' هـ':'',M+W*.64+17,footerY+16,W*.31);
- return titleOk&&introOk&&bodyOk&&reminderOk;
+ const sign=p.school?'التوجيه الطلابي بـ'+p.school:'التوجيه الطلابي';
+ const footerOk=fit(sign,M+W*.125,footerY+(p.date?9:21),W*.75,35,{size:21,min:13,weight:'700',spacing:1.24,center:true});
+ if(p.date){
+  font('400',13);ctx.fillStyle=c.ink;ctx.fillText('التاريخ الهجري: '+p.date,w-M-13,footerY+47,W*.5);
+ }
+ return schoolOk&&titleOk&&introOk&&bodyOk&&reminderOk&&footerOk;
 }

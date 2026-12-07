@@ -1948,9 +1948,9 @@ function docsOpenPoster(record=null,programId=''){
  if(!docsCanReplaceEditor()||$('docsPosterStudio')?.open)return;
  const owner=activeUser,connection=db,id=record?.id||crypto.randomUUID(),originalId=record?.poster?.originalId||id;
  let saved=record,busy=false,closed=false,logo=null,output=null,format='',printingFrame=null;
- const p=docsPosterModel(record?.poster||{title:docsPosterPrograms().find(x=>x.id===programId)?.title,programId,audience:'parents',school:a4Profile.school,counselor:a4Profile.counselor,date:hijriToday()});
+ const p=docsPosterModel(record?.poster||{title:docsPosterPrograms().find(x=>x.id===programId)?.title,programId,audience:'parents',school:a4Profile.school,date:hijriToday()});
  const dlg=document.createElement('dialog');dlg.id='docsPosterStudio';dlg.className='panel';dlg.dir='rtl';dlg.setAttribute('aria-labelledby','docsPosterStudioTitle');
- dlg.innerHTML='<header class="docs-poster-studio-header"><div><h2 id="docsPosterStudioTitle">منشور توعوي</h2><p class="muted">تصميم التوجيه الأسبوعي · ورقة A4 واحدة</p></div><button type="button" class="btn" data-poster-close>إغلاق</button></header><div class="docs-poster-studio-grid"><form data-poster-form><label>عنوان المنشور<input name="title" maxlength="105" required></label><label>مقدمة قصيرة (اختياري)<input name="intro" maxlength="150"></label><label>نص المنشور<textarea name="body" rows="6" maxlength="850" required></textarea></label><label>تذكير بارز (اختياري)<input name="reminder" maxlength="145"></label><div class="docs-poster-fields"><label>الفئة<select name="audience"></select></label><label>اتجاه الورقة<select name="orientation"><option value="portrait">A4 طولي</option><option value="landscape">A4 عرضي</option></select></label><label>الألوان<select name="palette"></select></label><label>التاريخ الهجري<input name="date" dir="ltr" inputmode="text" maxlength="20" placeholder="1448/07/01"></label></div><label>ربط ببرنامج (اختياري)<select name="programId"></select></label><label class="docs-poster-check"><input type="checkbox" name="evidence"> اعرضه ضمن شواهد البرنامج المنفذ</label><p class="muted">لا تضع أسماء الطلاب أو بياناتهم في المنشور. الحفظ خاص ولا ينشر شيئًا تلقائيًا.</p></form><section aria-label="معاينة المنشور" class="docs-poster-preview"><canvas role="img" aria-label="معاينة المنشور على ورقة A4"></canvas></section></div><p data-poster-status role="status" aria-live="polite"></p><div class="docs-poster-actions"><button type="button" class="primary" data-poster-save>حفظ المنشور</button><button type="button" class="btn" data-poster-share>مشاركة صورة على واتساب</button><button type="button" class="btn" data-poster-pdf>تنزيل PDF</button><button type="button" class="btn" data-poster-print>طباعة A4</button><button type="button" class="btn" data-poster-confirm>تمت المشاركة</button><button type="button" class="btn" data-poster-file hidden></button><a class="btn" data-poster-download hidden>تنزيل الصورة</a></div>';
+ dlg.innerHTML='<header class="docs-poster-studio-header"><div><h2 id="docsPosterStudioTitle">منشور توعوي</h2><p class="muted">تصميم التوجيه الأسبوعي · ورقة A4 واحدة</p></div><button type="button" class="btn" data-poster-close>إغلاق</button></header><div class="docs-poster-studio-grid"><form data-poster-form><label>اسم المدرسة الكامل<input name="school" maxlength="100" placeholder="مثال: متوسطة العلاء بن الحضرمي"></label><label>عنوان المنشور<input name="title" maxlength="105" required></label><label>مقدمة قصيرة (اختياري)<input name="intro" maxlength="150"></label><label>نص المنشور<textarea name="body" rows="6" maxlength="850" required></textarea></label><label>تذكير بارز (اختياري)<input name="reminder" maxlength="145"></label><div class="docs-poster-fields"><label>الفئة<select name="audience"></select></label><label>اتجاه الورقة<select name="orientation"><option value="portrait">A4 طولي</option><option value="landscape">A4 عرضي</option></select></label><label>الألوان<select name="palette"></select></label><label>التاريخ الهجري<input name="date" dir="ltr" inputmode="text" maxlength="20" placeholder="1448/07/01"></label></div><label>ربط ببرنامج (اختياري)<select name="programId"></select></label><label class="docs-poster-check"><input type="checkbox" name="evidence"> أضف هذا المنشور إلى شواهد البرنامج</label><small data-poster-evidence-hint class="muted" aria-live="polite"></small><p class="muted">لا تضع أسماء الطلاب أو بياناتهم في المنشور. الحفظ خاص ولا ينشر شيئًا تلقائيًا.</p></form><section aria-label="معاينة المنشور" class="docs-poster-preview"><canvas role="img" aria-label="معاينة المنشور على ورقة A4"></canvas></section></div><p data-poster-status role="status" aria-live="polite"></p><div class="docs-poster-actions"><button type="button" class="primary" data-poster-save>حفظ المنشور</button><button type="button" class="btn" data-poster-share>مشاركة صورة على واتساب</button><button type="button" class="btn" data-poster-pdf>تنزيل PDF</button><button type="button" class="btn" data-poster-print>طباعة A4</button><button type="button" class="btn" data-poster-confirm>تمت المشاركة</button><button type="button" class="btn" data-poster-file hidden></button><a class="btn" data-poster-download hidden>تنزيل الصورة</a></div>';
  const q=s=>dlg.querySelector(s),form=q('form'),canvas=q('canvas'),status=q('[data-poster-status]'),fileButton=q('[data-poster-file]'),download=q('[data-poster-download]'),confirmButton=q('[data-poster-confirm]');
  const input=n=>form.elements.namedItem(n),programs=docsPosterPrograms();
  for(const [k,label] of Object.entries(docsPosterAudiences))input('audience').add(new Option(label,k));
@@ -1958,7 +1958,7 @@ function docsOpenPoster(record=null,programId=''){
  input('programId').add(new Option('بدون ربط',''));
  if(p.programId&&!programs.some(x=>x.id===p.programId))programs.unshift({id:p.programId,title:p.programTitle||'برنامج مرتبط',week:p.week});
  for(const option of programs)input('programId').add(new Option(option.title+(option.week?' · الأسبوع '+option.week:''),option.id));
- for(const key of ['title','intro','body','reminder','date','orientation','palette','audience','programId'])input(key).value=p[key];
+ for(const key of ['school','title','intro','body','reminder','date','orientation','palette','audience','programId'])input(key).value=p[key];
  input('evidence').checked=Boolean(saved?.poster?.evidence);
  const usable=()=>!closed&&dlg.open&&owner===activeUser&&connection===db&&!docsSessionLeaving&&!document.documentElement.hasAttribute('data-docs-screen-locked');
  let objectUrl='';
@@ -1967,19 +1967,19 @@ function docsOpenPoster(record=null,programId=''){
   objectUrl='';output=null;format='';fileButton.hidden=true;download.hidden=true;download.removeAttribute('href');
  }
  function model(){
-  const obj={school:p.school,counselor:p.counselor};
-  for(const key of ['title','intro','body','reminder','date','orientation','palette','audience','programId'])obj[key]=input(key).value;
+  const obj={};
+  for(const key of ['school','title','intro','body','reminder','date','orientation','palette','audience','programId'])obj[key]=input(key).value;
   const linked=programs.find(x=>x.id===obj.programId);
   return docsPosterModel({...obj,date:docsLatinDigits(obj.date),programTitle:linked?.title,week:linked?.week});
  }
  const editableKey=m=>JSON.stringify(m);
  function evidenceAllowed(m){
-  const d=docs.find(d=>d.id===m.programId&&d.kind==='البرامج والأعمال');
-  return Boolean(d&&['مكتمل','معتمد'].includes(d.status));
+  return Boolean(m.programId&&programs.some(program=>program.id===m.programId));
  }
  function paint(){
   const m=model();confirmButton.disabled=busy||Boolean(saved?.poster?.confirmedAt&&editableKey(docsPosterModel(saved.poster))===editableKey(m));
   input('evidence').disabled=!evidenceAllowed(m);if(input('evidence').disabled)input('evidence').checked=false;
+  q('[data-poster-evidence-hint]').textContent=input('evidence').disabled?'اختر برنامجًا أولًا.':'يظهر الشاهد بعد حفظ المنشور، ولا يغيّر حالة البرنامج ولا يعتمد تنفيذه.';
   if(!logo)return false;
   const fits=docsPosterCanvas(canvas,m,logo);canvas.dataset.orientation=m.orientation;return fits;
  }
@@ -1997,12 +1997,12 @@ function docsOpenPoster(record=null,programId=''){
    if(confirmShare&&!window.confirm('هل شاركت هذا المنشور بالفعل؟ فتح واتساب وحده لا يعني الإرسال.'))return;
    const now=new Date().toISOString(),confirmedAt=confirmShare?now:wasConfirmed||null,evidence=input('evidence').checked&&evidenceAllowed(m);
    const fields={'عنوان المنشور':m.title,'نص المنشور':m.body,'الفئة المستهدفة':docsPosterAudiences[m.audience],...(m.programTitle?{'البرنامج المرتبط':m.programTitle}:{}),...(confirmedAt?{'حالة المشاركة':'تمت المشاركة بتأكيد الموجّه'}:{})};
-   const row={id,kind:DOCS_POSTER_KIND,title:m.title,group:'التواصل مع أولياء الأمور',status:confirmedAt?'مكتمل':'مسودة',hijriDate:m.date,school:m.school,counselor:m.counselor,fields,body:m.body,photos:[],created:saved?.created||now,updated:now,poster:{...m,originalId,confirmedAt,evidence}};
+   const row={id,kind:DOCS_POSTER_KIND,title:m.title,group:'التواصل مع أولياء الأمور',status:confirmedAt?'مكتمل':'مسودة',hijriDate:m.date,school:m.school,fields,body:m.body,photos:[],created:saved?.created||now,updated:now,poster:{...m,originalId,confirmedAt,evidence}};
    busy=true;form.inert=true;dlg.querySelectorAll('.docs-poster-actions button').forEach(b=>b.disabled=true);
    await docsPosterSave(connection,row,saved,usable);
    if(!usable())return;saved=row;await refresh();if(!usable())return;
    docsPosterArchiveRefresh();dlg.dispatchEvent(new CustomEvent('docs:poster-saved'));
-   status.textContent=confirmedAt?(m.audience==='parents'?'تم تأكيد المشاركة وحُسبت في تواصل أولياء الأمور.':'تم تأكيد مشاركة المنشور.'):'حُفظ المنشور مرة واحدة في جدول أعمالي.';
+   status.textContent=(confirmedAt?(m.audience==='parents'?'تم تأكيد المشاركة وحُسبت في تواصل أولياء الأمور.':'تم تأكيد مشاركة المنشور.'):'حُفظ المنشور مرة واحدة في جدول أعمالي.')+(evidence?' وأُضيف إلى شواهد البرنامج.':'');
   }catch(e){if(usable())status.textContent=e.message;}
   finally{busy=false;form.inert=false;if(usable()){dlg.querySelectorAll('.docs-poster-actions button').forEach(b=>b.disabled=false);paint();}}
  }
@@ -2057,11 +2057,15 @@ function docsOpenPoster(record=null,programId=''){
  document.body.append(dlg);dlg.showModal();
  docsPosterLogo().then(im=>{if(usable()){logo=im;paint();}}).catch(e=>{if(usable())status.textContent=e.message});
 }
+function docsPosterEvidence(programId){
+ return programId?docs.filter(d=>d.kind===DOCS_POSTER_KIND&&d.poster?.programId===programId&&d.poster.evidence&&d.poster.body?.trim()):[];
+}
 function docsPosterProgramActions(host,programId,onSaved=null){
  if(!host||!programId)return;
- const make=()=>{actions.replaceChildren();const linked=docs.filter(d=>d.kind===DOCS_POSTER_KIND&&d.poster?.programId===programId);
-  for(const d of linked){
-   const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=(d.poster.evidence?'شاهد: ':'منشور: ')+d.title;
+ const make=()=>{actions.replaceChildren();const linked=docs.filter(d=>d.kind===DOCS_POSTER_KIND&&d.poster?.programId===programId),evidence=docsPosterEvidence(programId);
+  if(evidence.length){const heading=document.createElement('strong');heading.textContent='شواهد البرنامج';heading.className='docs-plan-poster-heading';actions.append(heading);}
+  for(const d of [...evidence,...linked.filter(d=>!evidence.includes(d))]){
+   const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=(evidence.includes(d)?'شاهد: ':'منشور: ')+d.title;
    b.onclick=()=>open(d,null);actions.append(b);
   }
   const b=document.createElement('button');b.type='button';b.className='btn';b.textContent='إنشاء منشور';b.onclick=()=>open(null,programId);actions.append(b);
@@ -9828,7 +9832,9 @@ function docsRenderWorkReadiness(originals=docsAccountOriginals()){
   const kind=template?.canonicalTitle||template?.title||record.kind||'';
   const program=template?.title==='البرامج والأعمال'||/^(برامج الوزارة|تقرير التنفيذ|برنامج إرشادي)$/u.test(kind);
   const minutes=/محضر.*(?:لجنة|اجتماع|مجلس)|لجنة التوجيه الطلابي/u.test(kind);
-  const issues=workReadinessIssues(record,{status,school:a4Profile.school,required:template?.fields,program,compactProgram:template?.title==='البرامج والأعمال',minutes});
+  const proof=program?docsPosterEvidence(record.id):[];
+  const reviewed=proof.length?{...record,evidence:[...(Array.isArray(record.evidence)?record.evidence:[]),...proof.map(({id})=>({id}))]}:record;
+  const issues=workReadinessIssues(reviewed,{status,school:a4Profile.school,required:template?.fields,program,compactProgram:template?.title==='البرامج والأعمال',minutes});
   if(!issues){unavailable++;continue}
   reviewed++;if(issues.length)rows.push({record,issues,status});
  }
@@ -10633,6 +10639,7 @@ body[data-docs-theme] #workspace-home #docsCompactHomeGrid button:focus-visible{
 .docs-poster-preview canvas{display:inline-block;width:100%;height:auto;vertical-align:top}
 .docs-poster-preview canvas[data-orientation=portrait]{max-width:430px}
 .docs-plan-poster-block{padding-bottom:8px}
+.docs-plan-poster-heading{flex-basis:100%}
 .docs-plan-poster-actions .btn{min-height:44px;overflow-wrap:anywhere;white-space:normal;text-align:start}
 #msgArchiveItems section .btn{margin:4px}
 @media(max-width:690px){.docs-poster-studio-grid{grid-template-columns:minmax(0,1fr)}#docsPosterStudio{padding:12px}.docs-poster-actions button{flex:1 0 auto}}
