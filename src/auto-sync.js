@@ -259,6 +259,7 @@ document.addEventListener('athat-docs-login',e=>start(String(e.detail?.userId||'
 document.addEventListener('athat-docs-logout',()=>{stop();STATUS('red','سجّل الدخول للمزامنة')});
 window.addEventListener('offline',()=>{generation++;clearTimeout(timer);clearPeers();STATUS('yellow','بانتظار الإنترنت')});
 window.addEventListener('online',resume);
+window.addEventListener('docs:auto-sync-now',resume);
 window.addEventListener('pagehide',()=>{generation++;clearTimeout(timer);clearPeers()});
 window.addEventListener('pageshow',resume);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')resume()});
