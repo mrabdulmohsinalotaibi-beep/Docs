@@ -1967,6 +1967,7 @@ function docsOpenPoster(record=null,programId=''){
  for(const option of programs)input('programId').add(new Option(option.title+(option.week?' · الأسبوع '+option.week:''),option.id));
  for(const key of ['school','title','intro','body','reminder','date','orientation','palette','audience','programId'])input(key).value=p[key];
  input('evidence').checked=Boolean(saved?.poster?.evidence);
+ let selectedProgram=input('programId').value;
  const usable=()=>!closed&&dlg.open&&owner===activeUser&&connection===db&&!docsSessionLeaving&&!document.documentElement.hasAttribute('data-docs-screen-locked');
  let objectUrl='';
  function forgetFile(){
@@ -2057,7 +2058,14 @@ function docsOpenPoster(record=null,programId=''){
  const quit=()=>{if(busy)return;if(!dirty()||window.confirm('إغلاق المنشور دون حفظ التغييرات؟'))dlg.close();};
  q('[data-poster-close]').onclick=quit;dlg.addEventListener('cancel',e=>{e.preventDefault();quit();});
  form.onsubmit=e=>{e.preventDefault();void persist()};
- form.addEventListener('input',()=>{forgetFile();status.textContent=paint()?'':'اختصر النص ليتسع في صفحة واحدة.';});
+ function refreshInput(){
+  const program=input('programId').value,removedEvidence=selectedProgram!==program&&input('evidence').checked;
+  if(selectedProgram!==program){selectedProgram=program;input('evidence').checked=false;}
+  forgetFile();
+  status.textContent=paint()?(removedEvidence?(program?'تغيّر البرنامج. فعّل خيار الشاهد من جديد إذا أردت إضافته للبرنامج الجديد.':'أُلغي اختيار الشاهد. احفظ المنشور لتطبيق التغيير.'):''):'اختصر النص ليتسع في صفحة واحدة.';
+ }
+ form.addEventListener('input',refreshInput);
+ input('programId').addEventListener('change',()=>{if(selectedProgram!==input('programId').value)refreshInput();});
  const logout=()=>{if(dlg.open)dlg.close()};
  dlg.addEventListener('close',()=>{closed=true;forgetFile();printingFrame?.remove();document.removeEventListener('athat-docs-logout',logout);dlg.remove()},{once:true});
  document.addEventListener('athat-docs-logout',logout,{once:true});
