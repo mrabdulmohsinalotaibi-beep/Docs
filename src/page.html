@@ -3631,7 +3631,7 @@ $('docsRestoreFromPeer').onclick=()=>{
  const nav=$('workspaceSettingsLink'),open=$('dsPairOpen');
  if(!nav||!open){$('docsRestoreNotice').textContent='تعذر فتح مزامنة الأجهزة؛ حدّث الصفحة ثم افتح الإعدادات.';return}
  nav.click();
- open.click();
+ dsOpenTab('sync');dsManualSync.open=true;document.dispatchEvent(new Event('athat-docs-settings-open'));
  const peer=$('athatPeerSync');
  if(peer)peer.querySelector('#peerRecover')?.focus();
 };
@@ -7327,17 +7327,19 @@ document.addEventListener('athat-docs-login',()=>docsRefreshBackupSummary());
 document.addEventListener('docs:backup-updated',event=>{if(event.detail?.userId===activeUser)docsRefreshBackupSummary()});
 // A local reminder: works on a visible page, catches up on the next open.
 let docsDailyReminderBusy=false;
+function docsClearDailyNotice(){document.getElementById('docsDailyReminderNotice')?.remove();docsDailyReminderBusy=false;}
+document.addEventListener('athat-docs-logout',docsClearDailyNotice);
 function docsDailyReminder(){
  if(docsDailyReminderBusy||!activeUser||!db||docsSessionLeaving||docsSaveInFlight||docsEditorDirty||document.visibilityState!=='visible'||document.documentElement.hasAttribute('data-docs-screen-locked'))return;
  const owner=activeUser,{day,slot}=docsBackupDay(),key='docs-daily-reminder-v1-'+owner;
  try{if(localStorage.getItem(key)===day)return;}catch{return;}
  docsDailyReminderBusy=true;
- try{
-  const yes=confirm('حان موعد النسخة الاحتياطية اليومية (منتصف الليل بتوقيت السعودية). نسخة رقم '+slot+'. هل تريد تحميل النسخة المشفرة الآن؟');
-  if(owner!==activeUser||docsSessionLeaving)return;
-  localStorage.setItem(key,day);
-  if(yes){workspaceGoto('settings');dsOpenTab('storage');dsGet('dsBackup').click();}
- }finally{docsDailyReminderBusy=false}
+ const notice=document.createElement('aside');notice.id='docsDailyReminderNotice';notice.setAttribute('role','region');notice.setAttribute('aria-label','النسخة الاحتياطية اليومية');
+ notice.style.cssText='position:fixed;z-index:100;top:8px;left:8px;max-width:min(340px,calc(100vw - 16px));padding:10px;background:#2d2118;color:#fff;border:1px solid #a8784e;border-radius:10px;box-shadow:0 2px 8px #0004;direction:rtl;font-size:14px';
+ const label=document.createElement('p');label.textContent='حان موعد النسخة اليومية رقم '+slot+'. هل تريد تحميل النسخة المشفرة الآن؟';label.style.margin='0 0 6px';
+ const yes=document.createElement('button'),no=document.createElement('button');yes.type=no.type='button';yes.textContent='نعم، تحميل';no.textContent='لا، ليس الآن';yes.className='primary';no.className='btn';
+ const choose=accepted=>{docsClearDailyNotice();if(owner!==activeUser||docsSessionLeaving||document.documentElement.hasAttribute('data-docs-screen-locked'))return;try{localStorage.setItem(key,day)}catch{}if(accepted){workspaceGoto('settings');dsOpenTab('storage');dsGet('dsBackup').click();}};
+ yes.onclick=()=>choose(true);no.onclick=()=>choose(false);notice.append(label,yes,no);document.body.append(notice);
 }
 function docsDailyTick(){
  if(!activeUser||!db||docsSessionLeaving||document.visibilityState!=='visible'||document.documentElement.hasAttribute('data-docs-screen-locked'))return;
@@ -7348,8 +7350,8 @@ setInterval(docsDailyTick,30000);
 document.addEventListener('athat-docs-login',()=>setTimeout(docsDailyTick,3500));
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')docsDailyTick();});
 window.addEventListener('pageshow',()=>setTimeout(docsDailyTick,1000));
-dsGet('dsBackup').onclick=async()=>{
- if(!activeUser||!db)return;
+async function docsSaveWeekdayBackup(usePicker=false){
+ if(!activeUser||!db||dsGet('dsBackup').disabled)return;
  const owner=activeUser,connection=db,status=dsGet('dsBackupSaveStatus'),button=dsGet('dsBackup');
  const current=()=>owner===activeUser&&connection===db&&!docsSessionLeaving;
  const {filename,slot}=docsBackupDay();
@@ -7357,7 +7359,7 @@ dsGet('dsBackup').onclick=async()=>{
  let previous=false;try{previous=Boolean(localStorage.getItem(slotKey));}catch{}
  if(previous&&!confirm('توجد نسخة سابقة باسم '+filename+'؛ هل تريد حفظ نسخة جديدة بدلًا منها؟'))return;
  let handle=null;
- if(typeof window.showSaveFilePicker==='function'){
+ if(usePicker&&typeof window.showSaveFilePicker==='function'){
   try{handle=await window.showSaveFilePicker({suggestedName:filename,types:[{description:'نسخة احتياطية مشفرة',accept:{'application/json':['.json']}}]});}
   catch(e){if(e?.name==='AbortError')return;}
  }
@@ -7391,7 +7393,9 @@ dsGet('dsBackup').onclick=async()=>{
   status.textContent=handle?'تم حفظ ملف النسخة المشفرة في المكان المختار.':'طُلب تنزيل '+filename+'؛ تحقق من تطبيق الملفات. قد يضيف المتصفح رقمًا للاسم؛ اختر استبدال النسخة السابقة إن توفر.';
  }catch(e){if(current())status.textContent='تعذّر تجهيز النسخة: '+e.message}
  finally{if(current())button.disabled=false;}
-};
+}
+dsGet('dsBackup').onclick=()=>docsSaveWeekdayBackup(false);
+if(typeof window.showSaveFilePicker==='function'){const saveAs=document.createElement('button');saveAs.type='button';saveAs.className='btn';saveAs.textContent='حفظ في مجلد واستبدال النسخة';saveAs.onclick=()=>docsSaveWeekdayBackup(true);dsGet('dsBackup').after(saveAs);}
 
 
 function docsValidateFullRestore(backup,owner){
@@ -7684,9 +7688,10 @@ const dsManualSync=document.createElement('details');
 dsManualSync.className='ds-storage-extra';
 dsManualSync.innerHTML='<summary>خيارات اتصال متقدمة (عند تعذر الاتصال التلقائي)</summary>';
 dsManualSync.append(peerSlot);
+dsManualSync.addEventListener('toggle',()=>{if(dsManualSync.open)document.dispatchEvent(new Event('athat-docs-settings-open'));});
 dsPanel('Sync').append(dsPeerCard,dsManualSync);
 dsGet('dsPairOpen').textContent='مزامنة الآن';
-dsGet('dsPairOpen').onclick=()=>{window.dispatchEvent(new Event('docs:auto-sync-now'));dsGet('dsPeerStatus').textContent='جارٍ البحث عن الأجهزة المفتوحة بنفس الحساب…';};
+dsGet('dsPairOpen').onclick=()=>{dsOpenTab('sync');window.dispatchEvent(new Event('docs:auto-sync-now'));dsGet('dsPeerStatus').textContent='جارٍ البحث عن الأجهزة المفتوحة بنفس الحساب…';};
 dsGet('dsPairStatus').onclick=()=>{window.dispatchEvent(new Event('docs:auto-sync-now'));dsGet('dsPeerStatus').textContent='جارٍ فحص الاتصال…';};
 dsGet('dsPairOpen').closest('.ds-card').querySelector('h3').textContent='مزامنة أجهزتي تلقائيًا';
 dsGet('dsPairOpen').closest('.ds-card').querySelector('p').textContent='افتح مستندات الذات على أجهزتك بنفس الحساب. تبدأ مزامنة المستندات دون رموز ربط. يجب أن يكون الجهازان متصلين ومفتوحين.';
