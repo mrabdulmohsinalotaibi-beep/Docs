@@ -819,13 +819,18 @@ input:focus,select:focus,textarea:focus{outline-color:var(--docs-screen-ink,#155
 .msg-ai-generate small{font-size:12px;color:var(--docs-screen-muted,#526773);line-height:1.7}
 @media(max-width:560px){.msg-compose-ai{padding:12px}.msg-ai-generate{align-items:stretch;flex-direction:column}.msg-ai-generate button{width:100%}}
 </style><style>
-.docs-live-indicators{position:sticky;top:0;z-index:20;pointer-events:none;display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;padding:7px 12px;background:var(--docs-screen-wash,#EDF5F9);border-bottom:1px solid var(--docs-screen-line,#D8E5EB);direction:rtl}
+.docs-live-indicators{flex:none;pointer-events:none;display:flex;gap:18px;align-items:center;justify-content:center;flex-wrap:nowrap;padding:5px 12px;background:var(--docs-screen-wash,#EDF5F9);border-bottom:1px solid var(--docs-screen-line,#D8E5EB);direction:rtl}
 .docs-live-indicators[hidden]{display:none!important}
-.docs-live-indicator{display:inline-flex;align-items:center;gap:7px;padding:6px 10px;border:1px solid var(--docs-screen-line,#D8E5EB);background:#fff;border-radius:20px;font-size:12px;font-weight:650;color:var(--docs-screen-ink,#155B88);white-space:nowrap}
+.docs-live-indicator{position:relative;display:inline-flex;align-items:center;gap:7px;font-size:12px;line-height:1.5;font-weight:650;color:var(--hulul-text,var(--docs-screen-ink,#155B88));white-space:nowrap}
 .docs-live-indicator i{display:block;width:10px;height:10px;border-radius:50%;background:#d33f36;flex:none;box-shadow:0 0 0 3px #d33f3620}
 .docs-live-indicator[data-state=green] i{background:#169c50;box-shadow:0 0 0 3px #169c5020}
 .docs-live-indicator[data-state=yellow] i{background:#e2a822;box-shadow:0 0 0 3px #e2a82220}
-@media(max-width:550px){.docs-live-indicators{gap:5px;padding:5px}.docs-live-indicator{font-size:11px;padding:5px 8px}}
+.docs-live-indicator .docs-live-detail{position:absolute!important;inset-inline-start:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#docsDailyReminderNotice{flex:none;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;margin:6px auto 0;padding:8px 12px;width:min(calc(100% - 24px),680px);border:1px solid var(--hulul-border,var(--docs-screen-line,#b39a7f));border-radius:10px;background:var(--hulul-surface,#fffaf2);color:var(--hulul-text,#34241a);font-size:13px;direction:rtl}
+#docsDailyReminderNotice p{margin:0;font-weight:650}
+#docsDailyReminderNotice button{min-height:36px}
+html[data-docs-screen-locked] #docsDailyReminderNotice{display:none!important}
+@media print{#docsLiveIndicators,#docsDailyReminderNotice{display:none!important}}
 </style><style id="docs-theme-overrides">
 @media screen {
 body[data-docs-theme="terracotta"]{--athat-brown:var(--docs-screen-ink,#155B88);--athat-walnut:#27241C;--athat-parchment:var(--docs-screen-wash,#EDF5F9);--athat-paper:#FFFFFF;--athat-sand:var(--docs-screen-wash,#EDF5F9);--athat-gold:var(--docs-screen-ink,#155B88);--athat-text:#27241C;--athat-line:var(--docs-screen-line,#D8E5EB);background:var(--docs-screen-wash,#EDF5F9)!important;color:#27241C!important}
@@ -1218,7 +1223,7 @@ html[data-docs-screen-locked] body{overflow:hidden;background:#484443!important}
 @media print{html[data-docs-screen-locked] body,html[data-docs-screen-locked] body *{display:none!important}}
 </style>
 </head><body><script>(function(){var key='athat-docs-ui-theme-v4',allowed=['warm-light','terracotta','mono'],v;try{v=localStorage.getItem(key);if(!v&&localStorage.getItem('athat-docs-ui-theme-v3')==='mono')v='mono'}catch(e){}v=allowed.includes(v)?v:'warm-light';document.body.dataset.docsTheme=v;document.addEventListener('DOMContentLoaded',function(){var themeMeta=document.querySelector('meta[name="theme-color"]'),button=document.getElementById('docsThemeButton'),menu=document.getElementById('docsThemeMenu');function apply(value){v=value;document.body.dataset.docsTheme=value;if(themeMeta)themeMeta.setAttribute('content',value==='warm-light'?'#fbf6ee':value==='mono'?'#111111':'#120e0a');if(menu)menu.querySelectorAll('[data-theme-choice]').forEach(function(item){item.setAttribute('aria-pressed',String(item.dataset.themeChoice===value))})}apply(v);if(!button||!menu)return;function close(focus){menu.hidden=true;button.setAttribute('aria-expanded','false');if(focus)button.focus()}button.addEventListener('click',function(){if(!menu.hidden){close(false);return}menu.hidden=false;button.setAttribute('aria-expanded','true');menu.querySelector('[aria-pressed="true"]')?.focus()});menu.addEventListener('click',function(e){var item=e.target.closest('[data-theme-choice]');if(!item||!allowed.includes(item.dataset.themeChoice))return;apply(item.dataset.themeChoice);try{localStorage.setItem(key,v)}catch(e){}close(true)});document.addEventListener('click',function(e){if(!menu.hidden&&!menu.contains(e.target)&&!button.contains(e.target))close(false)});document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!menu.hidden){e.preventDefault();close(true)}});document.addEventListener('focusin',function(e){if(!menu.hidden&&!menu.contains(e.target)&&e.target!==button)close(false)})})})();</script>
-<header class="top"><div class="brand"><div class="logo"><img src="/brand-copper.png?v=27" alt="شعار مستندات الذات DOCS ATHAT" width="88" height="88"></div><div><b>مستندات الذات</b><small>ATHAT Docs · أعمالك وشواهدك</small></div></div><div class="docs-theme-picker"><button type="button" id="docsThemeButton" aria-label="تغيير المظهر" title="تغيير المظهر" aria-expanded="false" aria-controls="docsThemeMenu"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1.4a1.7 1.7 0 0 0 1.1-3c-.9-.8-.3-2.2.9-2.2H18a3 3 0 0 0 3-3C21 7.3 17 3 12 3Z"/><circle cx="7.5" cy="11" r=".8"/><circle cx="10" cy="7.5" r=".8"/><circle cx="14.5" cy="7.5" r=".8"/><circle cx="17.5" cy="11" r=".8"/></svg></button><div id="docsThemeMenu" hidden aria-label="خيارات المظهر"><button type="button" data-theme-choice="warm-light" aria-pressed="false">الفاتح · نحاسي</button><button type="button" data-theme-choice="terracotta" aria-pressed="false">الداكن · نحاسي</button><button type="button" data-theme-choice="mono" aria-pressed="false">الأسود والأبيض</button></div></div><div id="sessionPanel" hidden><small id="accountName"></small><button id="logoutDocs" type="button">تسجيل خروج</button></div></header><div id="docsLiveIndicators" class="docs-live-indicators" hidden aria-label="حالة الحفظ والمزامنة"><span id="docsLocalIndicator" class="docs-live-indicator" data-state="yellow" role="status"><i></i><span>الحفظ بالجهاز: جارٍ التحقق</span></span><span id="docsPeerIndicator" class="docs-live-indicator" data-state="neutral" role="status"><i></i><span>مزامنة الأجهزة: غير متصل</span></span></div>
+<header class="top"><div class="brand"><div class="logo"><img src="/brand-copper.png?v=27" alt="شعار مستندات الذات DOCS ATHAT" width="88" height="88"></div><div><b>مستندات الذات</b><small>ATHAT Docs · أعمالك وشواهدك</small></div></div><div class="docs-theme-picker"><button type="button" id="docsThemeButton" aria-label="تغيير المظهر" title="تغيير المظهر" aria-expanded="false" aria-controls="docsThemeMenu"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1.4a1.7 1.7 0 0 0 1.1-3c-.9-.8-.3-2.2.9-2.2H18a3 3 0 0 0 3-3C21 7.3 17 3 12 3Z"/><circle cx="7.5" cy="11" r=".8"/><circle cx="10" cy="7.5" r=".8"/><circle cx="14.5" cy="7.5" r=".8"/><circle cx="17.5" cy="11" r=".8"/></svg></button><div id="docsThemeMenu" hidden aria-label="خيارات المظهر"><button type="button" data-theme-choice="warm-light" aria-pressed="false">الفاتح · نحاسي</button><button type="button" data-theme-choice="terracotta" aria-pressed="false">الداكن · نحاسي</button><button type="button" data-theme-choice="mono" aria-pressed="false">الأسود والأبيض</button></div></div><div id="sessionPanel" hidden><small id="accountName"></small><button id="logoutDocs" type="button">تسجيل خروج</button></div></header><div id="docsLiveIndicators" class="docs-live-indicators" hidden aria-label="حالة الحفظ والمزامنة"><span id="docsLocalIndicator" class="docs-live-indicator" data-state="yellow" role="status"><span aria-hidden="true">الحفظ</span><i aria-hidden="true"></i><span class="docs-live-detail">الحفظ بالجهاز: جارٍ التحقق</span></span><span id="docsPeerIndicator" class="docs-live-indicator" data-state="yellow" role="status"><span aria-hidden="true">المزامنة</span><i aria-hidden="true"></i><span class="docs-live-detail">مزامنة الأجهزة: بانتظار جهاز آخر</span></span></div>
 <section id="authGate" aria-label="الدخول إلى مستندات الذات">
 <div class="auth-layout">
 <div class="auth-value-panel">
@@ -7343,11 +7348,11 @@ function docsDailyReminder(){
  try{if(localStorage.getItem(key)===day)return;}catch{return;}
  docsDailyReminderBusy=true;
  const notice=document.createElement('aside');notice.id='docsDailyReminderNotice';notice.setAttribute('role','region');notice.setAttribute('aria-label','النسخة الاحتياطية اليومية');
- notice.style.cssText='position:fixed;z-index:100;top:8px;left:8px;max-width:min(340px,calc(100vw - 16px));padding:10px;background:#2d2118;color:#fff;border:1px solid #a8784e;border-radius:10px;box-shadow:0 2px 8px #0004;direction:rtl;font-size:14px';
- const label=document.createElement('p');label.textContent='حان موعد النسخة اليومية رقم '+slot+'. هل تريد تحميل النسخة المشفرة الآن؟';label.style.margin='0 0 6px';
+
+ const label=document.createElement('p');label.textContent='حان موعد النسخة اليومية رقم '+slot+'. هل تريد تحميل النسخة المشفرة الآن؟';
  const yes=document.createElement('button'),no=document.createElement('button');yes.type=no.type='button';yes.textContent='نعم، تحميل';no.textContent='لا، ليس الآن';yes.className='primary';no.className='btn';
  const choose=accepted=>{docsClearDailyNotice();if(owner!==activeUser||docsSessionLeaving||document.documentElement.hasAttribute('data-docs-screen-locked'))return;try{localStorage.setItem(key,day)}catch{}if(accepted){workspaceGoto('settings');dsOpenTab('storage');void docsSaveWeekdayBackup(typeof window.showSaveFilePicker==='function');}};
- yes.onclick=()=>choose(true);no.onclick=()=>choose(false);notice.append(label,yes,no);document.body.append(notice);
+ yes.onclick=()=>choose(true);no.onclick=()=>choose(false);notice.append(label,yes,no);$('docsLiveIndicators').after(notice);
 }
 function docsDailyTick(){
  if(!activeUser||!db||docsSessionLeaving||document.visibilityState!=='visible'||document.documentElement.hasAttribute('data-docs-screen-locked'))return;
@@ -8564,9 +8569,6 @@ for(const [id,label,accessible,pathData] of docsTabItems){
 const mobileMedia=matchMedia('(max-width:1119px)');
 const mobileHome=workspacePages.home;
 function mobileDisclosure(id,label){const detail=document.createElement('details');detail.id=id;detail.className='docs-mobile-disclosure';const summary=document.createElement('summary');summary.textContent=label;detail.append(summary);return detail}
-const mobileHealth=mobileDisclosure('docsMobileHealth','الحفظ والمزامنة');
-const healthWarning=document.createElement('span');healthWarning.id='docsMobileHealthWarning';healthWarning.hidden=true;healthWarning.setAttribute('role','status');healthWarning.setAttribute('aria-live','polite');healthWarning.textContent=' · تحتاج مراجعة';mobileHealth.querySelector('summary').append(healthWarning);
-const indicators=$('docsLiveIndicators'),healthAnchor=document.createComment('mobile-health');indicators.before(healthAnchor);healthAnchor.after(mobileHealth);
 const mobileWork=mobileDisclosure('docsMobileWork','حالات الأعمال وملخص الحساب');
 const mobileTools=mobileDisclosure('docsMobileTools','كل أدواتك');
 const mobileBackup=mobileDisclosure('docsMobileBackup','حفظ أعمالك ونسخها');
@@ -8580,7 +8582,6 @@ for(const button of originalWorks.querySelectorAll('[data-tab]'))mobileArchiveFi
 mobileArchiveFilter.value=tab;mobileArchiveFilter.onchange=()=>activateDocsTab(mobileArchiveFilter.value);mobileFilterLabel.append(mobileArchiveFilter);originalWorks.querySelector('.tabs').append(mobileFilterLabel);
 const moves=[];
 function mobileMove(node,destination){if(!node)return;const anchor=document.createComment('mobile-layout');node.before(anchor);moves.push({node,destination,anchor})}
-mobileMove(indicators,mobileHealth);
 mobileMove(followupCenter,mobileHome);
  mobileMove(premiumMetrics,mobileWork);mobileMove(dailyBrief,mobileWork);mobileMove(workCenter,mobileWork);
 mobileMove(commandCenter,mobileTools);mobileMove(latestHeading,mobileTools);mobileMove(cards,mobileTools);
@@ -10019,7 +10020,7 @@ function applyEditorialHome(){
  originalHero.hidden=true;orangeHomeGrid.hidden=true;orangeCreate.hidden=true;
 }
 mobileMedia.addEventListener('change',applyEditorialHome);window.addEventListener('resize',applyEditorialHome);applyEditorialHome();
-document.addEventListener('athat-docs-logout',()=>{mobileRecent.querySelector('#docsMobileRecentList').replaceChildren();for(const n of editorialSummary.querySelectorAll('strong'))n.textContent='—';editorialSummary.querySelector('[data-home-coverage]').textContent='ملخص الأعمال المتاحة على الجهاز';for(const detail of [mobileHealth,mobileWork,mobileTools,mobileBackup,mobileMore])detail.open=false;healthWarning.hidden=true});
+document.addEventListener('athat-docs-logout',()=>{mobileRecent.querySelector('#docsMobileRecentList').replaceChildren();for(const n of editorialSummary.querySelectorAll('strong'))n.textContent='—';editorialSummary.querySelector('[data-home-coverage]').textContent='ملخص الأعمال المتاحة على الجهاز';for(const detail of [mobileWork,mobileTools,mobileBackup,mobileMore])detail.open=false});
 /* DOCS_MOBILE_WORKSPACE_END */
 
 
@@ -10034,15 +10035,17 @@ document.addEventListener('athat-docs-logout',()=>{mobileRecent.querySelector('#
 </script><script>
 (()=>{'use strict';
  const root=document.getElementById('docsLiveIndicators'), local=document.getElementById('docsLocalIndicator'),peer=document.getElementById('docsPeerIndicator');
-function docsIndicatorState(state,message){
- const inactive=['الحفظ التلقائي متوقف على هذا الجهاز','الحفظ التلقائي معطل على هذا الجهاز','غير متصل','بانتظار جهاز آخر متصل','الجهاز الآخر غير متصل','الاتصال متوقف'];
- return state==='red'&&inactive.includes(String(message||''))?'neutral':(['green','yellow','red','neutral'].includes(state)?state:'yellow');
-}
- function set(el,state,label,message){if(!el)return;const next=docsIndicatorState(state,message);if(el===local&&next==='green'&&el.dataset.state==='red')return;el.dataset.state=next;el.querySelector('span').textContent=label;el.title=label;const warning=document.getElementById('docsMobileHealthWarning');const failed=[local,peer].some(node=>node?.dataset.state==='red');if(warning)warning.hidden=!failed}
+ function set(el,state,label){
+  if(!el)return;
+  const next=['green','red'].includes(state)?state:'yellow';
+  if(el===local&&next==='green'&&el.dataset.state==='red')return;
+  el.dataset.state=next;el.querySelector('.docs-live-detail').textContent=label;
+ }
  function show(){root.hidden=!document.getElementById('sessionPanel')||document.getElementById('sessionPanel').hidden}
  const observer=new MutationObserver(show);const panel=document.getElementById('sessionPanel');if(panel)observer.observe(panel,{attributes:true,attributeFilter:['hidden']});show();
- window.addEventListener('docs:local-status',e=>{const d=e.detail||{};set(local,d.state||'red','الحفظ بالجهاز: '+(d.message||'متوقف'),d.message)});
- window.addEventListener('docs:peer-status',e=>{const d=e.detail||{};set(peer,d.state||'red','مزامنة الأجهزة: '+(d.message||'غير متصل'),d.message)});
+ window.addEventListener('docs:local-status',e=>{const d=e.detail||{};set(local,d.state||'red','الحفظ بالجهاز: '+(d.message||'متوقف'))});
+ window.addEventListener('docs:peer-status',e=>{const d=e.detail||{};set(peer,d.state||'red','مزامنة الأجهزة: '+(d.message||'غير متصل'))});
+ document.addEventListener('athat-docs-logout',()=>{set(local,'yellow','الحفظ بالجهاز: جارٍ التحقق');set(peer,'yellow','مزامنة الأجهزة: بانتظار جهاز آخر')});
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')show()});
 })();
 </script><script src="/peer-sync.js" defer></script><script src="/auto-sync.js" defer></script><script>
@@ -10110,8 +10113,7 @@ addEventListener('load',async()=>{if(!('serviceWorker' in navigator)){notice('ه
 }
 </style><style id="docs-mobile-workspace-style">
 .docs-mobile-only,.docs-mobile-disclosure{display:none}
-.docs-live-indicator[data-state=neutral] i,#docsSettingsHub .ds-health[data-state=neutral] .ds-dot{background:var(--docs-screen-muted,#526773);box-shadow:none}
-#docsMobileHealthWarning{color:#a52b25;font-weight:700}
+#docsSettingsHub .ds-health[data-state=neutral] .ds-dot{background:var(--docs-screen-muted,#526773);box-shadow:none}
 @media screen and (max-width:1119px){
  body:has(#appMain:not([hidden])) header.top{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;padding:10px 12px!important;align-items:center}
  body:has(#appMain:not([hidden])) header.top .logo{width:40px!important;height:40px!important;padding:2px!important}
@@ -10122,11 +10124,7 @@ addEventListener('load',async()=>{if(!('serviceWorker' in navigator)){notice('ه
  #appMain{padding-top:10px!important}
  #workspaceSettingsLink{display:block!important;width:fit-content;margin:0 0 8px auto!important;padding:7px 10px!important;min-height:40px;font-size:12px;box-shadow:none!important}
  .docs-mobile-only,.docs-mobile-disclosure{display:block}
- #docsMobileHealth{margin:0;padding:0 12px;border-bottom:1px solid var(--athat-line,var(--docs-screen-line,#D8E5EB));background:var(--athat-parchment,var(--docs-screen-wash,#EDF5F9));font-size:12px}
- #docsMobileHealth:has(#docsLiveIndicators[hidden]){display:none}
  .docs-mobile-disclosure>summary{cursor:pointer;min-height:44px;padding:12px 0;font-weight:650;color:var(--athat-brown,var(--docs-screen-ink,#155B88))}
- #docsLiveIndicators{padding:0 0 9px;background:transparent!important;border:0!important;justify-content:flex-start}
- #docsLiveIndicators .docs-live-indicator{font-size:11px;line-height:1.5;white-space:normal;text-align:start}
  body[data-docs-theme] #workspace-home .hero{padding:14px 16px!important;border-radius:14px!important;background:var(--athat-paper,#fff)!important;color:var(--athat-brown,var(--docs-screen-ink,#155B88))!important;border:1px solid var(--athat-line,var(--docs-screen-line,#D8E5EB))!important;box-shadow:none!important;gap:10px}
  .workspace-home .hero h1{font-size:20px;line-height:1.4;color:inherit!important}
  .workspace-home .hero>p{display:none}
@@ -10387,7 +10385,7 @@ body[data-docs-theme="terracotta"] header.top #docsThemeMenu button{color:var(--
 html{background:#FFFFFF!important}
 body[data-docs-theme]{background:#FFFFFF!important;--athat-bg:#FFFFFF;--athat-paper:#FFFFFF}
 body[data-docs-theme] #appMain,body[data-docs-theme] #authGate,body[data-docs-theme] .workspace-page,body[data-docs-theme] #docsEditorialHome{background:#FFFFFF!important}
-body[data-docs-theme] #workspaceNav,body[data-docs-theme] #docsMobileHealth{background:#FFFFFF!important}
+body[data-docs-theme] #workspaceNav{background:#FFFFFF!important}
 }
 </style><style id="docs-blue-gold-identity">
 @media screen{
@@ -10417,7 +10415,7 @@ body[data-docs-theme] #workspaceNav button[data-workspace]::before{content:none!
 body[data-docs-theme] #workspaceNav button[data-workspace=forms]{background:var(--docs-screen-ink,#155B88)!important;color:white!important}
 body[data-docs-theme] #workspaceSettingsLink{margin-inline:auto!important}
 body[data-docs-theme] :is(.docs-editorial-masthead,.docs-centered-intro,.docs-blog-intro){text-align:center!important}
-body[data-docs-theme] :is(.docs-editorial-links,.docs-editorial-section-head,#docsMobileRecent>.row,#docsLiveIndicators,.docs-mode-switch){justify-content:center!important;align-items:center!important;flex-wrap:wrap!important}
+body[data-docs-theme] :is(.docs-editorial-links,.docs-editorial-section-head,#docsMobileRecent>.row,.docs-mode-switch){justify-content:center!important;align-items:center!important;flex-wrap:wrap!important}
 body[data-docs-theme] :is(#docsArticleCategories,#docsBlogCategories) [data-article-categories] button{align-items:center!important;justify-content:center!important;text-align:center!important}
 body[data-docs-theme] #docsMobileRecentList .docs-mobile-recent-row{text-align:center!important;align-items:center!important}
 body[data-docs-theme] :is(.docs-forms-header,.docs-centered-intro)>:is(h2,p){text-align:center!important}
@@ -10473,7 +10471,6 @@ body:has(#appMain:not([hidden])) #docsShellHealth{grid-column:3;grid-row:1;justi
 .docs-account-menu-content #docsSettingsShortcuts{margin:0}
 .docs-account-menu-content #sessionPanel{justify-content:center!important}
 .docs-account-menu-content .docs-theme-picker{justify-self:center}
-body:has(#appMain:not([hidden])) #docsMobileHealth{flex:none;padding:0 10px!important;text-align:center;font-size:11px}
 body:has(#workspace-home:not([hidden])) #appMain{display:flex!important;flex-direction:column!important}
 #workspace-home:not([hidden]){flex:1;min-height:0;display:flex!important;flex-direction:column}
 #docsEditorialHome{display:flex!important;flex-direction:column;flex:1;gap:8px;min-height:0;margin:0!important;padding:0!important}
@@ -10498,9 +10495,6 @@ body[data-docs-theme]:has(#appMain:not([hidden])){height:100dvh!important;max-he
 body[data-docs-theme]:has(#appMain:not([hidden])) header.top{flex:0 0 auto!important;padding:0 12px!important;min-height:0!important}
 body[data-docs-theme]:has(#appMain:not([hidden])) header.top .brand .logo{width:clamp(76px,13dvh,104px)!important;height:clamp(76px,13dvh,104px)!important;min-width:clamp(76px,13dvh,104px)!important;min-height:clamp(76px,13dvh,104px)!important;flex:0 0 clamp(76px,13dvh,104px)!important}
 body:has(#appMain:not([hidden])) #docsShellHealth{display:none!important}
-body:has(#appMain:not([hidden])) #docsMobileHealth{flex:0 0 auto!important;margin:0!important;border-bottom:1px solid var(--docs-screen-line,#D8E5EB)}
-body:has(#appMain:not([hidden])) #docsMobileHealth>summary{min-height:32px!important;box-sizing:border-box;padding:6px!important}
-body:has(#appMain:not([hidden])) #docsMobileHealth[open]{max-height:22dvh;overflow:auto}
 body[data-docs-theme]:has(#appMain:not([hidden])) #appMain{flex:1 1 0!important;min-height:0!important;min-width:0!important;max-height:none!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior-y:contain;padding:8px clamp(12px,3vw,30px) calc(76px + env(safe-area-inset-bottom))!important;scroll-padding-bottom:calc(84px + env(safe-area-inset-bottom));box-sizing:border-box}
 body[data-docs-theme]:has(#appMain:not([hidden])) #workspaceNav{padding:5px 7px max(6px,env(safe-area-inset-bottom))!important}
 body[data-docs-theme] #workspaceNav button[data-workspace]{min-height:52px!important}
@@ -10964,11 +10958,6 @@ html body[data-docs-theme="terracotta"] #docsFixedMenu :is(nav button,[data-menu
 html body[data-docs-theme="terracotta"] #workspaceNav button[data-workspace]:not([aria-current=page]){
  background:var(--hulul-input)!important;border-color:var(--hulul-border)!important;color:var(--hulul-text)!important
 }
-html body[data-docs-theme="terracotta"] #docsMobileHealth{
- background:var(--hulul-surface)!important;border-color:var(--hulul-border)!important;color:var(--hulul-text)!important
-}
-html body[data-docs-theme="terracotta"] #docsMobileHealth>summary{color:#f5eee5!important;-webkit-text-fill-color:#f5eee5}
-html body[data-docs-theme="terracotta"] #docsMobileHealthWarning{color:#ffd3d3!important;-webkit-text-fill-color:#ffd3d3}
 html body[data-docs-theme="terracotta"] #docsFixedMenu #docsThemeMenu{background:var(--hulul-input)!important}
 html body[data-docs-theme="terracotta"] #docsFixedMenu #docsThemeMenu button{color:var(--hulul-text)!important}
 html body[data-docs-theme="terracotta"] :is(#docsThemeMenu button[aria-pressed=true],#workspaceNav button[aria-current=page],
@@ -11136,7 +11125,7 @@ html body[data-docs-theme="terracotta"] #student360Detail button:where(:not([cla
 html body[data-docs-theme="terracotta"] :is(#appMain,dialog,#authGate) input[type=file]:not(.paper *,.doc-a4 *,.s360-a4-paper *)::file-selector-button{
  margin-inline-end:8px;cursor:pointer;
 }
-html body[data-docs-theme="terracotta"] :is(#docsMobileViews,#docsBlogCategories,#docsMobileHealth) > summary{
+html body[data-docs-theme="terracotta"] :is(#docsMobileViews,#docsBlogCategories) > summary{
  color:var(--hulul-text)!important;
 }
 html body[data-docs-theme="terracotta"] #docsProgramPdfModal :is(a,button){
@@ -11182,12 +11171,9 @@ html body[data-docs-theme="warm-light"]:is(:has(#appMain:not([hidden])),:has(#au
 }
 html body[data-docs-theme="warm-light"] header.top .brand .logo img{filter:none}
 html body[data-docs-theme="warm-light"] #docsFixedMenu>summary,
-html body[data-docs-theme="warm-light"]:has(#appMain:not([hidden])) #docsFixedMenu>summary,
-html body[data-docs-theme="warm-light"] #docsMobileHealth{
+html body[data-docs-theme="warm-light"]:has(#appMain:not([hidden])) #docsFixedMenu>summary{
  background:var(--hulul-raised)!important;color:var(--hulul-text)!important;border-color:var(--hulul-border)!important
 }
-html body[data-docs-theme="warm-light"] :is(#docsMobileHealth>summary,#docsMobileHealth .docs-live-indicator span){color:var(--hulul-text)!important;-webkit-text-fill-color:currentColor}
-html body[data-docs-theme="warm-light"] #docsMobileHealthWarning{color:#841e2a!important;-webkit-text-fill-color:currentColor}
 html body[data-docs-theme="warm-light"] #appMain{
  --docs-frame-bg:#f8f0e5;--docs-frame-band:#ead7bd;--docs-frame-line:#ad9377;
  --docs-frame-accent:#75491f;--docs-frame-text:#32251d;--docs-frame-muted:#6a5646

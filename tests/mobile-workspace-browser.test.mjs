@@ -105,8 +105,36 @@ test('mobile workspace preserves routes, recent originals, account isolation and
   await page.setViewportSize({width:1280,height:900});await page.locator('#docsViewSelector > [data-view="programs"]').waitFor({state:'visible',timeout:5000});await page.locator('[data-tab="archive"]').waitFor({state:'visible',timeout:5000});assert.equal(await page.locator('#docsViewSelector [data-view="programs"]').isVisible(),true);assert.equal(await page.locator('[data-tab="archive"]').isVisible(),true);
   await page.locator('#docsFixedMenu>summary').click();await page.locator('#workspaceSettingsLink').click();await page.locator('#workspace-settings').waitFor({state:'visible'});
   await page.setViewportSize({width:320,height:760});await openSections(page);assert.equal(await page.locator('#docsMobileRecentList button').count(),1);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
-  await page.evaluate(()=>window.dispatchEvent(new CustomEvent('docs:local-status',{detail:{state:'red',message:'الحفظ التلقائي متوقف على هذا الجهاز'}})));assert.equal(await page.locator('#docsLocalIndicator').getAttribute('data-state'),'neutral');
-  await page.evaluate(()=>window.dispatchEvent(new CustomEvent('docs:local-status',{detail:{state:'red',message:'تعذر حفظ المستند'}})));assert.equal(await page.locator('#docsLocalIndicator').getAttribute('data-state'),'red');assert.equal(await page.locator('#docsMobileHealthWarning').isVisible(),true);assert.equal(await page.locator('#docsMobileHealthWarning').getAttribute('role'),'status');assert.equal(await page.locator('#docsMobileHealth').getAttribute('open'),null,'background error must not shift the controls during a tap');await page.locator('#docsMobileHealth>summary').click();assert.equal(await page.locator('#docsLocalIndicator').isVisible(),true);
+  const indicators=page.locator('#docsLiveIndicators'),local=indicators.locator('#docsLocalIndicator'),peer=indicators.locator('#docsPeerIndicator');
+  await indicators.waitFor({state:'visible'});
+  assert.deepEqual(await indicators.locator('span[aria-hidden=true]').allTextContents(),['الحفظ','المزامنة']);
+  assert.equal(await indicators.evaluate(el=>getComputedStyle(el).flexWrap),'nowrap');
+  for(const width of [320,820,1280]){
+   await page.setViewportSize({width,height:900});
+   assert.ok(Math.abs((await local.boundingBox()).y-(await peer.boundingBox()).y)<1);
+  }
+  await page.evaluate(()=>{
+   window.dispatchEvent(new CustomEvent('docs:peer-status',{detail:{state:'neutral',message:'بانتظار جهاز آخر'}}));
+   window.dispatchEvent(new CustomEvent('docs:local-status',{detail:{state:'red',message:'تعذر حفظ المستند'}}));
+  });
+  assert.equal(await peer.getAttribute('data-state'),'yellow');
+  assert.equal(await local.getAttribute('data-state'),'red');
+  const dotColor=node=>node.locator('i').evaluate(el=>getComputedStyle(el).backgroundColor);
+  assert.equal(await dotColor(local),'rgb(211, 63, 54)');
+  assert.equal(await dotColor(peer),'rgb(226, 168, 34)');
+  await page.evaluate(()=>window.dispatchEvent(new CustomEvent('docs:peer-status',{detail:{state:'green',message:'تمت المزامنة'}})));
+  assert.equal(await dotColor(peer),'rgb(22, 156, 80)');
+  assert.match(await local.locator('.docs-live-detail').textContent(),/تعذر حفظ المستند/);
+  assert.equal(await page.locator('#docsMobileHealth').count(),0);
+  await page.setViewportSize({width:390,height:844});
+  await page.clock.setFixedTime(new Date('2026-12-12T21:00:04Z'));
+  await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+  const reminder=page.locator('#docsDailyReminderNotice');await reminder.waitFor({state:'visible'});
+  assert.equal(await reminder.evaluate(el=>getComputedStyle(el).position),'static');
+  const h=await indicators.boundingBox(),r=await reminder.boundingBox(),m=await page.locator('#appMain').boundingBox();
+  assert.ok(r.y>=h.y+h.height-1&&r.y+r.height<=m.y+1);
+  await reminder.getByRole('button',{name:'لا، ليس الآن'}).click();
+  await reminder.waitFor({state:'detached'});
   await page.locator('#docsFixedMenu>summary').click();await page.locator('#logoutDocs').click();await page.locator('#authGate').waitFor({state:'visible'});assert.equal(await page.locator('#docsMobileRecentList button').count(),0);
   await page.locator('#emailInput').fill('fixture@example.invalid');await page.locator('#passwordInput').fill('FixturePassword123');await page.locator('#submitAuth').click();await page.locator('#appMain').waitFor({state:'visible'});assert.equal(await page.locator('#docsMobileRecentList button').count(),0);
   assert.deepEqual(errors,[]);

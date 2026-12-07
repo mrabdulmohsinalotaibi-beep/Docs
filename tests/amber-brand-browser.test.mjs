@@ -146,12 +146,10 @@ test('Copper dark branding keeps the mobile and tablet home, menu and theme pref
    const emergency=page.locator('#docsProfessionalQuick [data-quick=emergency]');
    assert.equal(await newQuick.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(53, 39, 26)');
    assert.equal(await emergency.evaluate(el=>getComputedStyle(el).color),'rgb(255, 211, 211)');
-   const health=page.locator('#docsMobileHealth>summary');
-   // The compact health control is rendered only at mobile and tablet widths.
-   if(width<1120){
-    await health.waitFor({state:'visible'});
-    await page.waitForFunction(()=>getComputedStyle(document.querySelector('#docsMobileHealth>summary')).color==='rgb(245, 238, 229)');
-   }
+   const health=page.locator('#docsLiveIndicators');
+   await health.waitFor({state:'visible'});
+   assert.deepEqual(await health.locator('[aria-hidden=true]:not(i)').allTextContents(),['الحفظ','المزامنة']);
+   assert.ok(await health.locator('.docs-live-indicator').first().evaluate(el=>getComputedStyle(el).color==='rgb(245, 238, 229)'));
    await openSections(page);await page.locator('#docsCompactHomeGrid button[data-home-group=configuration]').click();
    await page.locator('#workspace-section [data-subsection=storage]').click();
    const settings=page.locator('#docsSettingsHub');
