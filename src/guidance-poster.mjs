@@ -82,7 +82,7 @@ function docsPosterCanvas(canvas,raw,logo){
  let reminderOk=true;
  if(p.reminder){box(M,bodyEnd+10,W,63,c.school,15);box(w-M-6,bodyEnd+13,4,57,c.week,2);reminderOk=fit(p.reminder,M+18,bodyEnd+21,W-42,43,{size:20,min:13,spacing:1.4,weight:'700'});}
  box(M,footerY,W,66,c.school,15);
- const sign=p.school?'التوجيه الطلابي بـ'+p.school:'التوجيه الطلابي';
+ const sign=p.school?'التوجيه الطلابي ب'+p.school:'التوجيه الطلابي';
  const footerOk=fit(sign,M+W*.125,footerY+(p.date?9:21),W*.75,35,{size:21,min:13,weight:'700',spacing:1.24,center:true});
  if(p.date){
   font('400',13);ctx.fillStyle=c.ink;ctx.fillText('التاريخ الهجري: '+p.date,w-M-13,footerY+47,W*.5);
