@@ -16,6 +16,7 @@ test('Riyadh midnight and Sunday through Saturday slots',()=>{
 test('weekly replacement is atomic and reminder is account scoped',()=>{
  assert.match(page,/store\.put\(record\);[\s\S]*?store\.delete\(item\.id\)/);
  assert.match(page,/docs-daily-reminder-v1-/);
- assert.match(page,/showSaveFilePicker/);
+ assert.match(page,/docsSaveWeekdayBackup\(typeof window\.showSaveFilePicker==='function'\)/);
+ assert.match(page,/قد ينزّل ملفًا إضافيًا بدل الاستبدال/);
  assert.match(page,/docs:auto-sync-now/);
 });

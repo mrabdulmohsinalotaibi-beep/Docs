@@ -7338,7 +7338,7 @@ function docsDailyReminder(){
  notice.style.cssText='position:fixed;z-index:100;top:8px;left:8px;max-width:min(340px,calc(100vw - 16px));padding:10px;background:#2d2118;color:#fff;border:1px solid #a8784e;border-radius:10px;box-shadow:0 2px 8px #0004;direction:rtl;font-size:14px';
  const label=document.createElement('p');label.textContent='حان موعد النسخة اليومية رقم '+slot+'. هل تريد تحميل النسخة المشفرة الآن؟';label.style.margin='0 0 6px';
  const yes=document.createElement('button'),no=document.createElement('button');yes.type=no.type='button';yes.textContent='نعم، تحميل';no.textContent='لا، ليس الآن';yes.className='primary';no.className='btn';
- const choose=accepted=>{docsClearDailyNotice();if(owner!==activeUser||docsSessionLeaving||document.documentElement.hasAttribute('data-docs-screen-locked'))return;try{localStorage.setItem(key,day)}catch{}if(accepted){workspaceGoto('settings');dsOpenTab('storage');dsGet('dsBackup').click();}};
+ const choose=accepted=>{docsClearDailyNotice();if(owner!==activeUser||docsSessionLeaving||document.documentElement.hasAttribute('data-docs-screen-locked'))return;try{localStorage.setItem(key,day)}catch{}if(accepted){workspaceGoto('settings');dsOpenTab('storage');void docsSaveWeekdayBackup(typeof window.showSaveFilePicker==='function');}};
  yes.onclick=()=>choose(true);no.onclick=()=>choose(false);notice.append(label,yes,no);document.body.append(notice);
 }
 function docsDailyTick(){
@@ -7357,9 +7357,10 @@ async function docsSaveWeekdayBackup(usePicker=false){
  const {filename,slot}=docsBackupDay();
  const slotKey='docs-backup-weekday-export-v1-'+owner+'-'+slot;
  let previous=false;try{previous=Boolean(localStorage.getItem(slotKey));}catch{}
- if(previous&&!confirm('توجد نسخة سابقة باسم '+filename+'؛ هل تريد حفظ نسخة جديدة بدلًا منها؟'))return;
+ const canReplace=usePicker&&typeof window.showSaveFilePicker==='function';
+ if(previous&&!confirm(canReplace?'توجد نسخة سابقة باسم '+filename+'؛ اختر الملف السابق نفسه لاستبداله. هل تريد المتابعة؟':'استُخدم الاسم '+filename+' من قبل. متصفحك قد ينزّل ملفًا إضافيًا بدل الاستبدال. هل تريد تنزيل نسخة جديدة؟'))return;
  let handle=null;
- if(usePicker&&typeof window.showSaveFilePicker==='function'){
+ if(canReplace){
   try{handle=await window.showSaveFilePicker({suggestedName:filename,types:[{description:'نسخة احتياطية مشفرة',accept:{'application/json':['.json']}}]});}
   catch(e){if(e?.name==='AbortError')return;}
  }
