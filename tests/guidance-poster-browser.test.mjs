@@ -101,7 +101,25 @@ test('guidance poster uses one A4 preview, explicit parent-share confirmation an
     assert.equal(await studio.locator('[name=orientation]').inputValue(),'landscape');
     assert.ok(await studio.locator('[name=evidence]').isChecked());
     assert.equal((await read()).length,1,'linking proof must not create or approve a program');
+    await studio.locator('[name=programId]').selectOption('makkah-1448-t1:orientation');
+    assert.equal(await studio.locator('[name=evidence]').isChecked(),false);
+    await studio.getByRole('status').getByText(/فعّل خيار الشاهد من جديد/).waitFor();
+    assert.equal((await read())[0].poster.programId,'makkah-1448-t1:internet','selection alone must not change the saved link');
+    assert.equal((await read())[0].poster.evidence,true);
+    await studio.locator('[data-poster-save]').click();
+    await studio.getByRole('status').getByText(/حُفظ المنشور/).waitFor();
+    const after=await read();
+    assert.equal(after.length,1);
+    assert.equal(after[0].id,draft.id);
+    assert.equal(after[0].poster.programId,'makkah-1448-t1:orientation');
+    assert.equal(after[0].poster.evidence,false,'the new program must not inherit an evidence checkbox');
+    await studio.locator('[name=evidence]').check();
+    await studio.locator('[data-poster-save]').click();
+    await studio.getByRole('status').getByText(/وأُضيف إلى شواهد البرنامج/).waitFor();
+    assert.equal((await read())[0].poster.evidence,true);
+
     await studio.locator('[data-poster-close]').click();
+    await wk.getByRole('button',{name:'شاهد: الاستخدام الآمن للإنترنت',exact:true}).waitFor({state:'detached'});
     assert.deepEqual(errors,[]);
    }finally{await page.close();}
   }
