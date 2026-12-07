@@ -1,0 +1,82 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {chromium,webkit} from 'playwright-core';
+import worker from '../worker.js';
+import {openSections} from './work-hub-fixture-nav.mjs';
+
+test('guidance poster uses one A4 preview, explicit parent-share confirmation and one program link', {timeout:100000},async()=>{
+ const user={id:'usr_poster_fixture',name:'حساب تجريبي',loginIdentifier:'poster@example.invalid'};
+ const server=createServer(async(req,res)=>{
+  const url=new URL(req.url,'https://docs.athat.app');
+  if(url.pathname.startsWith('/api/')){
+   res.writeHead(200,{'content-type':'application/json'}).end(JSON.stringify(url.pathname==='/api/auth/me'?{ok:true,user}:{ok:true,records:[],students:[],users:[],peers:[],rows:[],index:[],hasMore:false}));return;
+  }
+  const r=await worker.fetch(new Request(url),{});res.writeHead(r.status,Object.fromEntries(r.headers)).end(Buffer.from(await r.arrayBuffer()));
+ });
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ let browser;
+ try{
+  browser=process.env.DOCS_BROWSER_ENGINE==='webkit'?await webkit.launch():await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage']});
+  for(const viewport of [{width:390,height:844},{width:820,height:1180}]){
+   const page=await browser.newPage({viewport,serviceWorkers:'block',acceptDownloads:true});
+   try{
+    const errors=[];page.on('pageerror',e=>errors.push(e.message));
+    await page.addInitScript(()=>{
+     window.posterShares=[];
+     Object.defineProperty(navigator,'canShare',{configurable:true,value:({files})=>files?.[0]?.type==='image/png'});
+     Object.defineProperty(navigator,'share',{configurable:true,value:async({files})=>{window.posterShares.push({name:files[0].name,type:files[0].type,size:files[0].size})}});
+    });
+    page.on('dialog',d=>d.accept());
+    await page.goto('http://127.0.0.1:'+server.address().port);
+    const table=page.locator('#docsWorksTable');await table.waitFor({state:'visible'});
+    await table.getByRole('button',{name:/عمل جديد/}).click();
+    await page.locator('#docsNewWorkDialog').getByRole('button',{name:'منشور توعوي',exact:true}).click();
+    const studio=page.locator('#docsPosterStudio'),canvas=studio.locator('canvas');await studio.waitFor({state:'visible'});await studio.locator('canvas[data-orientation="portrait"]').waitFor();
+    assert.deepEqual(await canvas.evaluate(el=>[el.width,el.height]),[1588,2246]);
+    assert.ok(await studio.evaluate(el=>el.scrollWidth<=el.clientWidth+2));
+    await studio.locator('[name=title]').fill('الاستخدام الآمن للإنترنت');
+    await studio.locator('[name=body]').fill('ناقشوا أبناءكم في طريقة حماية كلمات المرور، وكيفية التعامل مع الروابط المجهولة.\nإذا وصلك رابط غير معروف فلا تضغط عليه.');
+    await studio.locator('[name=reminder]').fill('لا تشارك كلمة المرور.');
+    await studio.locator('[name=programId]').selectOption('makkah-1448-t1:internet');
+    await studio.locator('[name=orientation]').selectOption('landscape');
+    await studio.locator('[name=palette]').selectOption('olive');
+    assert.deepEqual(await canvas.evaluate(el=>[el.width,el.height]),[2246,1588]);
+    const read=()=>page.evaluate(async uid=>{
+     const db=await new Promise((ok,no)=>{const q=indexedDB.open('athat-docs-unified-v2-'+uid);q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error);});
+     try{return await new Promise((ok,no)=>{const r=db.transaction('documents').objectStore('documents').getAll();r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}finally{db.close();}
+    },user.id);
+    await studio.locator('[data-poster-save]').click();await studio.getByRole('status').getByText(/حُفظ المنشور/).waitFor();
+    const [draft]=await read();
+    assert.equal(draft.status,'مسودة');assert.equal(draft.poster.confirmedAt,null);assert.equal(draft.poster.programId,'makkah-1448-t1:internet');
+    await studio.locator('[data-poster-share]').click();await studio.locator('[data-poster-file]').click();
+    await studio.getByRole('status').getByText(/إذا أرسلت الصورة فعلًا/).waitFor();
+    assert.ok((await page.evaluate(()=>window.posterShares[0])).size>1000);
+    assert.equal((await read())[0].poster.confirmedAt,null);
+    const downloadWait=page.waitForEvent('download');
+    await studio.locator('[data-poster-pdf]').click();const pdf=await downloadWait;
+    assert.match(pdf.suggestedFilename(),/\.pdf$/);
+    if(process.env.DOCS_BROWSER_ENGINE!=='webkit'){
+     const stream=await pdf.createReadStream(),chunks=[];for await(const chunk of stream)chunks.push(chunk);
+     const bytes=Buffer.concat(chunks).toString('latin1');assert.match(bytes,/\/MediaBox \[0 0 841\.89 595\.28\]/);
+    }
+    await studio.locator('[data-poster-confirm]').click();await studio.getByRole('status').getByText(/حُسبت في تواصل/).waitFor();assert.ok(await studio.locator('[data-poster-confirm]').isDisabled());
+    const rows=await read();assert.equal(rows.length,1);assert.equal(rows[0].id,draft.id);assert.ok(rows[0].poster.confirmedAt);
+    await studio.locator('[data-poster-close]').click();
+    await openSections(page);
+    await page.locator('#docsCompactHomeGrid [data-home-group="communication"]').click();
+    await page.locator('[data-subsection="messages"]').click();
+    await page.locator('[data-msg-tab="parents"]').click();
+    await page.getByText('المنشورات المحتسبة في تواصل أولياء الأمور: 1',{exact:true}).waitFor();
+    await page.getByRole('button',{name:'الاستخدام الآمن للإنترنت · تمت المشاركة',exact:true}).waitFor();
+    await openSections(page);await page.locator('#docsEditorialHome [data-editorial="forms"]').click();await page.locator('[data-forms="programs"]').click();
+    const wk=page.locator('#docsMakkahPlan [data-makkah-week="14"]');
+    if(!await wk.evaluate(e=>e.open))await wk.locator('summary').click();
+    await wk.getByRole('button',{name:'منشور: الاستخدام الآمن للإنترنت',exact:true}).click();
+    assert.equal(await studio.locator('[name=orientation]').inputValue(),'landscape');
+    await studio.locator('[data-poster-close]').click();
+    assert.deepEqual(errors,[]);
+   }finally{await page.close();}
+  }
+ }finally{await browser?.close();server.closeAllConnections?.();await new Promise(ok=>server.close(ok));}
+});

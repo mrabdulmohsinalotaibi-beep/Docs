@@ -1920,6 +1920,156 @@ function docsRenderManualSigners(){
 }
 $('addManualSigner').onclick=()=>{if(docsManualSigners.length>=20){say('الحد الأقصى 20 توقيعًا');return}docsManualSigners.push({name:'',role:'',signatureUrl:'',signatureText:''});docsSelectedSigner=docsManualSigners.length-1;setSign('');docsRenderManualSigners();renderOriginalA4Live();docsEditorChanged();docsAutoSaveSchedule()};
 function fieldValues(){return Object.fromEntries([...$('officialFields').querySelectorAll('[data-field]')].map(el=>[el.dataset.field,el.value]))}
+/* DOCS_GUIDANCE_POSTER */
+function docsPosterPrograms(){
+ const built=[...docsMakkahMaster].map(([k,p])=>({id:docsMakkahPlanPrefix+k,title:p.title,week:p.week}));
+ const seen=new Set(built.map(p=>p.id));
+ for(const d of docs)if(d.kind==='البرامج والأعمال'&&!seen.has(d.id)){seen.add(d.id);built.push({id:d.id,title:d.title,week:d.programWeek||null});}
+ return built;
+}
+function docsPosterLogo(){
+ return new Promise((ok,no)=>{const image=new Image();image.onload=()=>ok(image);image.onerror=()=>no(Error('تعذر تحميل شعار مستندات الذات. أعد المحاولة.'));image.src=DOCS_COPPER_A4_FOOTER_LOGO;});
+}
+function docsPosterSave(connection,row,expected,valid){
+ return new Promise((ok,no)=>{
+  const tx=connection.transaction(['documents','cloudSnapshots'],'readwrite'),store=tx.objectStore('documents');
+  const old=store.get(row.id),trash=tx.objectStore('cloudSnapshots').get(docsLocalWorkTrashKey+row.id);let reason='';
+  trash.onsuccess=()=>{
+   if(!valid())reason='تغيّر الحساب أو أُغلقت النافذة.';
+   else if(trash.result)reason='المستند في سلة المحذوفات.';
+   else if(expected?(!old.result||old.result.kind!==DOCS_POSTER_KIND||old.result.updated!==expected.updated):old.result)reason='تغيّر المنشور في نافذة أخرى. أغلقه وافتح آخر نسخة من الجدول.';
+   if(reason)tx.abort();else store.put(row);
+  };
+  tx.oncomplete=ok;tx.onabort=()=>no(Error(reason||tx.error?.message||'تعذر حفظ المنشور.'));
+ });
+}
+let docsPosterArchiveRefresh=()=>{};
+function docsOpenPoster(record=null,programId=''){
+ if(!docsCanReplaceEditor()||$('docsPosterStudio')?.open)return;
+ const owner=activeUser,connection=db,id=record?.id||crypto.randomUUID(),originalId=record?.poster?.originalId||id;
+ let saved=record,busy=false,closed=false,logo=null,output=null,format='',printingFrame=null;
+ const p=docsPosterModel(record?.poster||{title:docsPosterPrograms().find(x=>x.id===programId)?.title,programId,audience:'parents',school:a4Profile.school,counselor:a4Profile.counselor,date:hijriToday()});
+ const dlg=document.createElement('dialog');dlg.id='docsPosterStudio';dlg.className='panel';dlg.dir='rtl';dlg.setAttribute('aria-labelledby','docsPosterStudioTitle');
+ dlg.innerHTML='<header class="docs-poster-studio-header"><div><h2 id="docsPosterStudioTitle">منشور توعوي</h2><p class="muted">تصميم التوجيه الأسبوعي · ورقة A4 واحدة</p></div><button type="button" class="btn" data-poster-close>إغلاق</button></header><div class="docs-poster-studio-grid"><form data-poster-form><label>عنوان المنشور<input name="title" maxlength="105" required></label><label>مقدمة قصيرة (اختياري)<input name="intro" maxlength="150"></label><label>نص المنشور<textarea name="body" rows="6" maxlength="850" required></textarea></label><label>تذكير بارز (اختياري)<input name="reminder" maxlength="145"></label><div class="docs-poster-fields"><label>الفئة<select name="audience"></select></label><label>اتجاه الورقة<select name="orientation"><option value="portrait">A4 طولي</option><option value="landscape">A4 عرضي</option></select></label><label>الألوان<select name="palette"></select></label><label>التاريخ الهجري<input name="date" dir="ltr" inputmode="text" maxlength="20" placeholder="1448/07/01"></label></div><label>ربط ببرنامج (اختياري)<select name="programId"></select></label><label class="docs-poster-check"><input type="checkbox" name="evidence"> اعرضه ضمن شواهد البرنامج المنفذ</label><p class="muted">لا تضع أسماء الطلاب أو بياناتهم في المنشور. الحفظ خاص ولا ينشر شيئًا تلقائيًا.</p></form><section aria-label="معاينة المنشور" class="docs-poster-preview"><canvas role="img" aria-label="معاينة المنشور على ورقة A4"></canvas></section></div><p data-poster-status role="status" aria-live="polite"></p><div class="docs-poster-actions"><button type="button" class="primary" data-poster-save>حفظ المنشور</button><button type="button" class="btn" data-poster-share>مشاركة صورة على واتساب</button><button type="button" class="btn" data-poster-pdf>تنزيل PDF</button><button type="button" class="btn" data-poster-print>طباعة A4</button><button type="button" class="btn" data-poster-confirm>تمت المشاركة</button><button type="button" class="btn" data-poster-file hidden></button><a class="btn" data-poster-download hidden>تنزيل الصورة</a></div>';
+ const q=s=>dlg.querySelector(s),form=q('form'),canvas=q('canvas'),status=q('[data-poster-status]'),fileButton=q('[data-poster-file]'),download=q('[data-poster-download]'),confirmButton=q('[data-poster-confirm]');
+ const input=n=>form.elements.namedItem(n),programs=docsPosterPrograms();
+ for(const [k,label] of Object.entries(docsPosterAudiences))input('audience').add(new Option(label,k));
+ for(const [k,item] of Object.entries(docsPosterPalettes))input('palette').add(new Option(item.label,k));
+ input('programId').add(new Option('بدون ربط',''));
+ if(p.programId&&!programs.some(x=>x.id===p.programId))programs.unshift({id:p.programId,title:p.programTitle||'برنامج مرتبط',week:p.week});
+ for(const option of programs)input('programId').add(new Option(option.title+(option.week?' · الأسبوع '+option.week:''),option.id));
+ for(const key of ['title','intro','body','reminder','date','orientation','palette','audience','programId'])input(key).value=p[key];
+ input('evidence').checked=Boolean(saved?.poster?.evidence);
+ const usable=()=>!closed&&dlg.open&&owner===activeUser&&connection===db&&!docsSessionLeaving&&!document.documentElement.hasAttribute('data-docs-screen-locked');
+ let objectUrl='';
+ function forgetFile(){
+  if(objectUrl)URL.revokeObjectURL(objectUrl);
+  objectUrl='';output=null;format='';fileButton.hidden=true;download.hidden=true;download.removeAttribute('href');
+ }
+ function model(){
+  const obj={school:p.school,counselor:p.counselor};
+  for(const key of ['title','intro','body','reminder','date','orientation','palette','audience','programId'])obj[key]=input(key).value;
+  const linked=programs.find(x=>x.id===obj.programId);
+  return docsPosterModel({...obj,date:docsLatinDigits(obj.date),programTitle:linked?.title,week:linked?.week});
+ }
+ const editableKey=m=>JSON.stringify(m);
+ function evidenceAllowed(m){
+  const d=docs.find(d=>d.id===m.programId&&d.kind==='البرامج والأعمال');
+  return Boolean(d&&['مكتمل','معتمد'].includes(d.status));
+ }
+ function paint(){
+  const m=model();confirmButton.disabled=busy||Boolean(saved?.poster?.confirmedAt&&editableKey(docsPosterModel(saved.poster))===editableKey(m));
+  input('evidence').disabled=!evidenceAllowed(m);if(input('evidence').disabled)input('evidence').checked=false;
+  if(!logo)return false;
+  const fits=docsPosterCanvas(canvas,m,logo);canvas.dataset.orientation=m.orientation;return fits;
+ }
+ function validate(){
+  const m=model();if(!m.title||!m.body)throw Error('اكتب عنوان المنشور ونصه أولًا.');
+  if(m.date&&!docsFollowupDate(m.date))throw Error('اكتب التاريخ الهجري بصيغة سنة/شهر/يوم.');
+  if(!paint())throw Error('النص لا يتّسع في ورقة واحدة. اختصره أو بدّل الاتجاه.');
+  return m;
+ }
+ async function persist(confirmShare=false){
+  if(!usable()||busy)return;
+  try{
+   const m=validate(),wasConfirmed=editableKey(docsPosterModel(saved?.poster))===editableKey(m)?saved?.poster?.confirmedAt:null;
+   if(confirmShare&&wasConfirmed)return;
+   if(confirmShare&&!window.confirm('هل شاركت هذا المنشور بالفعل؟ فتح واتساب وحده لا يعني الإرسال.'))return;
+   const now=new Date().toISOString(),confirmedAt=confirmShare?now:wasConfirmed||null,evidence=input('evidence').checked&&evidenceAllowed(m);
+   const fields={'عنوان المنشور':m.title,'نص المنشور':m.body,'الفئة المستهدفة':docsPosterAudiences[m.audience],...(m.programTitle?{'البرنامج المرتبط':m.programTitle}:{}),...(confirmedAt?{'حالة المشاركة':'تمت المشاركة بتأكيد الموجّه'}:{})};
+   const row={id,kind:DOCS_POSTER_KIND,title:m.title,group:'التواصل مع أولياء الأمور',status:confirmedAt?'مكتمل':'مسودة',hijriDate:m.date,school:m.school,counselor:m.counselor,fields,body:m.body,photos:[],created:saved?.created||now,updated:now,poster:{...m,originalId,confirmedAt,evidence}};
+   busy=true;form.inert=true;dlg.querySelectorAll('.docs-poster-actions button').forEach(b=>b.disabled=true);
+   await docsPosterSave(connection,row,saved,usable);
+   if(!usable())return;saved=row;await refresh();if(!usable())return;
+   docsPosterArchiveRefresh();dlg.dispatchEvent(new CustomEvent('docs:poster-saved'));
+   status.textContent=confirmedAt?(m.audience==='parents'?'تم تأكيد المشاركة وحُسبت في تواصل أولياء الأمور.':'تم تأكيد مشاركة المنشور.'):'حُفظ المنشور مرة واحدة في جدول أعمالي.';
+  }catch(e){if(usable())status.textContent=e.message;}
+  finally{busy=false;form.inert=false;if(usable()){dlg.querySelectorAll('.docs-poster-actions button').forEach(b=>b.disabled=false);paint();}}
+ }
+ function setupDownload(file,label){
+  objectUrl=URL.createObjectURL(file);download.href=objectUrl;download.download=file.name;download.textContent=label;download.hidden=false;
+ }
+ async function prepare(kind){
+  if(!usable()||busy)return;
+  try{
+   const m=validate();forgetFile();busy=true;form.inert=true;
+   const name=docsBulkSafeName(m.title);status.textContent='جارٍ تجهيز الملف…';
+   if(kind==='pdf'){
+    const writer=docsBulkPdfWriter();await writer.page(canvas,m.orientation);if(!usable())return;
+    output=new File([writer.finish()],name+'.pdf',{type:'application/pdf'});format='pdf';
+    setupDownload(output,'حفظ ملف PDF');status.textContent='ملف PDF جاهز للتنزيل.';download.click();
+   }else{
+    const blob=await new Promise((ok,no)=>canvas.toBlob(v=>v?ok(v):no(Error('تعذر تصدير الصورة.')),'image/png'));
+    if(!usable())return;output=new File([blob],name+'.png',{type:'image/png'});format='png';setupDownload(output,'تنزيل الصورة');
+    if(navigator.share&&navigator.canShare?.({files:[output]})){fileButton.textContent='اختيار واتساب وإرسال الصورة';fileButton.hidden=false;fileButton.focus();status.textContent='الصورة جاهزة. اضغط «اختيار واتساب وإرسال الصورة».';}
+    else status.textContent='هذا المتصفح لا يدعم مشاركة الملفات مباشرة. نزّل الصورة وأرفقها في واتساب.';
+   }
+  }catch(e){if(usable())status.textContent=e.message;}
+  finally{busy=false;form.inert=false;if(usable())paint();}
+ }
+ fileButton.onclick=()=>{
+  if(!usable()||!output||format!=='png')return;
+  // Start native share directly from this click; do not count opening the system sheet as a send.
+  navigator.share({files:[output]}).then(()=>{if(usable())status.textContent='إذا أرسلت الصورة فعلًا، اضغط «تمت المشاركة» لاحتسابها.';}).catch(e=>{if(usable()&&e.name!=='AbortError')status.textContent='تعذرت المشاركة المباشرة. نزّل الصورة وأرفقها يدويًا.';});
+ };
+ q('[data-poster-print]').onclick=()=>{
+  if(!usable()||busy)return;
+  try{
+   const m=validate();printingFrame?.remove();
+   const frame=document.createElement('iframe');printingFrame=frame;frame.title='معاينة طباعة المنشور';frame.setAttribute('aria-hidden','true');frame.tabIndex=-1;frame.style.cssText='position:fixed;inset:auto auto 0 0;width:1px;height:1px;border:0;pointer-events:none';document.body.append(frame);
+   const page=frame.contentDocument,style=page.createElement('style'),image=page.createElement('img');
+   style.textContent='@page{size:A4 '+m.orientation+';margin:0}html,body{margin:0}img{display:block;width:'+(m.orientation==='landscape'?'297mm':'210mm')+';height:'+(m.orientation==='landscape'?'210mm':'297mm')+';print-color-adjust:exact}';
+   page.head.append(style);page.body.append(image);
+   image.onload=()=>{if(usable()&&printingFrame===frame){frame.contentWindow.focus();frame.contentWindow.print();}};
+   image.src=canvas.toDataURL('image/png');
+  }catch(e){status.textContent=e.message;}
+ };
+ q('[data-poster-share]').onclick=()=>void prepare('png');q('[data-poster-pdf]').onclick=()=>void prepare('pdf');
+ q('[data-poster-save]').onclick=()=>void persist();confirmButton.onclick=()=>void persist(true);
+ const dirty=()=>editableKey(model())!==editableKey(docsPosterModel(saved?.poster||p))||(input('evidence').checked!==Boolean(saved?.poster?.evidence));
+ const quit=()=>{if(busy)return;if(!dirty()||window.confirm('إغلاق المنشور دون حفظ التغييرات؟'))dlg.close();};
+ q('[data-poster-close]').onclick=quit;dlg.addEventListener('cancel',e=>{e.preventDefault();quit();});
+ form.onsubmit=e=>{e.preventDefault();void persist()};
+ form.addEventListener('input',()=>{forgetFile();status.textContent=paint()?'':'اختصر النص ليتسع في صفحة واحدة.';});
+ const logout=()=>{if(dlg.open)dlg.close()};
+ dlg.addEventListener('close',()=>{closed=true;forgetFile();printingFrame?.remove();document.removeEventListener('athat-docs-logout',logout);dlg.remove()},{once:true});
+ document.addEventListener('athat-docs-logout',logout,{once:true});
+ document.body.append(dlg);dlg.showModal();
+ docsPosterLogo().then(im=>{if(usable()){logo=im;paint();}}).catch(e=>{if(usable())status.textContent=e.message});
+}
+function docsPosterProgramActions(host,programId,onSaved=null){
+ if(!host||!programId)return;
+ const make=()=>{actions.replaceChildren();const linked=docs.filter(d=>d.kind===DOCS_POSTER_KIND&&d.poster?.programId===programId);
+  for(const d of linked){
+   const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=(d.poster.evidence?'شاهد: ':'منشور: ')+d.title;
+   b.onclick=()=>open(d,null);actions.append(b);
+  }
+  const b=document.createElement('button');b.type='button';b.className='btn';b.textContent='إنشاء منشور';b.onclick=()=>open(null,programId);actions.append(b);
+ };
+ const open=(d,id)=>{docsOpenPoster(d,id);$('docsPosterStudio')?.addEventListener('docs:poster-saved',()=>{if(host.isConnected)make();onSaved?.();},{once:true});};
+ const actions=document.createElement('div');actions.className='docs-plan-poster-actions';host.append(actions);make();
+}
+
 function docsSetEditorField(id,value,required=false){
  const node=document.getElementById(id);
  if(!node){console.warn('docs_editor_missing_field',id);if(required)throw Error('حقل أساسي غير متاح في المحرر: '+id);return false}
@@ -2316,6 +2466,7 @@ function docsProgramExecutionPane(editor,fromBoard=false,planKey=docsMakkahKey(c
  }
  const status=$('docStatus'),notice=section.querySelector('[data-program-notice]'),help=section.querySelector('[data-program-help]');
  const steps=section.querySelector('[data-program-steps]'),actions=section.querySelector('[data-program-actions]');
+ if(current)docsPosterProgramActions(section,current);
  const valid=()=>section.isConnected&&owner===activeUser&&connection===db&&session===docsEditorSession&&
   editor.classList.contains('visible')&&editor.hasAttribute('data-compact-program')&&!docsSessionLeaving;
  const button=(text,action,cls='btn')=>{
@@ -3977,6 +4128,8 @@ function docsArticleField(root,title,value){
  const section=document.createElement('section'),h=document.createElement('h3'),body=document.createElement('p');h.textContent=title;body.textContent=text;section.append(h,body);root.append(section);
 }
 async function docsReadArticle(kind,id,type=''){
+ const poster=kind==='local'?docs.find(d=>d.id===id&&d.kind===DOCS_POSTER_KIND&&d.poster):null;
+ if(poster){docsOpenPoster(poster);return;}
  if(!activeUser||!db)return;
  const owner=activeUser,connection=db,d=docsArticleDialog(),epoch=++docsArticleEpoch;
  const valid=()=>owner===activeUser&&db===connection&&d.open&&epoch===docsArticleEpoch;
@@ -4003,6 +4156,7 @@ async function docsReadArticle(kind,id,type=''){
   const paper=originalA4Dom(model);root.append(paper);
   if(kind==='local')docsRecoveryFileList(record,root,valid);
   root.prepend(docsProfessionalArticleLinks(record,kind,id,type,valid));
+  if(kind==='local'&&record.kind==='البرامج والأعمال')docsPosterProgramActions(root,id);
   editBtn.disabled=false;editBtn.onclick=async()=>{if(!valid()||!docsCanReplaceEditor())return;docsArticleReturn={owner,connection,kind,id,type,back:docsArticleBack};d.close();try{if(kind==='guidance')openDocsView('templates');await editRecord()}catch(e){docsArticleReturn=null;say('تعذر فتح المحرر: '+e.message)}};
   printBtn.disabled=false;printBtn.onclick=()=>{if(valid())printOriginalA4Docs([],[model])};
   shareBtn.disabled=false;shareBtn.onclick=()=>{if(valid())docsShareArticlePDF(model,valid)};
@@ -4445,12 +4599,13 @@ function docsBulkPdfWriter(){
  const put=v=>{const b=typeof v==='string'?enc.encode(v):v;parts.push(b);size+=b.size??b.byteLength};
  const obj=(id,body)=>{offsets[id]=size;put(id+' 0 obj\n');put(body);put('\nendobj\n')};
  put('%PDF-1.4\n');
- return {async page(canvas){
+ return {async page(canvas,orientation='portrait'){
   const jpeg=await new Promise((ok,no)=>canvas.toBlob(b=>b?ok(b):no(Error('تعذر تحويل الصفحة إلى PDF')),'image/jpeg',0.94));
   const id=3+pages.length*3,im=id+1,stream=id+2;pages.push(id);
-  obj(id,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 '+im+' 0 R >> >> /Contents '+stream+' 0 R >>');
+  const w=orientation==='landscape'?'841.89':'595.28',h=orientation==='landscape'?'595.28':'841.89';
+  obj(id,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+w+' '+h+'] /Resources << /XObject << /Im0 '+im+' 0 R >> >> /Contents '+stream+' 0 R >>');
   offsets[im]=size;put(im+' 0 obj\n<< /Type /XObject /Subtype /Image /Width '+canvas.width+' /Height '+canvas.height+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+jpeg.size+' >>\nstream\n');put(jpeg);put('\nendstream\nendobj\n');
-  const draw='q 595.28 0 0 841.89 0 0 cm /Im0 Do Q\n';obj(stream,'<< /Length '+draw.length+' >>\nstream\n'+draw+'endstream');
+  const draw='q '+w+' 0 0 '+h+' 0 0 cm /Im0 Do Q\n';obj(stream,'<< /Length '+draw.length+' >>\nstream\n'+draw+'endstream');
  },finish(){
   if(!pages.length)throw Error('لا توجد صفحات');
   obj(1,'<< /Type /Catalog /Pages 2 0 R >>');obj(2,'<< /Type /Pages /Count '+pages.length+' /Kids ['+pages.map(id=>id+' 0 R').join(' ')+'] >>');
@@ -6430,7 +6585,7 @@ function docsRenderMakkahPlan(){
     }catch(error){if(owner===activeUser&&connection===db)say(error.message||'تعذر فتح البرنامج.');}
     finally{button.disabled=false;}
    };
-   row.append(text,button);section.append(row);
+   row.append(text,button);const posterActions=node('div','');posterActions.className='docs-plan-poster-block';docsPosterProgramActions(posterActions,id);section.append(row,posterActions);
   }
   if(note){const hint=node('p',note);hint.className='muted';section.append(hint);}
   makkahPlan.append(section);
@@ -7919,9 +8074,17 @@ function messageSwitch(tab){
  if(tab!=='compose'){messageEl('msgArchiveHeading').textContent=tab==='posts'?'أرشيف المنشورات':'أرشيف رسائل أولياء الأمور';messageRenderArchive()}
 }
 function messageRenderArchive(){
- const host=messageEl('msgArchiveItems');host.replaceChildren(),term=docsStudentSearchText(messageEl('msgArchiveSearch').value);
+ const host=messageEl('msgArchiveItems');host.replaceChildren();const term=docsStudentSearchText(messageEl('msgArchiveSearch').value);
+ const posters=docs.filter(d=>d.kind===DOCS_POSTER_KIND&&d.poster&&(messageTab==='posts'||messageTab==='parents'&&d.poster.audience==='parents'));
+ if(posters.length){
+  const group=document.createElement('section'),title=document.createElement('h4');title.textContent=messageTab==='parents'?'المنشورات المحتسبة في تواصل أولياء الأمور: '+docsPosterConfirmed(posters):'منشورات جدول أعمالي';group.append(title);
+  for(const d of posters.filter(d=>docsStudentSearchText(d.title+' '+d.body).includes(term))){
+   const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=d.title+(d.poster.confirmedAt?' · تمت المشاركة':' · غير محتسب');b.onclick=()=>docsOpenPoster(d);group.append(b);
+  }
+  host.append(group);
+ }
  const list=messageArchive.filter(x=>x.kind===messageTab&&(docsStudentSearchText(x.title+' '+x.text).includes(term))).sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)));
- if(!list.length){const e=document.createElement('p');e.className='muted';e.textContent='لا توجد رسائل محفوظة في هذا القسم.';host.append(e);return}
+ if(!list.length){if(posters.length)return;const e=document.createElement('p');e.className='muted';e.textContent='لا توجد رسائل محفوظة في هذا القسم.';host.append(e);return}
  for(const item of list){const box=document.createElement('article');box.className='msg-archive-item';
  const h=document.createElement('strong'),info=document.createElement('small'),body=document.createElement('p'),actions=document.createElement('div');
  h.textContent=item.title||'رسالة دون عنوان';info.textContent=[item.updatedAt?.slice(0,10)||'',item.kind==='parents'?'أولياء الأمور':'منشور',item.status==='confirmed'?'مؤكد يدويًا':item.status==='opened'?'فُتحت في واتساب':'مسودة',((item.recipientKeys||[]).length||0)+' مستلم محدد'].join(' · ');
@@ -7931,6 +8094,7 @@ function messageRenderArchive(){
  const del=document.createElement('button');del.className='btn danger';del.textContent='حذف من الأرشيف';del.onclick=async()=>{if(!window.confirm('حذف الرسالة من أرشيف هذا الجهاز فقط؟'))return;await messageStore('delete',item.id);messageArchive=await messageStore('all');messageRenderArchive()};
  actions.append(edit,confirm,del);box.append(h,info,body,actions);host.append(box)}
 }
+docsPosterArchiveRefresh=()=>{if(messageTab!=='compose'&&activeWorkspace==='messages')messageRenderArchive()};
 async function messageArchiveRefresh(){if(!activeUser)return;messageArchive=await messageStore('all');messageRenderArchive()}
 function messageChangeKind(){
  const parents=messageEl('msgKind').value==='parents';messageEl('msgRecipients').hidden=!parents;
@@ -8687,6 +8851,7 @@ function docsOpenWorkComposer(preferred='',library=false){
   const template=docsWorkTemplate(id);if(!template)continue;
   const b=add(label,()=>docsStartWorkTemplate(template));if(id===preferred)focus=b;
  }
+ add('منشور توعوي',()=>docsOpenPoster());
  add('جميع النماذج',docsShowWorkLibrary);
  const cancel=add('إلغاء',()=>{});cancel.classList.add('docs-new-work-cancel');
  dialog.append(heading,note,grid);dialog.addEventListener('close',()=>dialog.remove(),{once:true});
@@ -10451,6 +10616,27 @@ body[data-docs-theme] #workspace-home #docsCompactHomeGrid button:focus-visible{
 @media(max-width:650px){#docsWorkdayBoard .docs-workday-hero{padding:13px;gap:8px}#docsWorkdayBoard [data-workday-primary]{gap:5px}#docsWorkdayBoard [data-workday-primary] button{padding-inline:8px;font-size:13px}#docsWorkdayBoard [data-workday-filters]{grid-template-columns:repeat(2,minmax(0,1fr))}#docsWorkdayBoard .docs-workday-row{grid-template-columns:minmax(0,1fr);gap:7px}#docsWorkdayBoard .docs-workday-actions{justify-content:flex-start}}
 </style>
 
+<style id="docs-poster-styles">
+#docsPosterStudio{width:min(calc(100vw - 24px),1060px);max-height:91dvh;box-sizing:border-box;overflow:auto;color:#402c23;background:#fbf6ee;border:1px solid #dbc3aa;border-radius:16px}
+#docsPosterStudio::backdrop{background:#312117a0}
+#docsPosterStudio h2,#docsPosterStudio p{margin-block:.25rem .65rem}
+.docs-poster-studio-header,.docs-poster-actions,.docs-plan-poster-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.docs-poster-studio-header{justify-content:space-between;margin-bottom:10px}
+.docs-poster-actions{border-top:1px solid #dbc3aa;padding-top:8px}
+.docs-poster-studio-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:15px;align-items:start}
+.docs-poster-studio-grid form{display:grid;gap:8px;min-width:0}
+.docs-poster-studio-grid label{display:grid;gap:3px;font-weight:600;min-width:0}
+.docs-poster-studio-grid :is(input:not([type=checkbox]),textarea,select){box-sizing:border-box;max-width:100%;min-width:0;width:100%;min-height:44px;background:white;color:#302218}
+.docs-poster-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.docs-poster-studio-grid .docs-poster-check{display:flex;align-items:center;gap:8px}
+.docs-poster-preview{background:#e6d8c6;border-radius:11px;padding:8px;min-width:0;text-align:center}
+.docs-poster-preview canvas{display:inline-block;width:100%;height:auto;vertical-align:top}
+.docs-poster-preview canvas[data-orientation=portrait]{max-width:430px}
+.docs-plan-poster-block{padding-bottom:8px}
+.docs-plan-poster-actions .btn{min-height:44px;overflow-wrap:anywhere;white-space:normal;text-align:start}
+#msgArchiveItems section .btn{margin:4px}
+@media(max-width:690px){.docs-poster-studio-grid{grid-template-columns:minmax(0,1fr)}#docsPosterStudio{padding:12px}.docs-poster-actions button{flex:1 0 auto}}
+</style>
 <style id="docs-program-execution-style">
 #docsMakkahPlan{padding:clamp(12px,3vw,24px);min-width:0}
 #docsMakkahPlan details{border:1px solid var(--hulul-border,#ded2bd);border-radius:10px;margin-block:7px;padding:0 10px;background:var(--hulul-raised,#f7f4ed)}
