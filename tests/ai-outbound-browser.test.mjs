@@ -15,7 +15,8 @@ test('all editor AI modes show exact editable outbound text before any transmiss
     if(url.pathname==='/api/ai/deepseek'){
      let raw='';for await(const chunk of req)raw+=chunk;
      const request=JSON.parse(raw);requests.push(request);
-     const suggestions=Object.fromEntries((request.fields||[]).filter(f=>f.label==='الهدف').map(f=>[f.name,'مقترح اختبار لم يُحفظ بعد']));
+     const draftFields={'الهدف':'مقترح اختبار لم يُحفظ بعد','موضوع المقابلة والإجراءات':'وردت ملاحظة عامة. تم التحقق من سجل الحضور.','التوصيات':'مقترح: مراجعة مؤشرات المواظبة في المتابعة القادمة.'};
+     const suggestions=Object.fromEntries((request.fields||[]).filter(f=>Object.hasOwn(draftFields,f.label)).map(f=>[f.name,draftFields[f.label]]));
      reply={ok:true,suggestions,answer:'ملخص تجريبي قصير',references:[{title:'مصدر اختباري',url:'https://example.invalid/guide',kind:'دليل'}],webAvailable:true};
     }
     res.writeHead(200,{'content-type':'application/json','cache-control':'no-store'}).end(JSON.stringify(reply));return;
@@ -65,6 +66,25 @@ test('all editor AI modes show exact editable outbound text before any transmiss
    await page.waitForFunction(()=>!document.querySelector('#aiGenerate').disabled);
    assert.deepEqual(requests.slice(first),payloads);
   };
+  assert.equal(await page.locator('#aiMode').inputValue(),'counselor-draft');
+  await note.fill('موضوع عام عن تنظيم الوقت. جرى استعراض خطة المراجعة.');
+  await approve('counselor-draft',async()=>{
+   assert.equal(await modal.getByLabel('النص الأساسي الذي سيُرسل').inputValue(),'موضوع عام عن تنظيم الوقت. جرى استعراض خطة المراجعة.');
+   assert.equal(await modal.getByLabel('محتوى خانة:',{exact:false}).count(),0);
+  });
+  assert.equal(await goal.inputValue(),'');
+  const fullDraft=requests.at(-1);
+  assert.equal(fullDraft.mode,'counselor-draft');
+  assert.equal(fullDraft.values,undefined);
+  assert.ok(fullDraft.fields.length>1 && fullDraft.fields.some(f=>f.label==='الهدف'));
+  assert.doesNotMatch(JSON.stringify(fullDraft),/برنامج اختبار الموافقة|توقيع|تاريخ التنفيذ/);
+  await page.getByLabel('مسودة: الهدف',{exact:true}).fill('هدف الموجّه بعد المراجعة');
+  await page.locator('#aiApplyAll').click();
+  assert.equal(await goal.inputValue(),'هدف الموجّه بعد المراجعة');
+  assert.equal(await page.locator('#docStatus').inputValue(),'مسودة');
+  await page.locator('#aiUndoFill').click();
+  assert.equal(await goal.inputValue(),'');
+  await note.fill('ملاحظة داخل المسودة الأصلية');
   await approve('fill',async()=>{
    const text=modal.getByLabel('النص الأساسي الذي سيُرسل');
    assert.match(await text.inputValue(),/ملاحظة داخل المسودة الأصلية/);
@@ -94,5 +114,25 @@ test('all editor AI modes show exact editable outbound text before any transmiss
   assert.equal(await page.locator('#docStatus').inputValue(),'مسودة');
   assert.deepEqual(errors,[]);
   await page.close();
+  const interview=await browser.newPage({viewport:{width:768,height:950},serviceWorkers:'block'});
+  await interview.goto('http://127.0.0.1:'+server.address().port+'/works');
+  await interview.locator('#docsWorksTable').getByRole('button',{name:'＋ عمل جديد',exact:true}).click();
+  await interview.locator('#docsNewWorkDialog').getByRole('button',{name:'جلسة إرشادية',exact:true}).click();
+  await interview.locator('#docsAiEntry').click();
+  await interview.locator('#aiBrief').fill('تكرار التأخر. تم التحقق من سجل الحضور. المطلوب متابعة خلال الفترة القادمة.');
+  await interview.locator('#aiGenerate').click();
+  await interview.getByRole('dialog',{name:'راجع النص قبل الإرسال'}).getByRole('button',{name:'أوافق، أرسل النص الظاهر'}).click();
+  const requestField=title=>interview.locator('#officialFields [data-field="'+title+'"]');
+  const proposal=interview.getByLabel('مسودة: موضوع المقابلة والإجراءات',{exact:true});
+  await proposal.waitFor();
+  assert.equal(await requestField('موضوع المقابلة والإجراءات').inputValue(),'');
+  assert.match(await interview.getByLabel('مسودة: التوصيات',{exact:true}).inputValue(),/^مقترح/);
+  assert.equal(requests.at(-1).recordType,'الجلسات الفردية');
+  await interview.locator('#aiApplyAll').click();
+  assert.match(await requestField('موضوع المقابلة والإجراءات').inputValue(),/تم التحقق/);
+  assert.match(await requestField('التوصيات').inputValue(),/^مقترح/);
+  assert.equal(await interview.locator('#docStudentSelect').inputValue(),'');
+  assert.equal(await interview.locator('#docStatus').inputValue(),'مسودة');
+  await interview.close();
  }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}
 });

@@ -114,6 +114,7 @@ test("regional plans and local import work in browser without network upload", {
    return route.fulfill({json:{ok:true,suggestions,references,webAvailable:true}});
   });
   await page.getByRole('button',{name:'المساعد الذكي',exact:true}).click();
+  await page.locator('#aiMode').selectOption('fill');
   await page.locator('#aiGenerate').click();
   await page.getByRole('dialog',{name:'راجع النص قبل الإرسال'}).getByRole('button',{name:'أوافق، أرسل النص الظاهر'}).click();
   await page.locator('#aiUndoFill').waitFor();
