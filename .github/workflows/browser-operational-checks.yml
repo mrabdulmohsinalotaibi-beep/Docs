@@ -148,6 +148,7 @@ jobs:
                         await page.locator('#docsCompactHomeGrid [data-home-group="'+{"work":"management","plans":"management","students":"student-affairs","behavior":"student-affairs","cases":"student-affairs","achievement":"student-affairs","committees":"communication","records":"documentation","reports":"documentation","portfolio":"documentation","tools":"education","settings":"configuration"}[id]+'"]').click();await page.locator('#workspace-section [data-subsection="'+id+'"]').click();
                         await expect(page.locator('#workspace-section')).toBeVisible();
                         await expect(page.locator('#workspace-section '+tool)).toBeVisible();
+                        await expect(page.locator('#workspace-section [data-subsection="records"]')).toHaveCount(0);
                         await expect(page.locator('#workspace-section [data-section-action="main"]')).toHaveCount(0);
                         await page.locator('#workspace-section .docs-section-crumb').getByRole('button',{name:'الرئيسية',exact:true}).click();
                         await expect(page.locator('#docsEditorialHome')).toBeVisible();
@@ -159,7 +160,7 @@ jobs:
                         await page.locator('#docsFixedMenu summary').click();await page.locator('#docsSectionsMenu').click();
                       }
                       const navigate=async tab=>{
-                        if(tab==='home'){
+                        if(tab==='home'||tab==='documents'){
                           await page.locator('#docsFixedHome').click();
                         }else if(tab==='forms'){
                           await page.locator('#docsFixedHome').click();
@@ -167,8 +168,7 @@ jobs:
                           await page.locator('#docsNewWorkDialog').getByRole('button',{name:'جميع النماذج',exact:true}).click();
                         }else{
                           await page.locator('#docsFixedMenu summary').click();
-                          const label={documents:'السجلات الرسمية',students:'ملف الطالب 360',more:'الأدوات الذكية'}[tab];
-                          await page.locator('#docsFixedMenu nav [data-primary-group="'+{"work":"management","plans":"management","students":"student-affairs","behavior":"student-affairs","cases":"student-affairs","achievement":"student-affairs","committees":"communication","records":"documentation","reports":"documentation","portfolio":"documentation","tools":"education","settings":"configuration"}[({documents:'records',students:'students',more:'tools'}[tab])]+'"]').click();await page.locator('#workspace-section [data-subsection="'+({documents:'records',students:'students',more:'tools'}[tab])+'"]').click();
+                          await page.locator('#docsFixedMenu nav [data-primary-group="'+{"work":"management","plans":"management","students":"student-affairs","behavior":"student-affairs","cases":"student-affairs","achievement":"student-affairs","committees":"communication","records":"documentation","reports":"documentation","portfolio":"documentation","tools":"education","settings":"configuration"}[({students:'students',more:'tools'}[tab])]+'"]').click();await page.locator('#workspace-section [data-subsection="'+({students:'students',more:'tools'}[tab])+'"]').click();
                           await expect(page.locator('#workspace-section')).toBeVisible();
                           await page.locator('#workspace-section [data-section-action="main"]').click();
                         }
@@ -181,7 +181,11 @@ jobs:
                         await navigate(tab);
                         if(!['documents','forms'].includes(tab))assert.equal(await button.getAttribute('aria-current'),'page');
                         if(tab==='home')await expect(page.locator('#workspace-worktable')).toBeVisible();
-                        if(tab==='documents')await expect(page.locator('#workspace-documents')).toBeVisible();
+                        if(tab==='documents'){
+                          await expect(page.locator('#workspace-worktable')).toBeVisible();
+                          await expect(page.locator('#workspace-documents')).toBeHidden();
+                          await expect(page.locator('#workspace-category')).toBeHidden();
+                        }
                         if(tab==='forms')await expect(page.locator('#workspace-forms #docsUnifiedTemplate')).toBeVisible();
                         if(tab==='more'){
                           const links=page.locator('#workspace-more .docs-centered-links button');
