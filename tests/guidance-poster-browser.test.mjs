@@ -38,8 +38,13 @@ test('guidance poster uses one A4 preview, explicit parent-share confirmation an
       }
       return original.call(this,text,x,y,...rest);
      };
-     Object.defineProperty(navigator,'canShare',{configurable:true,value:({files})=>files?.[0]?.type==='image/png'});
-     Object.defineProperty(navigator,'share',{configurable:true,value:async({files})=>{window.posterShares.push({name:files[0].name,type:files[0].type,size:files[0].size})}});
+     window.posterMode=innerWidth>600?'jpeg-fails':'ok';
+     Object.defineProperty(navigator,'canShare',{configurable:true,value:({files})=>window.posterMode!=='unsupported'&&['image/jpeg','image/png'].includes(files?.[0]?.type)});
+     Object.defineProperty(navigator,'share',{configurable:true,value:async({files})=>{
+      const file=files[0];window.posterShares.push({name:file.name,type:file.type,size:file.size,active:navigator.userActivation?.isActive});
+      if(window.posterMode==='jpeg-fails'&&file.type==='image/jpeg')throw new DOMException('fixture native handoff failed','DataError');
+      if(window.posterMode==='cancel')throw new DOMException('fixture cancelled','AbortError');
+     }});
     });
     page.on('dialog',d=>d.accept());
     await page.goto('http://127.0.0.1:'+server.address().port);
@@ -73,10 +78,27 @@ test('guidance poster uses one A4 preview, explicit parent-share confirmation an
     await studio.locator('[data-poster-save]').click();await studio.getByRole('status').getByText(/حُفظ المنشور/).waitFor();
     const [draft]=await read();
     assert.equal(draft.status,'مسودة');assert.equal(draft.poster.confirmedAt,null);assert.equal(draft.poster.programId,'makkah-1448-t1:internet');assert.equal(draft.poster.evidence,true);assert.equal(draft.school,'متوسطة العلاء بن الحضرمي');
-    await studio.locator('[data-poster-share]').click();await studio.locator('[data-poster-file]').click();
+    await studio.locator('[data-poster-share]').click();
+    if(viewport.width>600){
+     await studio.getByRole('status').getByText(/تعذّر تسليم صورة JPG/).waitFor();
+     assert.match(await studio.locator('[data-poster-download]').getAttribute('download'),/\.png$/u);
+     assert.equal((await page.evaluate(()=>window.posterShares)).length,1,'failed share must wait for another explicit tap');
+     await studio.getByRole('button',{name:'إعادة المحاولة بصورة PNG',exact:true}).click();
+    }
     await studio.getByRole('status').getByText(/إذا أرسلت الصورة فعلًا/).waitFor();
-    assert.ok((await page.evaluate(()=>window.posterShares[0])).size>1000);
+    const shares=await page.evaluate(()=>window.posterShares);
+    assert.deepEqual(shares.map(({type,name})=>[type,name]),viewport.width>600?[['image/jpeg','athat-poster.jpg'],['image/png','athat-poster.png']]:[['image/jpeg','athat-poster.jpg']]);
+    assert.ok(shares.every(s=>s.size>1000&&s.active!==false));
     assert.equal((await read())[0].poster.confirmedAt,null);
+    await page.evaluate(()=>{window.posterMode='cancel'});
+    await studio.locator('[data-poster-share]').click();
+    await studio.getByRole('status').getByText(/أُغلقت المشاركة/).waitFor();
+    assert.equal((await read())[0].poster.confirmedAt,null);
+    await page.evaluate(()=>{window.posterMode='unsupported'});
+    await studio.locator('[data-poster-share]').click();
+    await studio.getByRole('status').getByText(/لا يتيح مشاركة صورة مباشرة/).waitFor();
+    assert.ok(await studio.locator('[data-poster-download]').isVisible());
+    assert.equal((await page.evaluate(()=>window.posterShares)).length,shares.length+1,'unsupported browser must not call share');
     const downloadWait=page.waitForEvent('download');
     await studio.locator('[data-poster-pdf]').click();const pdf=await downloadWait;
     assert.match(pdf.suggestedFilename(),/\.pdf$/);

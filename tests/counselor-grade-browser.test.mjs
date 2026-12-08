@@ -8,7 +8,7 @@ import worker from '../worker.js';
 test('a counselor reviews current/prior grades, checks the student file and records a voluntary local follow-up', {timeout:65000}, async()=>{
  const user={id:'usr_counselor_grade_fixture',name:'حساب تجريبي',loginIdentifier:'counselor@example.invalid'};
  const roster=[
-  {key:'fixture-a',name:'طالب تجريبي ألف',student_no:'00101',national_id:'99101',grade:'الأول المتوسط',classroom:'1'},
+  {key:'fixture-a',guardian_phone:'٠٥٠ ١٢٣ ٤٥٦٧',name:'طالب تجريبي ألف',student_no:'00101',national_id:'99101',grade:'الأول المتوسط',classroom:'1'},
   {key:'fixture-b',name:'طالب تجريبي باء',student_no:'00102',national_id:'99102',grade:'الأول المتوسط',classroom:'1'},
   {key:'fixture-c',name:'طالب تجريبي جيم',student_no:'00103',national_id:'99103',grade:'الأول المتوسط',classroom:'2'}
  ];
@@ -35,6 +35,7 @@ test('a counselor reviews current/prior grades, checks the student file and reco
     page.on('pageerror',e=>errors.push(e.message));
     page.on('request',r=>sent.push(r.url()+' '+(r.postData()||'')));
     page.on('dialog',dialog=>dialog.accept());
+    await page.addInitScript(()=>{window.guardianChatOpens=[];const original=window.open;window.open=function(url,...args){if(String(url).startsWith('https://wa.me/')){window.guardianChatOpens.push([url,...args]);return null;}return original.call(this,url,...args);}});
     await page.goto(origin);await page.locator('#appMain').waitFor({state:'visible'});
     await openSections(page);await page.locator('#docsCompactHomeGrid [data-home-group=student-affairs]').click();
     await page.locator('#workspace-section [data-subsection=achievement]').click();
@@ -66,6 +67,12 @@ test('a counselor reviews current/prior grades, checks the student file and reco
     assert.deepEqual(await stored(),[]);
     await card.getByRole('button',{name:'فتح ملف الطالب',exact:true}).click();
     await page.locator('#student360Title').filter({hasText:'طالب تجريبي ألف'}).waitFor();
+    const wa=page.getByRole('button',{name:'واتساب ولي الأمر',exact:true});
+    assert.deepEqual(await page.evaluate(()=>window.guardianChatOpens),[]);
+    await wa.click();
+    assert.deepEqual(await page.evaluate(()=>window.guardianChatOpens),[['https://wa.me/966501234567','_blank','noopener,noreferrer']]);
+    await page.evaluate(()=>{document.documentElement.setAttribute('data-docs-screen-locked','');document.querySelector('#docsStudentGuardianWhatsApp').click();document.documentElement.removeAttribute('data-docs-screen-locked');});
+    assert.equal((await page.evaluate(()=>window.guardianChatOpens)).length,1);
     await page.getByRole('button',{name:'العودة إلى مراجعة التحصيل',exact:true}).click();
     await card.getByRole('button',{name:'تسجيل إجراء ومتابعة الأثر'}).click();
     const followup=page.locator('#docsFollowupDialog');
