@@ -6,7 +6,7 @@ import {chromium,webkit} from 'playwright-core';
 import worker from '../worker.js';
 import {watchFixtureNetwork} from './browser-fixture-settle.mjs';
 const owner='usr_works_table_fixture';
-const fixture=[{id:'test-works-1',title:'برنامج الانضباط التجريبي',studentName:'طالب تجريبي ألف',studentKey:'fixture-student-1',kind:'برنامج',status:'قيد التنفيذ',hijriDate:'1448/05/18',body:'شاهد تجريبي خاص'},{id:'test-works-2',title:'لقاء تجريبي خاص',student_name:'طالب تجريبي باء',student_key:'fixture-student-2',kind:'لقاء',status:'مكتمل',hijriDate:'1448/05/22'}];
+const fixture=[{id:'test-works-1',title:'برنامج الانضباط التجريبي',studentName:'طالب تجريبي ألف',studentKey:'fixture-student-1',kind:'برنامج',status:'قيد التنفيذ',hijriDate:'1448/05/18',dueHijri:'1440/01/01',body:'شاهد تجريبي خاص'},{id:'test-works-2',title:'لقاء تجريبي خاص',student_name:'طالب تجريبي باء',student_key:'fixture-student-2',kind:'لقاء',status:'مكتمل',hijriDate:'1448/05/22'}];
 test('custom work filters keep originals, save variants and open the actual print-ready document',{timeout:90000},async()=>{
  const server=createServer(async(req,res)=>{
   const path=new URL(req.url,'http://127.0.0.1').pathname;
@@ -83,6 +83,20 @@ test('custom work filters keep originals, save variants and open the actual prin
     assert.equal(await search.inputValue(),'الانضباط');
     assert.equal(await root.locator('tbody .work-table-link').count(),1);
     await search.fill('');
+    assert.equal(await root.locator('tbody .work-table-link').count(),2);
+
+    const analysisTab=root.getByRole('button',{name:'التحليل',exact:true});
+    await analysisTab.click();
+    const counselor=root.locator('.work-counselor-grid');
+    await root.getByRole('heading',{name:'تحليل الموجّه الطلابي'}).waitFor();
+    assert.match(await counselor.locator('[data-counselor-metric="students"] strong').textContent(),/^[١1]$/);
+    assert.match(await counselor.locator('[data-counselor-metric="followups"] strong').textContent(),/^[١1]$/);
+    assert.doesNotMatch(await counselor.innerText(),/طالب تجريبي|برنامج الانضباط التجريبي/);
+    const late=counselor.locator('button[data-counselor-metric="late"]');
+    await late.click();
+    assert.equal(await root.locator('tbody .work-table-link').count(),1);
+    assert.equal(await root.locator('tbody .work-table-link').textContent(),fixture[0].title);
+    await root.getByRole('button',{name:'إزالة التحليل: متأخرة حسب الموعد',exact:true}).click();
     assert.equal(await root.locator('tbody .work-table-link').count(),2);
 
     const drawer=page.locator('#docsWorkFilterDrawer'),quick=page.locator('#docsWorkColumnFilter');

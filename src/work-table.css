@@ -173,3 +173,10 @@
 #docsWorksTable .work-status-shortcut{cursor:pointer;text-align:start;min-height:44px;color:inherit}
 #docsWorksTable .work-status-shortcut[aria-pressed="true"]{background:var(--hulul-action,#80501f)!important;color:#fff!important;border-color:var(--hulul-action,#80501f)}
 #docsWorksTable .work-status-shortcut:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+
+#docsWorksTable .work-counselor-grid{align-items:start}
+#docsWorksTable .work-counselor-metrics{padding:0;margin:8px 0 0;list-style:none;display:grid;gap:5px}
+#docsWorksTable .work-counselor-metrics li{min-width:0}
+#docsWorksTable .work-counselor-count,#docsWorksTable .work-counselor-drilldown{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:start;padding:6px 10px;overflow-wrap:anywhere}
+#docsWorksTable .work-counselor-drilldown{min-height:44px}
+#docsWorksTable .work-counselor-count strong,#docsWorksTable .work-counselor-drilldown strong{white-space:nowrap}
