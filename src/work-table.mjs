@@ -241,7 +241,7 @@ export function mountWorkTable({root,storage,key,readRows,openRow,newWork,openLi
   for(const [v,l] of options)el.add(new Option(l,v));el.value=value;return el};
  const read=(base,fallback)=>{try{return JSON.parse(storage.getItem(key()+base)??'null')??fallback}catch{return fallback}};
  const digits=n=>n.toLocaleString('ar-SA');
- let view='table',group='kind',showAllGroups=false,expandedChips=false;
+ let quickStatus='',view='table',group='kind',showAllGroups=false,expandedChips=false;
  let state=workTableDefaults(),saved=[],chosen='',ownerKey='',limit=50,search='',opened=false;
  const foldedGroups=new Set(),selectedRows=new Set();
  let selecting=false,batchWorking=false,batchUndo=null;
@@ -271,7 +271,10 @@ export function mountWorkTable({root,storage,key,readRows,openRow,newWork,openLi
  top.append(heading,topActions);
  const stats=h('div'),result=h('p'),grid=h('div'),foot=h('div'),menuBar=h('div'),criteria=h('details'),intro=h('summary','شروط متقدمة');
  menuBar.className='work-filter-bar';
- stats.className='work-table-stats';result.setAttribute('role','status');result.className='muted';grid.className='work-table-grid';foot.className='work-table-actions';
+ stats.className='work-table-stats';
+ const doneQuick=addStat('مكتمل أو معتمد','done'),activeQuick=addStat('قيد التنفيذ','active');
+ stats.append(doneQuick,activeQuick);
+ result.setAttribute('role','status');result.className='muted';grid.className='work-table-grid';grid.id='docsWorkTableGrid';foot.className='work-table-actions';
  criteria.className='work-table-criteria';criteria.open=true;const controls=h('div'),rules=h('div'),views=h('div'),ruleStatus=h('p');
  controls.className='work-table-actions';rules.className='work-table-rules';views.className='work-table-actions';ruleStatus.setAttribute('role','status');
  criteria.append(intro,controls,rules);
@@ -499,7 +502,7 @@ export function mountWorkTable({root,storage,key,readRows,openRow,newWork,openLi
   if(rule.value&&!options.some(([v])=>v===rule.value))options.push([rule.value,rule.value+' (غير ظاهر حاليًا)']);
   return [['','الكل'],...options];
  }
- function resetFilters(){const defaults=workTableDefaults();state={...state,match:defaults.match,rules:defaults.rules};changed(true);}
+ function resetFilters(){quickStatus='';const defaults=workTableDefaults();state={...state,match:defaults.match,rules:defaults.rules};changed(true);}
  function fieldRules(field){return state.rules.filter(r=>r.field===field&&workTableRuleActive(r))}
  function openColumnFilter(field){
   if(quickDialog.open)return;
@@ -759,7 +762,17 @@ export function mountWorkTable({root,storage,key,readRows,openRow,newWork,openLi
   batchDialog.replaceChildren(h('h3','معاينة التعديل الجماعي'),form);batchDialog.showModal();
  }
  batchDialog.addEventListener('cancel',e=>{if(batchWorking)e.preventDefault()});
- function addStat(label,count){const card=h('div');card.append(h('strong',count.toLocaleString('ar-SA')),h('span',label));return card}
+ function addStat(label,mode){
+  const card=button(label,()=>{
+   quickStatus=quickStatus===mode?'':mode;view='table';limit=50;selectedRows.clear();renderRows();
+  },'btn work-status-shortcut');
+  card.dataset.workQuickStatus=mode;card.setAttribute('aria-controls','docsWorkTableGrid');
+  card.replaceChildren(h('strong','٠'),h('span',label));return card;
+ }
+ function updateStat(card,total){
+  card.firstElementChild.textContent=digits(total);
+  card.setAttribute('aria-pressed',String(quickStatus===card.dataset.workQuickStatus));
+ }
  function rowEditCell(row,field,td,kindOptions){
   if(!row.metadataId||!saveRowMetadata||!canEditMetadata?.())return;
   const base=field==='kind'?row.originalKind:row.originalStatusLabel,override=field==='kind'?row.editKind:row.editStatus;
@@ -852,10 +865,13 @@ export function mountWorkTable({root,storage,key,readRows,openRow,newWork,openLi
   d.body.append(title,note,table,print);print.focus();
  }
  function renderRows(){
-  visible=workTableSortRows(workTableFilter(rows,state,search,columnConfig),state,columnConfig);
-  const done=visible.filter(r=>r.status==='done'||r.status==='approved').length;
-  const started=visible.filter(r=>r.status==='active').length;
-  stats.replaceChildren(addStat('مكتمل أو معتمد',done),addStat('قيد التنفيذ',started));
+  const matching=workTableFilter(rows,state,search,columnConfig);
+  const finished=row=>row.status==='done'||row.status==='approved';
+  const ongoing=row=>row.status==='active';
+  updateStat(doneQuick,matching.filter(finished).length);
+  updateStat(activeQuick,matching.filter(ongoing).length);
+  const scoped=quickStatus==='done'?matching.filter(finished):quickStatus==='active'?matching.filter(ongoing):matching;
+  visible=workTableSortRows(scoped,state,columnConfig);
   result.textContent=digits(visible.length)+' نتيجة';
   if(visible.length!==rows.length)result.append(h('small',' من '+digits(rows.length)+' عمل'));
   const dataStatus=coverage();
@@ -940,7 +956,7 @@ export function mountWorkTable({root,storage,key,readRows,openRow,newWork,openLi
   refresh(){
    if(!key())return;
    const k=key(); const reset=k!==ownerKey;
-   if(reset){ownerKey=k;opened=false;foldedGroups.clear();selecting=false;selectedRows.clear();batchUndo=null;grid.scrollLeft=0;view='table';group='kind';showAllGroups=false;expandedChips=false;exportStatus.textContent='';criteria.open=false;moreFilters.open=false;search='';query.value='';limit=50;
+   if(reset){ownerKey=k;quickStatus='';opened=false;foldedGroups.clear();selecting=false;selectedRows.clear();batchUndo=null;grid.scrollLeft=0;view='table';group='kind';showAllGroups=false;expandedChips=false;exportStatus.textContent='';criteria.open=false;moreFilters.open=false;search='';query.value='';limit=50;
     const persisted=read('active',null);state=persisted?.state?workTableNormalize(persisted.state):workTableDefaults();
     saved=workTableSaved(read('views',workStarterViews));chosen=saved.some(x=>x.id===persisted?.chosen)?persisted.chosen:'';
    }
@@ -951,6 +967,6 @@ export function mountWorkTable({root,storage,key,readRows,openRow,newWork,openLi
    else if(!criteria.contains(document.activeElement))renderCriteria();
    renderRows();
   },
-  clear(){for(const dialog of [quickDialog,viewsDialog,helpDialog,filterDrawer,deleteDialog,trashDialog,columnDialog,layoutDialog,toolsDialog,rowActionsDialog,presentationDialog,batchDialog])if(dialog.open)dialog.close();chips.replaceChildren();chips.hidden=true;filterMain.replaceChildren();filterExtra.replaceChildren();customFilterSlot.replaceChildren();foldedGroups.clear();selecting=false;selectedRows.clear();batchUndo=null;selectionBar.replaceChildren();selectionBar.hidden=true;showFilters.textContent='فلترة';insights.replaceChildren();insights.hidden=exportBox.hidden=true;exportStatus.textContent=exportCount.textContent='';ownerKey='';columnConfig=workColumnConfig(null);state=workTableDefaults();saved=[];chosen='';rows=[];visible=[];opened=false;search='';query.value='';criteria.open=false;rules.replaceChildren();views.replaceChildren();controls.replaceChildren();stats.replaceChildren();grid.replaceChildren();foot.replaceChildren();result.textContent='';ruleStatus.textContent='';editStatus.textContent='';}
+  clear(){for(const dialog of [quickDialog,viewsDialog,helpDialog,filterDrawer,deleteDialog,trashDialog,columnDialog,layoutDialog,toolsDialog,rowActionsDialog,presentationDialog,batchDialog])if(dialog.open)dialog.close();chips.replaceChildren();chips.hidden=true;filterMain.replaceChildren();filterExtra.replaceChildren();customFilterSlot.replaceChildren();foldedGroups.clear();selecting=false;selectedRows.clear();batchUndo=null;selectionBar.replaceChildren();selectionBar.hidden=true;showFilters.textContent='فلترة';insights.replaceChildren();insights.hidden=exportBox.hidden=true;exportStatus.textContent=exportCount.textContent='';ownerKey='';columnConfig=workColumnConfig(null);state=workTableDefaults();saved=[];chosen='';rows=[];visible=[];opened=false;search='';query.value='';criteria.open=false;rules.replaceChildren();views.replaceChildren();controls.replaceChildren();quickStatus='';updateStat(doneQuick,0);updateStat(activeQuick,0);grid.replaceChildren();foot.replaceChildren();result.textContent='';ruleStatus.textContent='';editStatus.textContent='';}
  };
 }

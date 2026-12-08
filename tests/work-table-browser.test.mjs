@@ -67,6 +67,24 @@ test('custom work filters keep originals, save variants and open the actual prin
     const root=page.locator('#docsWorksTable');
     await root.getByRole('button',{name:fixture[0].title,exact:true}).waitFor();
     assert.equal(await root.locator('tbody tr').count(),2);
+    const doneStat=root.locator('[data-work-quick-status="done"]'),activeStat=root.locator('[data-work-quick-status="active"]');
+    await doneStat.click();
+    assert.equal(await doneStat.getAttribute('aria-pressed'),'true');
+    assert.equal(await root.locator('tbody .work-table-link').count(),1);
+    assert.equal(await root.locator('tbody .work-table-link').textContent(),fixture[1].title);
+    const search=root.getByRole('searchbox');
+    await search.fill('الانضباط');
+    assert.equal(await root.locator('tbody .work-table-link').count(),0);
+    await activeStat.click();
+    assert.equal(await doneStat.getAttribute('aria-pressed'),'false');
+    assert.equal(await root.locator('tbody .work-table-link').textContent(),fixture[0].title);
+    await activeStat.click();
+    assert.equal(await activeStat.getAttribute('aria-pressed'),'false');
+    assert.equal(await search.inputValue(),'الانضباط');
+    assert.equal(await root.locator('tbody .work-table-link').count(),1);
+    await search.fill('');
+    assert.equal(await root.locator('tbody .work-table-link').count(),2);
+
     const drawer=page.locator('#docsWorkFilterDrawer'),quick=page.locator('#docsWorkColumnFilter');
 
     const scrollArea=root.getByRole('region',{name:'أعمدة جدول الأعمال'});
