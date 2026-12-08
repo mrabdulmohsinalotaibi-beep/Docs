@@ -1959,10 +1959,10 @@ let docsPosterArchiveRefresh=()=>{};
 function docsOpenPoster(record=null,programId=''){
  if(!docsCanReplaceEditor()||$('docsPosterStudio')?.open)return;
  const owner=activeUser,connection=db,id=record?.id||crypto.randomUUID(),originalId=record?.poster?.originalId||id;
- let saved=record,busy=false,closed=false,logo=null,output=null,format='',printingFrame=null;
+ let saved=record,busy=false,closed=false,logo=null,sharing=false,shareGeneration=0,printingFrame=null;
  const p=docsPosterModel(record?.poster||{title:docsPosterPrograms().find(x=>x.id===programId)?.title,programId,audience:'parents',school:a4Profile.school,date:hijriToday()});
  const dlg=document.createElement('dialog');dlg.id='docsPosterStudio';dlg.className='panel';dlg.dir='rtl';dlg.setAttribute('aria-labelledby','docsPosterStudioTitle');
- dlg.innerHTML='<header class="docs-poster-studio-header"><div><h2 id="docsPosterStudioTitle">منشور توعوي</h2><p class="muted">تصميم التوجيه الأسبوعي · ورقة A4 واحدة</p></div><button type="button" class="btn" data-poster-close>إغلاق</button></header><div class="docs-poster-studio-grid"><form data-poster-form><label>اسم المدرسة الكامل<input name="school" maxlength="100" placeholder="مثال: متوسطة العلاء بن الحضرمي"></label><label>عنوان المنشور<input name="title" maxlength="105" required></label><label>مقدمة قصيرة (اختياري)<input name="intro" maxlength="150"></label><label>نص المنشور<textarea name="body" rows="6" maxlength="850" required></textarea></label><label>تذكير بارز (اختياري)<input name="reminder" maxlength="145"></label><div class="docs-poster-fields"><label>الفئة<select name="audience"></select></label><label>اتجاه الورقة<select name="orientation"><option value="portrait">A4 طولي</option><option value="landscape">A4 عرضي</option></select></label><label>الألوان<select name="palette"></select></label><label>التاريخ الهجري<input name="date" dir="ltr" inputmode="text" maxlength="20" placeholder="1448/07/01"></label></div><label>ربط ببرنامج (اختياري)<select name="programId"></select></label><label class="docs-poster-check"><input type="checkbox" name="evidence"> أضف هذا المنشور إلى شواهد البرنامج</label><small data-poster-evidence-hint class="muted" aria-live="polite"></small><p class="muted">لا تضع أسماء الطلاب أو بياناتهم في المنشور. الحفظ خاص ولا ينشر شيئًا تلقائيًا.</p></form><section aria-label="معاينة المنشور" class="docs-poster-preview"><canvas role="img" aria-label="معاينة المنشور على ورقة A4"></canvas></section></div><p data-poster-status role="status" aria-live="polite"></p><div class="docs-poster-actions"><button type="button" class="primary" data-poster-save>حفظ المنشور</button><button type="button" class="btn" data-poster-share>مشاركة صورة على واتساب</button><button type="button" class="btn" data-poster-pdf>تنزيل PDF</button><button type="button" class="btn" data-poster-print>طباعة A4</button><button type="button" class="btn" data-poster-archive hidden>أضف للأرشيف</button><button type="button" class="btn" data-poster-confirm>تمت المشاركة</button><button type="button" class="btn" data-poster-file hidden></button><a class="btn" data-poster-download hidden>تنزيل الصورة</a></div>';
+ dlg.innerHTML='<header class="docs-poster-studio-header"><div><h2 id="docsPosterStudioTitle">منشور توعوي</h2><p class="muted">تصميم التوجيه الأسبوعي · ورقة A4 واحدة</p></div><button type="button" class="btn" data-poster-close>إغلاق</button></header><div class="docs-poster-studio-grid"><form data-poster-form><label>اسم المدرسة الكامل<input name="school" maxlength="100" placeholder="مثال: متوسطة العلاء بن الحضرمي"></label><label>عنوان المنشور<input name="title" maxlength="105" required></label><label>مقدمة قصيرة (اختياري)<input name="intro" maxlength="150"></label><label>نص المنشور<textarea name="body" rows="6" maxlength="850" required></textarea></label><label>تذكير بارز (اختياري)<input name="reminder" maxlength="145"></label><div class="docs-poster-fields"><label>الفئة<select name="audience"></select></label><label>اتجاه الورقة<select name="orientation"><option value="portrait">A4 طولي</option><option value="landscape">A4 عرضي</option></select></label><label>الألوان<select name="palette"></select></label><label>التاريخ الهجري<input name="date" dir="ltr" inputmode="text" maxlength="20" placeholder="1448/07/01"></label></div><label>ربط ببرنامج (اختياري)<select name="programId"></select></label><label class="docs-poster-check"><input type="checkbox" name="evidence"> أضف هذا المنشور إلى شواهد البرنامج</label><small data-poster-evidence-hint class="muted" aria-live="polite"></small><p class="muted">لا تضع أسماء الطلاب أو بياناتهم في المنشور. الحفظ خاص ولا ينشر شيئًا تلقائيًا.</p></form><section aria-label="معاينة المنشور" class="docs-poster-preview"><canvas role="img" aria-label="معاينة المنشور على ورقة A4"></canvas></section></div><p data-poster-status role="status" aria-live="polite"></p><div class="docs-poster-actions"><button type="button" class="primary" data-poster-save>حفظ المنشور</button><button type="button" class="btn" data-poster-share>مشاركة صورة على واتساب</button><button type="button" class="btn" data-poster-pdf>تنزيل PDF</button><button type="button" class="btn" data-poster-print>طباعة A4</button><button type="button" class="btn" data-poster-archive hidden>أضف للأرشيف</button><button type="button" class="btn" data-poster-confirm>تمت المشاركة</button><button type="button" class="btn" data-poster-file hidden>إعادة المحاولة بصورة PNG</button><a class="btn" data-poster-download hidden>تنزيل الصورة</a></div>';
  const q=s=>dlg.querySelector(s),form=q('form'),canvas=q('canvas'),status=q('[data-poster-status]'),fileButton=q('[data-poster-file]'),download=q('[data-poster-download]'),confirmButton=q('[data-poster-confirm]');
  const input=n=>form.elements.namedItem(n),programs=docsPosterPrograms();
  for(const [k,label] of Object.entries(docsPosterAudiences))input('audience').add(new Option(label,k));
@@ -1977,7 +1977,7 @@ function docsOpenPoster(record=null,programId=''){
  let objectUrl='';
  function forgetFile(){
   if(objectUrl)URL.revokeObjectURL(objectUrl);
-  objectUrl='';output=null;format='';fileButton.hidden=true;download.hidden=true;download.removeAttribute('href');
+  objectUrl='';shareGeneration++;fileButton.hidden=true;download.hidden=true;download.removeAttribute('href');
  }
  function model(){
   const obj={};
@@ -2022,29 +2022,67 @@ function docsOpenPoster(record=null,programId=''){
  function setupDownload(file,label){
   objectUrl=URL.createObjectURL(file);download.href=objectUrl;download.download=file.name;download.textContent=label;download.hidden=false;
  }
- async function prepare(kind){
+ function posterImage(type,forShare){
+  const view=type==='image/jpeg'?document.createElement('canvas'):canvas;
+  if(view!==canvas){
+   const scale=Math.min(1,1800/Math.max(canvas.width,canvas.height));
+   view.width=Math.round(canvas.width*scale);view.height=Math.round(canvas.height*scale);
+   const ctx=view.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,view.width,view.height);
+   ctx.drawImage(canvas,0,0,view.width,view.height);
+  }
+  const data=view.toDataURL(type,.9),comma=data.indexOf(',');
+  if(comma<0||data.slice(0,comma)!=='data:'+type+';base64')throw Error('تعذّر تجهيز الصورة بهذه الصيغة.');
+  const raw=atob(data.slice(comma+1)),bytes=Uint8Array.from(raw,ch=>ch.charCodeAt(0));
+  const ext=type==='image/jpeg'?'.jpg':'.png';
+  return new File([bytes],(forShare?'athat-poster':docsBulkSafeName(model().title))+ext,{type});
+ }
+ function canSharePoster(file){
+  try{return typeof navigator.share==='function'&&navigator.canShare?.({files:[file]})===true;}catch{return false;}
+ }
+ function posterDownloadFallback(){
+  if(!objectUrl)setupDownload(posterImage('image/png',false),'تنزيل الصورة');
+ }
+ function sharePoster(tryPng=false){
+  if(!usable()||busy||sharing)return;
+  let isPng=tryPng,gen=shareGeneration;
+  const isCurrent=()=>usable()&&gen===shareGeneration;
+  const failed=error=>{
+   if(!isCurrent())return;
+   if(error?.name==='AbortError'){status.textContent='أُغلقت المشاركة. لم يُحتسب إرسال.';return;}
+   try{posterDownloadFallback();}catch{}
+   fileButton.hidden=isPng;
+   status.textContent=isPng?'لم يستطع المتصفح تسليم الصورة. نزّلها وأرفقها في واتساب.':'تعذّر تسليم صورة JPG. جرّب «إعادة المحاولة بصورة PNG»، أو نزّل الصورة.';
+  };
+  try{
+   try{validate();}catch(error){status.textContent=error.message;return;}
+   forgetFile();gen=shareGeneration;
+   let file;
+   if(!isPng){try{file=posterImage('image/jpeg',true);}catch{}}
+   if(!file||!canSharePoster(file)){file=posterImage('image/png',true);isPng=true;}
+   if(!canSharePoster(file)){
+    posterDownloadFallback();
+    status.textContent='هذا المتصفح لا يتيح مشاركة صورة مباشرة. افتح الموقع في Chrome أو نزّل الصورة.';
+    return;
+   }
+   // Do not yield, await canvas encoding, or wait for another interaction before asking the device to share.
+   sharing=true;status.textContent='اختر واتساب من قائمة المشاركة ثم اختر المحادثة.';
+   Promise.resolve(navigator.share({files:[file]})).then(()=>{
+    if(isCurrent())status.textContent='إذا أرسلت الصورة فعلًا، اضغط «تمت المشاركة» لاحتسابها.';
+   },failed).finally(()=>{sharing=false;});
+  }catch(error){sharing=false;if(isCurrent())failed(error);}
+ }
+ async function preparePdf(){
   if(!usable()||busy)return;
   try{
    const m=validate();forgetFile();busy=true;form.inert=true;
    const name=docsBulkSafeName(m.title);status.textContent='جارٍ تجهيز الملف…';
-   if(kind==='pdf'){
-    const writer=docsBulkPdfWriter();await writer.page(canvas,m.orientation);if(!usable())return;
-    output=new File([writer.finish()],name+'.pdf',{type:'application/pdf'});format='pdf';
-    setupDownload(output,'حفظ ملف PDF');status.textContent='ملف PDF جاهز للتنزيل.';download.click();
-   }else{
-    const blob=await new Promise((ok,no)=>canvas.toBlob(v=>v?ok(v):no(Error('تعذر تصدير الصورة.')),'image/png'));
-    if(!usable())return;output=new File([blob],name+'.png',{type:'image/png'});format='png';setupDownload(output,'تنزيل الصورة');
-    if(navigator.share&&navigator.canShare?.({files:[output]})){fileButton.textContent='اختيار واتساب وإرسال الصورة';fileButton.hidden=false;fileButton.focus();status.textContent='الصورة جاهزة. اضغط «اختيار واتساب وإرسال الصورة».';}
-    else status.textContent='هذا المتصفح لا يدعم مشاركة الملفات مباشرة. نزّل الصورة وأرفقها في واتساب.';
-   }
+   const writer=docsBulkPdfWriter();await writer.page(canvas,m.orientation);if(!usable())return;
+   const file=new File([writer.finish()],name+'.pdf',{type:'application/pdf'});
+   setupDownload(file,'حفظ ملف PDF');status.textContent='ملف PDF جاهز للتنزيل.';download.click();
   }catch(e){if(usable())status.textContent=e.message;}
   finally{busy=false;form.inert=false;if(usable())paint();}
  }
- fileButton.onclick=()=>{
-  if(!usable()||!output||format!=='png')return;
-  // Start native share directly from this click; do not count opening the system sheet as a send.
-  navigator.share({files:[output]}).then(()=>{if(usable())status.textContent='إذا أرسلت الصورة فعلًا، اضغط «تمت المشاركة» لاحتسابها.';}).catch(e=>{if(usable()&&e.name!=='AbortError')status.textContent='تعذرت المشاركة المباشرة. نزّل الصورة وأرفقها يدويًا.';});
- };
+ fileButton.onclick=()=>sharePoster(true);
  q('[data-poster-print]').onclick=()=>{
   if(!usable()||busy)return;
   try{
@@ -2057,7 +2095,7 @@ function docsOpenPoster(record=null,programId=''){
    image.src=canvas.toDataURL('image/png');
   }catch(e){status.textContent=e.message;}
  };
- q('[data-poster-share]').onclick=()=>void prepare('png');q('[data-poster-pdf]').onclick=()=>void prepare('pdf');
+ q('[data-poster-share]').onclick=()=>sharePoster();q('[data-poster-pdf]').onclick=()=>void preparePdf();
  q('[data-poster-save]').onclick=()=>void persist();confirmButton.onclick=()=>void persist(true);
  const dirty=()=>editableKey(model())!==editableKey(docsPosterModel(saved?.poster||p))||(input('evidence').checked!==Boolean(saved?.poster?.evidence));
  const quit=()=>{if(busy)return;if(!dirty()||window.confirm('إغلاق المنشور دون حفظ التغييرات؟'))dlg.close();};
@@ -6054,13 +6092,36 @@ async function docsFieldworkRenderStudent(panel,key,isCurrent){
  const labels={new:'جديدة',active:'تحت المتابعة',referred:'محالة',closed:'مغلقة'};
  for(const item of view.student.timeline){const p=document.createElement('p');p.textContent=item.date+' هـ · '+(labels[item.status]||'غير معروفة');panel.append(p)}
 }
+function docsGuardianWhatsAppNumber(value){
+ const raw=docsLatinDigits(String(value??'').trim());
+ if(!/^\+?[0-9][0-9 ()\u00a0-]*$/.test(raw))return '';
+ const compact=raw.replace(/[ ()\u00a0-]/g,''),national=compact.replace(/^0(?=5)/,'');
+ if(/^5[0-9]{8}$/.test(national))return '966'+national;
+ const number=compact.replace(/^(?:\+|00)/,'');
+ if(number.startsWith('966'))return /^9665[0-9]{8}$/.test(number)?number:'';
+ return /^(?:\+|00)/.test(compact)&&/^[1-9][0-9]{7,14}$/.test(number)?number:'';
+}
+function docsStudentGuardianWhatsApp(key,container,isCurrent){
+ const action=document.createElement('button');action.type='button';action.id='docsStudentGuardianWhatsApp';action.className='btn';
+ action.textContent='واتساب ولي الأمر';
+ const validPhone=()=>docsGuardianWhatsAppNumber(studentIndex.find(row=>row.key===key)?.guardian_phone);
+ const status=document.createElement('p');status.setAttribute('role','status');status.className='muted';
+ if(!validPhone()){action.disabled=true;status.textContent='لا يوجد رقم واتساب صالح مسجّل لولي الأمر.';}
+ action.onclick=()=>{
+  if(!isCurrent()||!action.isConnected||docsSessionLeaving||document.documentElement.hasAttribute('data-docs-screen-locked'))return;
+  const phone=validPhone();
+  if(!phone){action.disabled=true;status.textContent='لا يوجد رقم واتساب صالح مسجّل لولي الأمر.';return;}
+  window.open('https://wa.me/'+phone,'_blank','noopener,noreferrer');
+ };
+ const item=document.createElement('div');item.style.gridColumn='1/-1';item.append(action,status);container.append(item);
+}
 async function openStudent360(key){
  $('docsCounselorReturn')?.remove();
  const owner=activeUser,ownerDb=db;
  const isCurrent=()=>activeUser===owner&&db===ownerDb&&studentActive===key;
  const student=studentIndex.find(s=>s.key===key);if(!student)return;studentActive=key;
  $('student360Detail').hidden=false;$('studentRoster').hidden=true;activateStudentProfileTab('basics');$('student360Title').textContent=student.name+' · ملف الطالب 360°';
- const basics=$('student360Basics');basics.replaceChildren();docsProfessionalStudentActions(key,basics,isCurrent);
+ const basics=$('student360Basics');basics.replaceChildren();docsProfessionalStudentActions(key,basics,isCurrent);docsStudentGuardianWhatsApp(key,basics,isCurrent);
  const review=summarizeDocsOriginals(docsAccountOriginals(),{signedIn:!!activeUser,indexReady:guidanceLoadedUser===activeUser});
  const own=review.students.find(item=>item.studentKey===key);
  const workSummary=document.createElement('div'),workTitle=document.createElement('small'),workText=document.createElement('b');
