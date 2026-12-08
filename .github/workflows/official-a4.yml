@@ -3,7 +3,7 @@ on:
   push:
     branches: [main, feature/official-a4-docs-1448]
   pull_request:
-    paths: [worker.js, data/a4-guidance-1448.json, tests/official-a4.test.mjs, .github/workflows/official-a4.yml]
+    paths: [worker.js, data/a4-guidance-1448.json, tests/official-a4.test.mjs, .github/workflows/official-a4.yml, '.github/workflows/browser-operational-checks.yml']
 jobs:
   verify:
     runs-on: ubuntu-latest
