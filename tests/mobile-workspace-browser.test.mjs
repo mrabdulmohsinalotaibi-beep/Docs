@@ -72,10 +72,14 @@ test('mobile workspace preserves routes, recent originals, account isolation and
   assert.equal(await page.locator('#docsWorkdayBoard [data-workday-filter]').count(),5);
   assert.equal(await page.locator('#workspace-section [data-subsection="work"]').count(),0,'management must not require a second navigation layer');
   const groups={students:'student-affairs',plans:'management',achievement:'student-affairs',reports:'documentation',portfolio:'documentation',tools:'education',settings:'configuration'};
-  for(const [group,removed] of [['student-affairs',['behavior','cases']],['communication',['committees']],['documentation',['records']]]){
+  for(const [group,removed] of [['student-affairs',['cases']],['communication',['committees']],['documentation',['records']]]){
    await openSections(page);await page.locator('[data-home-group="'+group+'"]').click();
    for(const legacy of removed)assert.equal(await page.locator('[data-subsection="'+legacy+'"]').count(),0);
   }
+  await openSections(page);await page.locator('[data-home-group="student-affairs"]').click();
+  await page.locator('#workspace-section [data-subsection="behavior"]').click();
+  assert.equal(await page.locator('#workspace-section [data-section-action="behavior-pdf-import"]').isVisible(),true,'behavior is a dedicated import tool only');
+  assert.equal(await page.locator('#workspace-section').getByText('تصنيفات السجلات المحفوظة',{exact:true}).count(),0,'no legacy duplicate browsing page');
   for(const [id,group] of Object.entries(groups)){
    await openSections(page);await page.locator('[data-home-group="'+group+'"]').click();
    if(id==='plans')await page.locator('[data-readiness-schedule]').click();

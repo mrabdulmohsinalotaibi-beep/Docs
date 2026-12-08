@@ -42,6 +42,7 @@ async function docsAccountDeviceExport(request,env){
  return json({ok:true,table,offset,rows,hasMore:rows.length===limit});
 }
 
+const DOCS_BEHAVIOR_PDF_MODULES=/* DOCS_BEHAVIOR_PDF_MODULES */{};
 const AUTO_SYNC=/* DOCS_AUTO_SYNC_CLIENT */"";
 
 async function docsAutoSyncApi(request,env){
@@ -747,6 +748,12 @@ export default {async fetch(request,env){
   if(path==="/api/auth/verify-deletion"){try{return await docsVerifyDestructivePassword(request,env)}catch(e){console.error("deletion_verify",String(e?.message||e));return json({ok:false,code:"VERIFY_UNAVAILABLE"},503)}}
  if(path==='/api/account/device-export'||path==='/api/account/evidence-export'){try{return await docsAccountDeviceExport(request,env)}catch(e){console.error('device_export',String(e?.message||e));return json({ok:false,code:'EXPORT_UNAVAILABLE'},503)}}
  if(path==="/api/device-sync"){try{return await docsAutoSyncApi(request,env)}catch(e){console.error('auto_sync',String(e?.message||e));return json({ok:false,code:'SYNC_UNAVAILABLE'},503)}}
+ if(path==="/behavior-pdf-6.5.438/pdf.min.mjs"||path==="/behavior-pdf-6.5.438/pdf.worker.min.mjs"){
+  if(request.method!=="GET"&&request.method!=="HEAD")return new Response(null,{status:405,headers:{allow:"GET, HEAD"}});
+  const bytes=Uint8Array.from(atob(DOCS_BEHAVIOR_PDF_MODULES[path.split("/").at(-1)]),c=>c.charCodeAt(0));
+  const stream=request.method==="HEAD"?null:new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+  return new Response(stream,{headers:{"content-type":"text/javascript; charset=utf-8","cache-control":"public, max-age=31536000, immutable","x-content-type-options":"nosniff","content-security-policy":"default-src 'none'; script-src 'self'; connect-src 'none'; base-uri 'none'; object-src 'none'"}});
+ }
  if(path==="/auto-sync.js")return new Response(AUTO_SYNC,{headers:{"content-type":"text/javascript; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff"}});
  if(path==="/peer-sync.js")return new Response(PEER_SYNC,{headers:{"content-type":"text/javascript; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff"}});
  if(path==="/health"){

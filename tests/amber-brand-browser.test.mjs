@@ -111,7 +111,7 @@ test('Copper dark branding keeps the mobile and tablet home, menu and theme pref
    assert.equal(await primaryGroup.locator('.docs-section-card:visible').count(),0);
    await primaryGroup.getByText('لا توجد نتائج مطابقة.').waitFor();
    await search.fill('');
-   assert.equal(await primaryGroup.locator('[data-subsection=behavior]').count(),0);
+   await primaryGroup.locator('[data-subsection=behavior]').getByText('السلوك والمواظبة',{exact:true}).waitFor();
    await primaryGroup.locator('[data-subsection=students]').click();
    await page.getByRole('heading',{name:'فتح الأداة',exact:true}).waitFor();
    const groups=page.locator('#workspace-section .docs-section-group:visible');
