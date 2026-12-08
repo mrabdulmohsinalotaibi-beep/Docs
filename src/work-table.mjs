@@ -212,6 +212,46 @@ export function workTableAnalysis(rows,field='kind'){
  }
  return {total:rows.length,done,undated,groups,months:[...months].sort(([a],[b])=>a.localeCompare(b)),statuses:[...statuses].map(([k,n])=>[WORK_SHARE_STATUS[k],n]).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'ar'))};
 }
+// Analyze only canonical records already available to the table. Never infer a
+// student's identity from a name, or execution from a title or an elapsed date.
+const COUNSELOR_METRICS=Object.freeze({
+ planned:'مجدولة بموعد',executed:'منفذة أو معتمدة',late:'متأخرة حسب الموعد',
+ unscheduled:'غير مكتملة بلا موعد',programUnknown:'حالة البرنامج غير محددة',
+ proof:'تنفيذ بشاهد ظاهر',noProof:'تنفيذ بلا شاهد ظاهر',proofUnknown:'الشواهد غير متاحة في الفهرس',
+ followups:'سجلات متابعة الطلاب',students:'طلاب مختلفون مرتبطون',unlinked:'متابعات بلا معرّف طالب',
+ attendance:'المواظبة',behavior:'السلوك',interviews:'المقابلات والجلسات',cases:'الحالات والمتابعة',referrals:'الإحالات',
+ dateMissing:'بدون تاريخ مسجل',dateReview:'تاريخ يحتاج مراجعة'
+});
+const COUNSELOR_FOLLOWUP_KINDS=['attendance','behavior','interviews','cases','referrals'];
+export function workTableCounselorAnalysis(rows,today){
+ const buckets=Object.fromEntries(Object.keys(COUNSELOR_METRICS).map(k=>[k,[]])),ids=new Set();
+ const day=workTableDate(today);
+ for(const row of rows){
+  const meta=row.counselor;
+  if(!meta)continue;
+  if(meta.dateQuality==='missing')buckets.dateMissing.push(row);
+  if(meta.dateQuality==='review')buckets.dateReview.push(row);
+  if(meta.status==='archived')continue;
+  if(meta.type==='programs'){
+   const due=workTableDate(meta.due),done=meta.status==='approved'||meta.status==='done';
+   if(due)buckets.planned.push(row);
+   if(done){
+    buckets.executed.push(row);
+    buckets[meta.proof==='yes'?'proof':meta.proof==='no'?'noProof':'proofUnknown'].push(row);
+   }else if(['active','required','overdue'].includes(meta.status)){
+    if(!due)buckets.unscheduled.push(row);
+    else if(day&&due<day)buckets.late.push(row);
+   }else buckets.programUnknown.push(row);
+  }
+  if(COUNSELOR_FOLLOWUP_KINDS.includes(meta.type)){
+   buckets.followups.push(row);buckets[meta.type].push(row);
+   const keys=Array.isArray(meta.studentKeys)?meta.studentKeys.filter(k=>typeof k==='string'&&k.trim()).map(k=>k.trim()):[];
+   if(!keys.length)buckets.unlinked.push(row);
+   else for(const k of keys)ids.add(k);
+  }
+ }
+ return {buckets,uniqueStudents:ids.size};
+}
 function workShareRows(analysis){
  return [['المؤشر','القيمة','العدد'],['الإجمالي','الأعمال المطابقة',analysis.total],['الإنجاز','مكتمل أو معتمد',analysis.done],...analysis.statuses.map(([label,count])=>['الحالة',label,count]),...analysis.months.map(([month,count])=>['الشهر الهجري',month,count]),...(analysis.undated?[['التاريخ','بدون تاريخ هجري',analysis.undated]]:[])];
 }
@@ -234,14 +274,14 @@ export function workTableCsv(rows,mode='summary',columns=null){
  ]:workShareRows(workTableAnalysis(rows));
  return '\ufeff'+matrix.map(row=>row.map(workCsvCell).join(',')).join('\r\n')+'\r\n';
 }
-export function mountWorkTable({root,storage,key,readRows,openRow,newWork,openList,visit,coverage,saveRowMetadata,saveBatch,canEditMetadata,canTrash,trashScope,trashRow,listTrash,restoreRow,readColumns,saveColumns,saveProperty}){
+export function mountWorkTable({root,storage,key,readRows,openRow,newWork,openList,visit,coverage,saveRowMetadata,saveBatch,canEditMetadata,canTrash,trashScope,trashRow,listTrash,restoreRow,readColumns,saveColumns,saveProperty,readToday=()=>''}){
  const h=(tag,text)=>{const x=document.createElement(tag);if(text!==undefined)x.textContent=text;return x};
  const button=(label,action,style='btn')=>{const b=h('button',label);b.type='button';b.className=style;b.onclick=action;return b};
  const select=(label,options,value)=>{const el=h('select');el.setAttribute('aria-label',label);
   for(const [v,l] of options)el.add(new Option(l,v));el.value=value;return el};
  const read=(base,fallback)=>{try{return JSON.parse(storage.getItem(key()+base)??'null')??fallback}catch{return fallback}};
  const digits=n=>n.toLocaleString('ar-SA');
- let quickStatus='',view='table',group='kind',showAllGroups=false,expandedChips=false;
+ let quickStatus='',counselorFilter='',view='table',group='kind',showAllGroups=false,expandedChips=false;
  let state=workTableDefaults(),saved=[],chosen='',ownerKey='',limit=50,search='',opened=false;
  const foldedGroups=new Set(),selectedRows=new Set();
  let selecting=false,batchWorking=false,batchUndo=null;
@@ -471,7 +511,7 @@ export function mountWorkTable({root,storage,key,readRows,openRow,newWork,openLi
  viewBar.className='work-report-tabs';viewBar.setAttribute('aria-label','طرق عرض جدول أعمالي');
  insights.className='work-report-insights';exportBox.className='work-report-card work-report-export';exportStatus.setAttribute('role','status');
  const tabButtons=[['table','الجدول'],['analysis','التحليل'],['export','التصدير']].map(([id,label])=>{
-  const tab=button(label,()=>{view=id;exportStatus.textContent='';renderRows()});tab.dataset.workView=id;return tab;
+  const tab=button(label,()=>{if(id==='analysis'&&counselorFilter){counselorFilter='';limit=50;selectedRows.clear()}view=id;exportStatus.textContent='';renderRows()});tab.dataset.workView=id;return tab;
  });viewBar.append(...tabButtons);
  const exportSummary=button('تنزيل ملخص CSV',()=>downloadReport('summary'),'primary'),exportTable=button('تنزيل جدول الأعمال CSV',()=>{if(confirm('هذا الملف يشمل عناوين الأعمال والأعمدة المخصصة وقد تتضمن معلومات خاصة. احفظه لنفسك ولا تشاركه. تنزيل الملف؟'))downloadReport('table')});
  const print=button('فتح ملخص A4 للطباعة',printSummary);
@@ -502,7 +542,7 @@ export function mountWorkTable({root,storage,key,readRows,openRow,newWork,openLi
   if(rule.value&&!options.some(([v])=>v===rule.value))options.push([rule.value,rule.value+' (غير ظاهر حاليًا)']);
   return [['','الكل'],...options];
  }
- function resetFilters(){quickStatus='';const defaults=workTableDefaults();state={...state,match:defaults.match,rules:defaults.rules};changed(true);}
+ function resetFilters(){quickStatus='';counselorFilter='';const defaults=workTableDefaults();state={...state,match:defaults.match,rules:defaults.rules};changed(true);}
  function fieldRules(field){return state.rules.filter(r=>r.field===field&&workTableRuleActive(r))}
  function openColumnFilter(field){
   if(quickDialog.open)return;
@@ -590,6 +630,9 @@ export function mountWorkTable({root,storage,key,readRows,openRow,newWork,openLi
     }});
    }
   }
+  if(counselorFilter)selections.unshift({text:'التحليل: '+COUNSELOR_METRICS[counselorFilter],remove(){
+   counselorFilter='';limit=50;selectedRows.clear();renderRows();(chips.querySelector('button')||showFilters).focus({preventScroll:true});
+  }});
   chips.hidden=!selections.length;chips.replaceChildren();
   for(const item of (expandedChips?selections:selections.slice(0,6))){
    const b=button('',item.remove,'btn work-filter-chip');
@@ -796,9 +839,45 @@ export function mountWorkTable({root,storage,key,readRows,openRow,newWork,openLi
   };
   td.replaceChildren(control);
  }
+ function renderCounselorInsights(){
+  const {buckets,uniqueStudents}=workTableCounselorAnalysis(visible,readToday());
+  const box=h('div');box.className='work-report-grid work-counselor-grid';
+  const card=(title,note,metrics)=>{
+   const section=h('section'),list=h('ul');section.className='work-report-card';
+   list.className='work-counselor-metrics';section.append(h('h3',title),h('p',note),list);
+   for(const key of metrics){
+    const total=key==='students'?uniqueStudents:buckets[key].length;
+    const item=h('li'),contents=[h('span',COUNSELOR_METRICS[key]),h('strong',digits(total))];
+    if(total&&key!=='students'){
+     const filter=button('',()=>{
+      counselorFilter=key;view='table';limit=50;selectedRows.clear();renderRows();grid.focus();
+     },'btn work-counselor-drilldown');
+     filter.dataset.counselorMetric=key;
+     filter.setAttribute('aria-label','عرض سجلات '+COUNSELOR_METRICS[key]+' ('+digits(total)+')');filter.append(...contents);item.append(filter);
+    }else{item.dataset.counselorMetric=key;item.className='work-counselor-count';item.append(...contents)}
+    list.append(item);
+   }
+   box.append(section);
+  };
+  card('البرامج وتنفيذ الخطة','للبرامج الموجودة في الجدول فقط. التأخر يُحسب للبرنامج غير المكتمل بموعد سابق، ولا يُستنتج من تاريخ السجل. وقد يكون البرنامج مجدولًا ومنفذًا معًا.',
+   ['planned','executed','late','unscheduled','programUnknown']);
+  card('شواهد تنفيذ البرامج','للبرامج المنفذة أو المعتمدة. غياب الشاهد من الفهرس لا يعني أنه غير موجود.',
+   ['proof','noProof','proofUnknown']);
+  card('متابعة الطلاب','سجل المتابعة يُعدّ مرة واحدة، والطالب مرة واحدة بمعرّفه عبر السجلات. لا تدخل السجلات غير المرتبطة في عدد الطلاب.',
+   ['followups','students','unlinked','attendance','behavior','interviews','cases','referrals']);
+  card('جودة تواريخ السجلات','التاريخ الناقص أو غير الصالح يحتاج مراجعة. لا يُضاف تاريخ مفقود تلقائيًا إلى السجل.',
+   ['dateMissing','dateReview']);
+  return box;
+ }
  function renderInsights(){
   const a=workTableAnalysis(visible,group);insights.replaceChildren();
   if(!a.total){insights.append(h('p','لا توجد نتائج للتحليل. غيّر الفلاتر أو كلمة البحث.'));return;}
+  const summary=h('div');summary.className='work-report-card';
+  summary.append(h('h3','تحليل الموجّه الطلابي'),
+   h('p','ملخص لأعمال التوجيه المطابقة للفلاتر الحالية. اضغط على أي مؤشر متاح لفتح سجلاته في الجدول.'));
+  const dataStatus=coverage();
+  if(dataStatus)summary.append(h('p',dataStatus+'.'));
+  insights.append(summary,renderCounselorInsights());
   const toolbar=h('div'),pick=select('تجميع التحليل حسب',Object.entries(WORK_ANALYSIS_GROUPS),group);
   toolbar.className='work-table-actions';toolbar.append(h('strong','جمّع الأعمال حسب'),pick);
   pick.onchange=()=>{group=pick.value;showAllGroups=false;renderInsights();insights.querySelector('select')?.focus()};
@@ -871,7 +950,8 @@ export function mountWorkTable({root,storage,key,readRows,openRow,newWork,openLi
   updateStat(doneQuick,matching.filter(finished).length);
   updateStat(activeQuick,matching.filter(ongoing).length);
   const scoped=quickStatus==='done'?matching.filter(finished):quickStatus==='active'?matching.filter(ongoing):matching;
-  visible=workTableSortRows(scoped,state,columnConfig);
+  const drilled=counselorFilter?workTableCounselorAnalysis(scoped,readToday()).buckets[counselorFilter]:scoped;
+  visible=workTableSortRows(drilled,state,columnConfig);
   result.textContent=digits(visible.length)+' نتيجة';
   if(visible.length!==rows.length)result.append(h('small',' من '+digits(rows.length)+' عمل'));
   const dataStatus=coverage();
@@ -956,7 +1036,7 @@ export function mountWorkTable({root,storage,key,readRows,openRow,newWork,openLi
   refresh(){
    if(!key())return;
    const k=key(); const reset=k!==ownerKey;
-   if(reset){ownerKey=k;quickStatus='';opened=false;foldedGroups.clear();selecting=false;selectedRows.clear();batchUndo=null;grid.scrollLeft=0;view='table';group='kind';showAllGroups=false;expandedChips=false;exportStatus.textContent='';criteria.open=false;moreFilters.open=false;search='';query.value='';limit=50;
+   if(reset){ownerKey=k;quickStatus='';counselorFilter='';opened=false;foldedGroups.clear();selecting=false;selectedRows.clear();batchUndo=null;grid.scrollLeft=0;view='table';group='kind';showAllGroups=false;expandedChips=false;exportStatus.textContent='';criteria.open=false;moreFilters.open=false;search='';query.value='';limit=50;
     const persisted=read('active',null);state=persisted?.state?workTableNormalize(persisted.state):workTableDefaults();
     saved=workTableSaved(read('views',workStarterViews));chosen=saved.some(x=>x.id===persisted?.chosen)?persisted.chosen:'';
    }
@@ -967,6 +1047,6 @@ export function mountWorkTable({root,storage,key,readRows,openRow,newWork,openLi
    else if(!criteria.contains(document.activeElement))renderCriteria();
    renderRows();
   },
-  clear(){for(const dialog of [quickDialog,viewsDialog,helpDialog,filterDrawer,deleteDialog,trashDialog,columnDialog,layoutDialog,toolsDialog,rowActionsDialog,presentationDialog,batchDialog])if(dialog.open)dialog.close();chips.replaceChildren();chips.hidden=true;filterMain.replaceChildren();filterExtra.replaceChildren();customFilterSlot.replaceChildren();foldedGroups.clear();selecting=false;selectedRows.clear();batchUndo=null;selectionBar.replaceChildren();selectionBar.hidden=true;showFilters.textContent='فلترة';insights.replaceChildren();insights.hidden=exportBox.hidden=true;exportStatus.textContent=exportCount.textContent='';ownerKey='';columnConfig=workColumnConfig(null);state=workTableDefaults();saved=[];chosen='';rows=[];visible=[];opened=false;search='';query.value='';criteria.open=false;rules.replaceChildren();views.replaceChildren();controls.replaceChildren();quickStatus='';updateStat(doneQuick,0);updateStat(activeQuick,0);grid.replaceChildren();foot.replaceChildren();result.textContent='';ruleStatus.textContent='';editStatus.textContent='';}
+  clear(){for(const dialog of [quickDialog,viewsDialog,helpDialog,filterDrawer,deleteDialog,trashDialog,columnDialog,layoutDialog,toolsDialog,rowActionsDialog,presentationDialog,batchDialog])if(dialog.open)dialog.close();chips.replaceChildren();chips.hidden=true;filterMain.replaceChildren();filterExtra.replaceChildren();customFilterSlot.replaceChildren();foldedGroups.clear();selecting=false;selectedRows.clear();batchUndo=null;selectionBar.replaceChildren();selectionBar.hidden=true;showFilters.textContent='فلترة';insights.replaceChildren();insights.hidden=exportBox.hidden=true;exportStatus.textContent=exportCount.textContent='';ownerKey='';columnConfig=workColumnConfig(null);state=workTableDefaults();saved=[];chosen='';rows=[];visible=[];opened=false;search='';query.value='';criteria.open=false;rules.replaceChildren();views.replaceChildren();controls.replaceChildren();quickStatus='';counselorFilter='';updateStat(doneQuick,0);updateStat(activeQuick,0);grid.replaceChildren();foot.replaceChildren();result.textContent='';ruleStatus.textContent='';editStatus.textContent='';}
  };
 }

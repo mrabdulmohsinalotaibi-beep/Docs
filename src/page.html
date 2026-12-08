@@ -9020,9 +9020,47 @@ async function docsWorkTrashChange(row,restore=false){
  }
 }
 
+// Read-only analytics projection. The general account index does not include
+// every remote attachment or student link; no additional records are fetched.
+function docsCounselorTableMeta(original,primaryKey,originalStatus){
+ const local=original.localRecord||(original.accountSourceTable==='local'?original:null);
+ const source=String(original.accountRecordKind==='a4'
+  ?original.payload?.migration_source_table||original.source_table||'a4'
+  :original.accountSourceTable||'');
+ const kind=docsLatinDigits(original.kind||local?.kind).normalize('NFKC')
+  .replace(/[\u064b-\u065f\u0670ـ]/gu,'').replace(/[أإآ]/gu,'ا').replace(/ى/gu,'ي');
+ const sourceKinds={attendance:'attendance',behavior:'behavior',interviews:'interviews',
+  counseling_cases:'cases',referrals:'referrals',programs:'programs'};
+ let type=Object.hasOwn(sourceKinds,source)?sourceKinds[source]:'';
+ if(!type&&['','local','a4'].includes(source)){
+  if(/^(?:مهام الخطة|خطة التوجيه الطلابي|البرنامج الزمني|التقرير)/u.test(kind))type='';
+  else if(/(?:^|\s)(?:برنامج|برامج|البرامج)(?:$|[\s:/])/u.test(kind))type='programs';
+  else if(/الاحال[هة]|الاحالات|احال[هة]/u.test(kind))type='referrals';
+  else if(/مقابل|جلس[هة]|جلسات|^لقاء$/u.test(kind))type='interviews';
+  else if(/حال[هة]|حالات|متابع[هة]|تدخل/u.test(kind))type='cases';
+  else if(/مواظب|غياب|تاخر|تاخير/u.test(kind))type='attendance';
+  else if(/سلوك|مخالف|انضباط/u.test(kind))type='behavior';
+ }
+ const fields=local?.fields||original.fields||original.payload?.form_fields||{};
+ const scheduled=docsMakkahMaster.get(docsMakkahKey(local?.id||original.source_record_id));
+ const dateOf=v=>{const value=docsChronologyKey(v);return /^14\d{2}-\d{2}-\d{2}$/.test(value)?value:'';};
+ const due=type==='programs'?[local?.dueHijri,local?.dueDate,original.due_hijri,original.due_date,
+  fields['موعد التنفيذ حسب الخطة (هجري)'],fields['موعد التنفيذ الهجري'],fields['تاريخ الاستحقاق الهجري'],
+  fields['الموعد النهائي الهجري'],fields.due_hijri,fields.due_date,original.workday?.weekEnd,scheduled?.to]
+  .map(dateOf).find(Boolean)||'':'';
+ const recordedDate=original.hijriDate||original.date_hijri||original.date_text||fields['تاريخ التنفيذ الهجري']||fields['التاريخ']||'';
+ const dateQuality=dateOf(recordedDate)?'dated':String(recordedDate).trim()?'review':'missing';
+ const keys=[primaryKey,...(!local?.studentLinkReviewed&&Array.isArray(original.studentKeys)?original.studentKeys:[]),
+  ...(Array.isArray(local?.studentKeys)&&(!local.studentLinkReviewed||primaryKey)?local.studentKeys:[])];
+ const hasProof=type==='programs'&&(docsContentEvidenceCount(local||original,false)>0
+  ||(!local&&docsContentEvidenceCount(original,true)>0));
+ const proof=hasProof?'yes':local&&original.accountSourceTable==='local'&&!original.localRecord&&!original.sourceA4?'no':'unknown';
+ return {type,status:originalStatus,due,proof,dateQuality,studentKeys:[...new Set(keys.filter(k=>typeof k==='string'&&k.trim()))]};
+}
+
 let docsTableVisit=null;
 docsWorksTableInstance=window.docsWorkTable.mountWorkTable({
- root:docsWorksTableElement,readColumns:()=>docsTableMetaDb===db&&docsTableMetaOwner===activeUser?docsTableColumnConfig:null,saveColumns:docsSaveColumnConfig,saveProperty:docsSaveColumnProperty,canTrash:row=>Boolean(docsWorkTrashTarget(row.original)),trashScope:row=>docsWorkTrashTarget(row.original)?.scope,trashRow:docsWorkTrashChange,listTrash:docsWorkTrashList,restoreRow:entry=>docsWorkTrashChange(entry,true),saveRowMetadata:docsSaveTableMetadata,saveBatch:docsApplyWorkTableBatch,canEditMetadata:()=>docsTableMetaReady&&docsTableMetaDb===db&&docsTableMetaOwner===activeUser,storage:localStorage,key:()=>activeUser?'docs-work-table-v1:'+activeUser+':':'',
+ root:docsWorksTableElement,readToday:()=>docsChronologyKey(hijriToday()),readColumns:()=>docsTableMetaDb===db&&docsTableMetaOwner===activeUser?docsTableColumnConfig:null,saveColumns:docsSaveColumnConfig,saveProperty:docsSaveColumnProperty,canTrash:row=>Boolean(docsWorkTrashTarget(row.original)),trashScope:row=>docsWorkTrashTarget(row.original)?.scope,trashRow:docsWorkTrashChange,listTrash:docsWorkTrashList,restoreRow:entry=>docsWorkTrashChange(entry,true),saveRowMetadata:docsSaveTableMetadata,saveBatch:docsApplyWorkTableBatch,canEditMetadata:()=>docsTableMetaReady&&docsTableMetaDb===db&&docsTableMetaOwner===activeUser,storage:localStorage,key:()=>activeUser?'docs-work-table-v1:'+activeUser+':':'',
  readRows:()=>{
  const nameByKey=new Map(studentIndexOwner===activeUser&&studentIndexConnection===db?studentIndex.map(student=>[student.key,student.name]):[]);
  return docsAccountOriginals().map(original=>{
@@ -9041,7 +9079,7 @@ docsWorksTableInstance=window.docsWorkTable.mountWorkTable({
   const kind=meta?.workKind||originalKind,status=meta?.workStatus||originalStatus,source=original.accountSourceTable==='local'||original.localRecord?'local':'account';
   const linked=original.studentKey||original.student_key||original.linked?'linked':'unlinked';
   const section=docsRecordDomain(kind),sectionLabel=docsHomeGroups.find(group=>group[0]===section)?.[1]||'مستندات عامة';
-  return {original,metadataId,properties:docsTableMeta.workColumnProperties(meta?.workProperties),originalKind,originalStatusLabel,editKind:meta?.workKind,editStatus:meta?.workStatus,title,studentName,date:dated,term:term?.key||'',kind,status,source,linked,section,labels:{kind,section:sectionLabel,term:term?.label,status:docsTableStatuses[status]||original.status||'غير محدد',source:source==='local'?'هذا الجهاز':'سجل حساب منقول',linked:linked==='linked'?'مرتبط':'غير مرتبط'}};
+  return {original,metadataId,counselor:docsCounselorTableMeta(original,primaryKey,originalStatus),properties:docsTableMeta.workColumnProperties(meta?.workProperties),originalKind,originalStatusLabel,editKind:meta?.workKind,editStatus:meta?.workStatus,title,studentName,date:dated,term:term?.key||'',kind,status,source,linked,section,labels:{kind,section:sectionLabel,term:term?.label,status:docsTableStatuses[status]||original.status||'غير محدد',source:source==='local'?'هذا الجهاز':'سجل حساب منقول',linked:linked==='linked'?'مرتبط':'غير مرتبط'}};
  }).sort((a,b)=>b.date.localeCompare(a.date)||a.title.localeCompare(b.title,'ar'));
  },
  openRow:row=>{if(activeUser&&db)docsWorkOpen(row)},
