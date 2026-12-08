@@ -7,7 +7,7 @@ export const behaviorPdfColumns=Object.freeze([
 const bpArabic=/\p{Script=Arabic}/u,bpMark=/^\p{M}+$/u;
 const bpText=v=>String(v??'').normalize('NFKC').replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069\uFEFF]/g,'').trim();
 const bpDigits=v=>bpText(v).replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)-(c<'۰'?0x660:0x6f0)));
-const bpCanon=v=>bpDigits(v).replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/[ـ\p{M}]/gu,'').replace(/\s+/g,' ').trim();
+const bpCanon=v=>bpDigits(v).replace(/[أإآٱ]/g,'ا').replace(/[ىی]/g,'ي').replace(/[ـ\p{M}]/gu,'').replace(/\s+/g,' ').trim();
 const bpHeader=v=>bpCanon(v).replace(/\s/g,'');
 const bpRowId=v=>/^\d{1,5}$/.test(bpDigits(v));
 const bpProblem='تعذّرت قراءة حدود كشف السلوك أو عناوينه. اختر PDF نصيًا أصليًا بتنسيق الجدول نفسه؛ الصور الممسوحة غير مدعومة.';
@@ -30,7 +30,8 @@ function bpGrid(ops,names){
   if(fn===names.transform&&a?.length===6){c=bpMultiply(c,a);continue}
   if(fn===names.paintFormXObjectBegin){stack.push(c);if(a?.[0]?.length===6)c=bpMultiply(c,a[0]);continue}
   if(fn===names.paintFormXObjectEnd){c=stack.pop()||E;continue}
-  if(fn!==names.constructPath||!a?.[1]?.[0])continue;
+  if(fn!==names.constructPath||!a?.[1]?.[0]||(names.endPath!==undefined&&a[0]===names.endPath))continue;
+  // Ignore paths ended without painting, such as the page clipping rectangle.
   // PDF.js 6 compiled path ops: move, line, cubic, quadratic, close.
   const path=a[1][0];let last=null,start=null;
   for(let j=0;j<path.length;){
@@ -136,7 +137,7 @@ export function behaviorPdfPage(content,ops,opNames){
  throw Error(bpProblem);
 }
 export function behaviorPdfDate(v,hijri){
- const text=bpDigits(v).replace(/[هـ\s]+$/u,'').replace(/[-–−.]/g,'/').trim();
+ const text=bpDigits(v).replace(/[هـ\s]+$/u,'').replace(/[-–−.]/g,'/').replace(/\s*\/\s*/g,'/').trim();
  const m=text.match(/^(\d{1,4})\/(\d{1,2})\/(\d{1,4})$/);
  if(!m)return '';
  const [,a,b,c]=m, normalized=a.length===4?a+'/'+b+'/'+c:c.length===4?c+'/'+b+'/'+a:'';
