@@ -37,9 +37,8 @@ test('contextual drafts for minutes and reports require consent and do not modif
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto('http://127.0.0.1:'+server.address().port);
   await page.locator('#appMain').waitFor({state:'visible'});
-  await openSections(page);await page.locator('#docsEditorialHome [data-editorial=works]').click();
-  const card=page.locator('#docs article').filter({hasText:'محضر لجنة تجريبي'});
-  await card.getByRole('button',{name:'قراءة المستند',exact:true}).click();
+  const work=page.locator('#docsWorksTable .work-table-link').filter({hasText:'محضر لجنة تجريبي'});
+  await work.click();
   await page.locator('#docsWorkArticle [data-edit]').click();
   const cloud=page.locator('#docsGuidanceModal');
   const start=cloud.getByRole('button',{name:'حوّل القرارات إلى مهام'});

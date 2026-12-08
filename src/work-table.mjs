@@ -253,7 +253,7 @@ export function mountWorkTable({root,storage,key,readRows,openRow,newWork,openLi
  }
  const moreTools=button('المزيد ⋯',()=>{
   toolsDialog.replaceChildren(dialogTop(h('h3','أدوات الجدول'),toolsDialog),
-   button('عرض القائمة',()=>{toolsDialog.close();openList()}),button('عرض للزيارة',()=>{toolsDialog.close();visit(visible)}),
+   ...(openList?[button('عرض القائمة',()=>{toolsDialog.close();openList()})]:[]),button('عرض للزيارة',()=>{toolsDialog.close();visit(visible)}),
    ...(saveBatch&&canEditMetadata?.()?[button('تحديد صفوف',()=>{toolsDialog.close();view='table';selecting=true;renderRows();selectionBar.querySelector('button')?.focus()})]:[]),
    ...(listTrash?[button('سلة المحذوفات',()=>{toolsDialog.close();showTrash()})]:[]));
   toolsDialog.showModal();

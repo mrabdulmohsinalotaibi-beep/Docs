@@ -96,15 +96,7 @@ test('academic records and school reports are distinct, usable and scoped on pho
     assert.match(await gradeTool.locator('[data-grade-results]').textContent(),/المتوسط: 72٪/u);
     assert.doesNotMatch(await gradeTool.textContent(),/اسم لا يعرض/u);
 
-    await section.locator('[data-section-action="academic-results"]').click();
-    const category=page.locator('#workspace-category');
-    await category.locator('#docs').getByText('نتائج اختبار تجريبي',{exact:true}).first().waitFor();
-    assert.equal(await category.locator('#docs').getByText('متابعة المتعثرين التجريبية',{exact:true}).count(),0);
-    await page.getByRole('button',{name:'← العودة إلى التحصيل الدراسي',exact:true}).click();
-    await section.locator('[data-section-action="academic-support"]').click();
-    await category.locator('#docs').getByText('متابعة المتعثرين التجريبية',{exact:true}).first().waitFor();
-    assert.equal(await category.locator('#docs').getByText('نتائج اختبار تجريبي',{exact:true}).count(),0);
-    await page.getByRole('button',{name:'← العودة إلى التحصيل الدراسي',exact:true}).click();
+    assert.equal(await section.locator('[data-section-action="academic-results"],[data-section-action="academic-support"]').count(),0,'saved document browse is consolidated in My Work');
     await section.locator('[data-section-action="academic-create-support"]').click();
     await page.locator('#editor').waitFor({state:'visible'});
     assert.match(await page.locator('#docTitle').inputValue(),/خطة الدعم/);
