@@ -15,12 +15,12 @@ const workTableMarker='<!-- DOCS_WORK_TABLE -->';
 if(pageSource.split(workTableMarker).length!==2||/<\/style/i.test(workTableCSS)||/<\/script/i.test(workTableBundle))throw Error('Invalid work table bundle');
 const pageWithDensity = pageSource.replace(mobileMarker, () => '<style id="docs-mobile-density">'+mobileDensity+'</style>').replace(workTableMarker,()=>'<style>'+workTableCSS+'</style><script>'+workTableBundle+'</script>');
 
-const modules = ['fieldwork-case-engine.mjs','fieldwork-case-crypto.mjs','fieldwork-case-encrypted-repository.mjs','fieldwork-case-view.mjs','fieldwork-attendance-import.mjs','professional-portfolio.mjs'];
+const modules = ['fieldwork-case-engine.mjs','fieldwork-case-crypto.mjs','fieldwork-case-encrypted-repository.mjs','fieldwork-case-view.mjs','fieldwork-attendance-import.mjs','behavior-pdf-import.mjs','professional-portfolio.mjs'];
 const parts = await Promise.all(modules.map(async name => {
   const source = await readFile(new URL('src/'+name, root), 'utf8');
   return source.replace(/^import .*;$/gm,'').replace(/^export /gm,'');
 }));
-const bundle = 'window.docsFieldwork = (() => {\n'+parts.join('\n')+'\nreturn Object.freeze({unlockCaseCipher,encryptedCaseRepository,projectFieldworkCases,previewAttendance,commitAttendanceBatch,buildProfessionalPortfolio,buildProfessionalHighlights,buildTermPortfolio,buildTermPortfolioShare,termPortfolioDetails,termPortfolioPublicEvidence});\n})();';
+const bundle = 'window.docsFieldwork = (() => {\n'+parts.join('\n')+'\nreturn Object.freeze({unlockCaseCipher,encryptedCaseRepository,projectFieldworkCases,previewAttendance,commitAttendanceBatch,attendanceHijri,behaviorPdfColumns,behaviorPdfPage,behaviorPdfDate,behaviorPdfMatches,behaviorPdfFingerprint,behaviorPdfRepository,buildProfessionalPortfolio,buildProfessionalHighlights,buildTermPortfolio,buildTermPortfolioShare,termPortfolioDetails,termPortfolioPublicEvidence});\n})();';
 new Script(bundle,{filename:'fieldwork-bundle.js'});
 if (bundle.includes('</script')) throw Error('Unsafe inline bundle');
 const marker = '<!-- DOCS_FIELDWORK_BUNDLE -->';
@@ -51,7 +51,10 @@ const posterMarker='/* DOCS_GUIDANCE_POSTER */';
 if(pageSource.split(posterMarker).length!==2)throw Error('Missing guidance poster marker');
 const poster=await readFile(new URL('src/guidance-poster.mjs',root),'utf8');
 if(/<\/script/i.test(poster))throw Error('Unsafe guidance poster module');
-const page = insertWorkday(docsDarkScreen(pageWithDensity)).replace(posterMarker,()=>poster).replace(marker,()=>'<script>'+bundle+'</script><script>'+recoveryBundle+'</script><script>'+accountExcelBundle+'</script><script>'+screenLockBundle+'</script>');
+const behaviorView=await readFile(new URL('src/behavior-pdf-view.js',root),'utf8');
+const behaviorMarker='/* DOCS_BEHAVIOR_PDF_VIEW */';
+if(pageSource.split(behaviorMarker).length!==2||/<\/script/i.test(behaviorView))throw Error('Invalid behavior PDF view');
+const page = insertWorkday(docsDarkScreen(pageWithDensity)).replace(posterMarker,()=>poster).replace(behaviorMarker,()=>behaviorView).replace(marker,()=>'<script>'+bundle+'</script><script>'+recoveryBundle+'</script><script>'+accountExcelBundle+'</script><script>'+screenLockBundle+'</script>');
 const brandFiles = ['brand','icon-192','icon-512','mask-192','mask-512'];
 const brandAssets = Object.fromEntries(await Promise.all(brandFiles.map(async name =>
   [name,(await readFile(new URL('assets/copper/'+name+'.png',root))).toString('base64')])));
@@ -62,7 +65,10 @@ const autoSyncMarker = '/* DOCS_AUTO_SYNC_CLIENT */""';
 const autoSyncSource = await readFile(new URL('src/auto-sync.js',root),'utf8');
 new Script(autoSyncSource,{filename:'auto-sync.js'});
 if(runtimeSource.split(autoSyncMarker).length!==2)throw Error('Invalid auto sync build marker');
-const runtime = insertWorkday(runtimeSource).replace(brandMarker,()=>JSON.stringify(brandAssets)).replace(autoSyncMarker,()=>JSON.stringify(autoSyncSource));
+const pdfModuleMarker='/* DOCS_BEHAVIOR_PDF_MODULES */{}';
+if(runtimeSource.split(pdfModuleMarker).length!==2)throw Error('Invalid behavior PDF route marker');
+const pdfModules=Object.fromEntries(await Promise.all(['pdf.min.mjs','pdf.worker.min.mjs'].map(async n=>[n,(await readFile(new URL('vendor/pdfjs/'+n+'.gz',root))).toString('base64')])));
+const runtime = insertWorkday(runtimeSource).replace(brandMarker,()=>JSON.stringify(brandAssets)).replace(autoSyncMarker,()=>JSON.stringify(autoSyncSource)).replace(pdfModuleMarker,()=>JSON.stringify(pdfModules));
 for (const [index, match] of [...page.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].entries()) {
   new Script(match[1], {filename: `page-inline-${index + 1}.js`});
 }

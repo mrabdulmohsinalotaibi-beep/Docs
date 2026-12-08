@@ -6030,7 +6030,7 @@ async function docsFieldworkMetricsRefresh(){
  }catch{if(current())note.textContent='تعذر قراءة الحالات المشفرة؛ الأعداد غير متاحة.'}
 }
 
-function docsFieldworkLock(){docsFieldworkEpoch++;docsFieldworkSession=null;docsFieldworkMetricsRefresh().catch(()=>{});$('docsStudentFieldworkCases')?.replaceChildren();$('docsFieldworkDialog')?.close();if(activeUser&&db)docsRenderDailyBrief().catch(()=>{})}
+function docsFieldworkLock(){docsFieldworkEpoch++;docsFieldworkSession=null;document.dispatchEvent(new Event('athat-docs-fieldwork-lock'));docsFieldworkMetricsRefresh().catch(()=>{});$('docsStudentFieldworkCases')?.replaceChildren();$('docsFieldworkDialog')?.close();if(activeUser&&db)docsRenderDailyBrief().catch(()=>{})}
 document.addEventListener('athat-docs-logout',docsFieldworkLock);
 function docsFieldworkRepo(){
  const session=docsFieldworkSession;
@@ -6064,6 +6064,7 @@ async function docsFieldworkRenderStudent(panel,key,isCurrent){
  const valid=()=>isCurrent()&&panel.isConnected;
  if(!valid())return;
  panel.replaceChildren();const heading=document.createElement('b');heading.textContent='الحالات والإحالات الميدانية المشفرة';panel.append(heading);
+ const behaviorButton=document.createElement('button');behaviorButton.type='button';behaviorButton.className='btn';behaviorButton.textContent='مسودات سلوك الطالب';behaviorButton.onclick=()=>{if(valid())docsOpenBehaviorPdf(key)};panel.append(behaviorButton);
  const session=docsFieldworkSession;
  if(!session||session.accountId!==activeUser||session.database!==db){
   const form=document.createElement('form'),password=document.createElement('input'),submit=document.createElement('button'),notice=document.createElement('p');
@@ -9723,7 +9724,7 @@ const sectionGroups={
  work:[['المتابعة وإدارة الأعمال',[['الأعمال المطلوبة','المسودات والأعمال المنتظرة',()=>docsCommandJump('followup','docsWorkCenter','required')],['قيد التنفيذ','الأعمال الجارية',()=>docsCommandJump('followup','docsWorkCenter','active')],['الأعمال المكتملة','الأعمال الموسومة مكتملة',()=>docsCommandJump('followup','docsWorkCenter','done')],['الأعمال المعتمدة','السجلات المعتمدة',()=>docsCommandJump('followup','docsWorkCenter','approved')],['المتابعة اليومية','المواعيد والنواقص وقياس الأثر',()=>docsCommandJump('followup','docsFollowupCenter','')]]]],
  students:[['السجلات المرتبطة',[['مراجعة التحصيل','تحليل النتائج وخطط الدعم',()=>docsOpenEditorialSection('achievement')]]]],
  plans:[['البرامج والمبادرات',[['خطة التوجيه الطلابي الأسبوعية','خطة مكة الفصل الأول ١٤٤٨هـ ونماذج التنفيذ',()=>openDocsView('programs'),'weekly-guidance-plan'],['الشواهد والمرفقات','المكتبة المساندة',()=>openDocsView('support')]]]],
- behavior:[['إدارة السجلات',[['ملفات الطلاب والمتابعة','الانتقال إلى دليل الطلاب',()=>$('showStudent360').click()]]]],
+ behavior:[['إدارة السجلات',[['استيراد كشف السلوك PDF','معاينة الكشف وإنشاء مسودات مشفّرة لكل طالب',()=>docsOpenBehaviorPdf(),'behavior-pdf-import'],['ملفات الطلاب والمتابعة','الانتقال إلى دليل الطلاب',()=>$('showStudent360').click()]]]],
  cases:[['المتابعة والإجراءات',[['متابعة الحالات','المواعيد والنواقص والإجراءات',()=>docsCommandJump('followup','docsFollowupCenter','')]]]],
  achievement:[['النتائج وخطط الدعم',[
   ['توثيق تحليل نتائج','افتح نموذج التحليل الرسمي لإضافة نتائج وتوصيات',()=>docsAcademicTemplate('تحليل النتائج'),'academic-create-analysis'],
@@ -9736,10 +9737,11 @@ const sectionGroups={
  tools:[['الخدمات التربوية',[['القياس والتقويم','المقاييس والاستبانات',()=>workspaceGoto('measure')],['المتابعة اليومية','المواعيد والحالات',()=>workspaceGoto('followup')],['الرسائل والتواصل','أولياء الأمور والمنشورات',()=>workspaceGoto('messages')],['الأدلة والبرامج المساندة','القوالب المرجعية',()=>openDocsView('programs')]]],['خدمات البيانات',[['النسخ الاحتياطية','الحفظ والاستعادة',()=>{workspaceGoto('settings');dsOpenTab('storage')}],['مزامنة الأجهزة','الاتصال بين الأجهزة',()=>{workspaceGoto('settings');dsOpenTab('sync')}]]]],
  settings:[['إدارة الحساب',[['الحساب والمدرسة','إعدادات الحساب',()=>{workspaceGoto('settings');dsOpenTab('account')}],['الحفظ والاستعادة','النسخ الاحتياطية',()=>{workspaceGoto('settings');dsOpenTab('storage')}],['مزامنة الأجهزة','الأجهزة والاتصال',()=>{workspaceGoto('settings');dsOpenTab('sync')}],['الخصوصية','إعدادات الخصوصية',()=>{workspaceGoto('settings');dsOpenTab('privacy')}]]]]
 };
+/* DOCS_BEHAVIOR_PDF_VIEW */
 function docsOpenEditorialSection(id){
  const entry=fixedSections.find(item=>item[0]===id);
  if(!entry||!activeUser||!db||!docsCanReplaceEditor())return;
- if(['behavior','cases','committees','records'].includes(id)){docsOpenWorksTable();return;}
+ if(['cases','committees','records'].includes(id)){docsOpenWorksTable();return;}
  selectedEditorialSection=id;
  sectionHub.replaceChildren();sectionHub.dataset.section=id;docsSetSectionColor(id);
  const make=(tag,cls,value)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(value!==undefined)el.textContent=value;return el};
@@ -9780,7 +9782,7 @@ document.addEventListener('athat-docs-logout',()=>{selectedEditorialSection='';s
 /* DOCS_EDITORIAL_SECTION_PAGES_END */
 
 /* DOCS_SIX_SECTION_NAV_START */
-const docsPrimaryGroups=[["management","جاهزية الأعمال","النواقص التي تحتاج استكمالًا",["work","plans"],"#5b3c19","#fff0d6","M4 4h16v16H4z M8 9h8 M8 13h8 M8 17h4"],["student-affairs","شؤون الطلاب","دليل الطلاب ومراجعة التحصيل",["students","achievement"],"#246C51","#E4F4EA","M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M4 21v-2a8 8 0 0 1 16 0v2"],["communication","اللجان والتواصل","الرسائل والتواصل مع أولياء الأمور",[],"#80521F","#FAEEDC","M3 5h18v11H9l-6 5z M7 9h10 M7 12h7"],["documentation","التوثيق والإنجاز","التقارير المجمعة وملف الإنجاز",["reports","portfolio"],"#654A91","#EEE8FA","M3 7h7l2 2h9v12H3z M8 15l3 3 5-6"],["education","الأدوات التربوية","القياس والاستبانات والمساعد الذكي",["tools"],"#176C74","#E0F3F3","M12 3l2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z"],["configuration","الإعدادات","الحساب والبيانات والحفظ",["settings"],"#515862","#E9EDF2","M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M12 2v3 M12 19v3 M2 12h3 M19 12h3 M5 5l2 2 M17 17l2 2 M19 5l-2 2 M7 17l-2 2"]];
+const docsPrimaryGroups=[["management","جاهزية الأعمال","النواقص التي تحتاج استكمالًا",["work","plans"],"#5b3c19","#fff0d6","M4 4h16v16H4z M8 9h8 M8 13h8 M8 17h4"],["student-affairs","شؤون الطلاب","دليل الطلاب ومراجعة التحصيل",["students","behavior","achievement"],"#246C51","#E4F4EA","M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M4 21v-2a8 8 0 0 1 16 0v2"],["communication","اللجان والتواصل","الرسائل والتواصل مع أولياء الأمور",[],"#80521F","#FAEEDC","M3 5h18v11H9l-6 5z M7 9h10 M7 12h7"],["documentation","التوثيق والإنجاز","التقارير المجمعة وملف الإنجاز",["reports","portfolio"],"#654A91","#EEE8FA","M3 7h7l2 2h9v12H3z M8 15l3 3 5-6"],["education","الأدوات التربوية","القياس والاستبانات والمساعد الذكي",["tools"],"#176C74","#E0F3F3","M12 3l2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z"],["configuration","الإعدادات","الحساب والبيانات والحفظ",["settings"],"#515862","#E9EDF2","M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M12 2v3 M12 19v3 M2 12h3 M19 12h3 M5 5l2 2 M17 17l2 2 M19 5l-2 2 M7 17l-2 2"]];
 const docsPrimaryFor=id=>docsPrimaryGroups.find(g=>g[3].includes(id)||g[0]===id);
 const docsPrimaryIcon=path=>{const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','1.7');svg.setAttribute('stroke-linejoin','round');svg.setAttribute('stroke-linecap','round');const p=document.createElementNS(svg.namespaceURI,'path');p.setAttribute('d',path);svg.append(p);return svg};
 function docsSetSectionColor(id){const g=docsPrimaryFor(id);sectionHub.style.setProperty('--section-accent',g?.[4]||'#484443');sectionHub.style.setProperty('--section-tint',g?.[5]||'#ECE9E0')}
