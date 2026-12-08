@@ -4,6 +4,7 @@ on:
     branches: [main, feature/deepseek-document-assistant]
   pull_request:
     paths:
+      - '.github/workflows/browser-operational-checks.yml'
       - worker.js
       - tests/deepseek-integration.test.mjs
       - .github/workflows/deepseek-integration.yml

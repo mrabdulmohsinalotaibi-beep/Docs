@@ -3,7 +3,7 @@ on:
   push:
     branches: [main, feature/p2p-sync-after-a4]
   pull_request:
-    paths: [worker.js, peer-sync.js, tests/peer-sync.test.mjs, tests/offline-readiness.test.mjs, tests/offline-browser.test.mjs, .github/workflows/peer-sync-check.yml]
+    paths: [worker.js, peer-sync.js, tests/peer-sync.test.mjs, tests/offline-readiness.test.mjs, tests/offline-browser.test.mjs, .github/workflows/peer-sync-check.yml, '.github/workflows/browser-operational-checks.yml']
 jobs:
   verify:
     runs-on: ubuntu-latest

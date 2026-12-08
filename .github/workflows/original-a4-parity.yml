@@ -2,6 +2,7 @@ name: ATHAT Original A4 Parity
 on:
   push:
     paths:
+      - '.github/workflows/browser-operational-checks.yml'
       - worker.js
       - data/athat-a4-style-reference.json
       - data/athat-a4-table-reference.css
@@ -11,6 +12,7 @@ on:
       - .github/workflows/original-a4-parity.yml
   pull_request:
     paths:
+      - '.github/workflows/browser-operational-checks.yml'
       - worker.js
       - data/athat-a4-style-reference.json
       - data/athat-a4-table-reference.css

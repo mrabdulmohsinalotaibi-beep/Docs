@@ -50,11 +50,13 @@ test('the actual portfolio preview and A4 print carry aggregates, not private re
     assert.equal(await page.getByLabel('بداية الفترة').inputValue(),'1448/05/08');
     await page.getByLabel('نهاية الفترة').fill('1448/05/10');
     await page.getByRole('button',{name:'عرض الفترة',exact:true}).click();
+    // The fixture record also exists in the default term; its presence alone cannot prove application.
+    await page.locator('#docs [data-period-summary]').getByText('فترة مخصصة · 1448/05/08 إلى 1448/05/10 هـ',{exact:true}).waitFor();
     await page.locator('#docs').getByText('PRIVATE_TITLE_MARK',{exact:true}).waitFor();
     await page.locator('#printPortfolio').click();
     const share=page.locator('#docsPortfolioShare');
     await share.waitFor();
-    assert.match(await share.textContent(),/فترة مخصصة|دون أسماء الطلاب/);
+    assert.match(await share.textContent(),/فترة مخصصة/);
     assert.match(await share.textContent(),/أقل من 5/);
     assert.doesNotMatch(await share.innerHTML(),/PRIVATE_|1448\/05\/0[89]|1448\/05\/10/);
     assert.equal(await share.locator('img,video,iframe,audio,object').count(),0);

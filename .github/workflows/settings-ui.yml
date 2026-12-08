@@ -2,9 +2,9 @@ name: Docs settings UI checks
 on:
   push:
     branches: [main]
-    paths: [worker.js, tests/settings-ui.test.mjs, tests/ios-safe-frame.test.mjs, .github/workflows/settings-ui.yml]
+    paths: [worker.js, tests/settings-ui.test.mjs, tests/ios-safe-frame.test.mjs, .github/workflows/settings-ui.yml, '.github/workflows/browser-operational-checks.yml']
   pull_request:
-    paths: [worker.js, tests/settings-ui.test.mjs, tests/ios-safe-frame.test.mjs, .github/workflows/settings-ui.yml]
+    paths: [worker.js, tests/settings-ui.test.mjs, tests/ios-safe-frame.test.mjs, .github/workflows/settings-ui.yml, '.github/workflows/browser-operational-checks.yml']
 jobs:
   verify:
     runs-on: ubuntu-latest
