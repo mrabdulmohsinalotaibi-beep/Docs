@@ -129,3 +129,34 @@ test('a chosen Riyadh start date schedules a term without consuming or granting 
  db.prepare('UPDATE docs_ai_access SET plan_start_at=? WHERE user_id=?').run(Date.now()-1,free.id);
  assert.equal((await hit('/api/ai/access',free)).access.unlimited,true);
 });
+
+test('counselor draft is a single reviewed-note request and excludes factual controls and identity fields', async t=>{
+ const {db,hit}=await fixture();t.after(()=>db.close());
+ const oldFetch=globalThis.fetch;const calls=[];
+ globalThis.fetch=async(url,opts)=>{
+  assert.equal(new URL(url).hostname,'api.deepseek.com');
+  calls.push(JSON.parse(opts.body));
+  return Response.json({choices:[{message:{content:JSON.stringify({suggestions:{
+   f0:'تمت مراجعة كشف الحضور.',f1:'مقترح: راجع عدد أيام التأخر في المتابعة القادمة.',f2:'اسم غير مسموح',f3:'موعد غير مثبت',f4:'خيار غير مسموح'
+  }})}}]});
+ };
+ t.after(()=>{globalThis.fetch=oldFetch});
+ const brief='لوحظ تكرار التأخر. تمت مراجعة كشف الحضور.';
+ const fields=['موضوع المقابلة والإجراءات','التوصيات','اسم الطالب','تاريخ المقابلة','نوع المقابلة'].map((label,i)=>({
+  name:'f'+i,label,type:'textarea',...(i===4?{options:['مقابلة فردية']}: {})
+ }));
+ const req={mode:'counselor-draft',recordType:'المقابلات والاستشارات',brief,fields,
+  values:{f0:'هذه القيمة المحلية يجب تجاهلها',f2:'لا يُرسل الاسم'}};
+ assert.equal((await hit('/api/ai/deepseek',free,{...req,brief:brief+' 0551234567'})).status,400);
+ assert.equal(calls.length,0);
+ const out=await hit('/api/ai/deepseek',free,req);
+ assert.equal(out.status,200);
+ assert.deepEqual(Object.keys(out.suggestions),['f0','f1']);
+ assert.equal(out.access.used,1);
+ const [system,message]=calls[0].messages;
+ assert.match(system.content,/إجراء منفذ أو نتيجة فعلية/);
+ assert.match(system.content,/لا تشخّص/);
+ assert.equal(JSON.parse(message.content).brief,brief);
+ assert.deepEqual(JSON.parse(message.content).values,{f0:'',f1:''});
+ assert.deepEqual(JSON.parse(message.content).fields.map(f=>f.name),['f0','f1']);
+});
