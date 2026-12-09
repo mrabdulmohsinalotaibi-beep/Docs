@@ -351,6 +351,8 @@ jobs:
                     await waitForPredicate(page,name=>document.querySelector('#accountName')?.textContent===name,first.name);
                     const savedTitle='Fixture document 0 '+label;
                     const works=page.locator('#docsWorksTable');
+                    if(!await works.isVisible())await page.locator('#docsOpenWorksTable').click();
+                    await expect(works).toBeVisible();
                     const workSearch=works.getByRole('searchbox');
                     await workSearch.fill(savedTitle);
                     const savedCard=works.getByRole('button',{name:savedTitle,exact:true});
