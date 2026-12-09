@@ -70,7 +70,7 @@ test('the cloud program execution shortcut updates only the selected original an
   const page=await browser.newPage({viewport:{width:390,height:850},serviceWorkers:'block'});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   try{
-   await page.goto('http://127.0.0.1:'+server.address().port);
+   await page.goto('http://127.0.0.1:'+server.address().port+'/works');
    await page.locator('#appMain').waitFor({state:'visible'});
    // Wait for the visible signed-in workspace, not an instantaneous layout sample during WebKit startup.
    await page.waitForURL(url=>url.pathname==='/works');

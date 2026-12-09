@@ -24,7 +24,7 @@ test('a poster stays local until its PDF is previewed and expressly approved', {
    if(method==='POST')sent.push({body:req.postDataBuffer(),headers:req.headers()});
    return route.fulfill({status:200,headers,json:{ok:true,url:'https://my.athat.app/archive/item/'+'a'.repeat(40)}});
   });
-  await page.goto(local);await page.locator('#docsWorksTable').getByRole('button',{name:/عمل جديد/}).click();
+  await page.goto(local+'/works');await page.locator('#docsWorksTable').getByRole('button',{name:/عمل جديد/}).click();
   await page.locator('#docsNewWorkDialog').getByRole('button',{name:'منشور توعوي',exact:true}).click();
   const studio=page.locator('#docsPosterStudio');
   await studio.locator('canvas[data-orientation="portrait"]').waitFor();

@@ -24,7 +24,7 @@ test('Makkah weeks open one local program, keep actual date separate, and requir
    const page=await browser.newPage({viewport,serviceWorkers:'block'});
    try{
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
-    await page.goto('http://127.0.0.1:'+server.address().port);
+    await page.goto('http://127.0.0.1:'+server.address().port+'/works');
     await page.locator('#docsWorksTable').waitFor({state:'visible'});
     const menu=page.locator('#docsFixedMenu');
     if(!await menu.evaluate(e=>e.open))await menu.locator('summary').click();

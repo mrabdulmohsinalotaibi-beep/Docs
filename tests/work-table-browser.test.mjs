@@ -580,6 +580,8 @@ test('the signed-in home summary shows private-safe counts and opens the same re
   assert.equal(await summary.evaluate(el=>el===document.querySelector('#docsEditorialHome').firstElementChild),true);
   await page.evaluate(({owner,records})=>new Promise((ok,no)=>{const r=indexedDB.open('athat-docs-unified-v2-'+owner);r.onerror=()=>no(r.error);r.onsuccess=()=>{const db=r.result,tx=db.transaction('documents','readwrite');for(const record of records)tx.objectStore('documents').put(record);tx.oncomplete=()=>{db.close();ok()};tx.onerror=()=>no(tx.error)}}),{owner,records});
   await page.reload();await summary.waitFor();
+  await page.waitForFunction(()=>/^[١1]$/.test(document.querySelector('#docsWorkHomeSummary [data-home-metric=draft] strong')?.textContent||''));
+  assert.equal(await page.locator('#docsStartupNotice').isVisible(),false,await page.locator('#docsStartupNotice').textContent());
   const period=summary.getByLabel('فترة ملخص الأعمال');await period.selectOption('1448-1');
   const value=mode=>summary.locator('[data-home-metric="'+mode+'"] strong');
   await page.waitForFunction(()=>/^[١1]$/.test(document.querySelector('[data-home-metric=draft] strong')?.textContent));

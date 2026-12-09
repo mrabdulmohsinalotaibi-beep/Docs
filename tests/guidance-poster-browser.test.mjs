@@ -47,7 +47,7 @@ test('guidance poster uses one A4 preview, explicit parent-share confirmation an
      }});
     });
     page.on('dialog',d=>d.accept());
-    await page.goto('http://127.0.0.1:'+server.address().port);
+    await page.goto('http://127.0.0.1:'+server.address().port+'/works');
     const table=page.locator('#docsWorksTable');await table.waitFor({state:'visible'});
     await table.getByRole('button',{name:/عمل جديد/}).click();
     await page.locator('#docsNewWorkDialog').getByRole('button',{name:'منشور توعوي',exact:true}).click();

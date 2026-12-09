@@ -6223,7 +6223,7 @@ const casePanel=document.createElement('div');casePanel.id='docsStudentFieldwork
   if(!(result.records||[]).length){const p=document.createElement('p');p.className='muted';p.textContent='السجلات المهيكلة المنقولة من الملف تظهر في القسم المخصص داخل ملف الطالب. لا نعتمد تطابق الأسماء وحده.';timeline.append(p)}
  }catch(e){if(isCurrent())timeline.textContent='تعذر تحميل الأعمال المرتبطة: '+e.message}
 }
-let docsWorksTableInstance=null;
+let docsWorksTableInstance=null,docsHomeSummaryUi=null;
 let docsStudentsNav=null,docsStudentPanel=null,docsMain=null,workspaceNav=null,workspacePages={},activeWorkspace='home',workspaceGoto=()=>{};
 let adminPanel=null,refreshAdminUsers=async()=>{};
 let docsView='works',openDocsView=()=>{};
@@ -9084,7 +9084,7 @@ function docsReadWorkTableRows(originals=docsAccountOriginals()){
   return {original,metadataId,counselor,homeCategory,homeDraft:/^(draft|مسود[هة])$/u.test(homeDraft),originalStatus,properties:docsTableMeta.workColumnProperties(meta?.workProperties),originalKind,originalStatusLabel,editKind:meta?.workKind,editStatus:meta?.workStatus,title,studentName,date:dated,term:term?.key||'',kind,status,source,linked,section,labels:{kind,section:sectionLabel,term:term?.label,status:docsTableStatuses[status]||original.status||'غير محدد',source:source==='local'?'هذا الجهاز':'سجل حساب منقول',linked:linked==='linked'?'مرتبط':'غير مرتبط'}};
  }).sort((a,b)=>b.date.localeCompare(a.date)||a.title.localeCompare(b.title,'ar'));
 }
-let docsTableVisit=null,docsHomeSummaryUi=null;
+let docsTableVisit=null;
 docsWorksTableInstance=window.docsWorkTable.mountWorkTable({
  root:docsWorksTableElement,readToday:()=>docsChronologyKey(hijriToday()),readColumns:()=>docsTableMetaDb===db&&docsTableMetaOwner===activeUser?docsTableColumnConfig:null,saveColumns:docsSaveColumnConfig,saveProperty:docsSaveColumnProperty,canTrash:row=>Boolean(docsWorkTrashTarget(row.original)),trashScope:row=>docsWorkTrashTarget(row.original)?.scope,trashRow:docsWorkTrashChange,listTrash:docsWorkTrashList,restoreRow:entry=>docsWorkTrashChange(entry,true),saveRowMetadata:docsSaveTableMetadata,saveBatch:docsApplyWorkTableBatch,canEditMetadata:()=>docsTableMetaReady&&docsTableMetaDb===db&&docsTableMetaOwner===activeUser,storage:localStorage,key:()=>activeUser?'docs-work-table-v1:'+activeUser+':':'',
  readRows:docsReadWorkTableRows,
