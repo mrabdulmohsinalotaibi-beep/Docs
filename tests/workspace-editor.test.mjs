@@ -54,11 +54,11 @@ test('opening an original prepopulates documented source fields without inventin
  assert.match(appScript,/if\(existing&&!options\.forceNew\)\{[\s\S]*?hydrateNativeA4Evidence\(existing,sourceId,connection,sameEditor\)[\s\S]*?if\(sameEditor\(\)\)edit\(updated\)/);
 });
 
-test('the work table is the signed-in home and creation reuses the editor',()=>{
+test('the signed-in homepage shows the summary and the direct work table reuses the editor',()=>{
  assert.ok(appScript.includes("['home','جدول أعمالي']"));
- const ready=appScript.indexOf("try{docsOpenWorksTable({replace:true})}");
+ const ready=appScript.indexOf("try{if(location.pathname==='/works')docsOpenWorksTable({replace:true});else workspaceGoto('home')}");
  assert.ok(ready>=0);
- assert.ok(appScript.slice(ready,ready+250).includes("$('authGate').hidden=true;$('appMain').hidden=false"));
+ assert.ok(appScript.slice(ready,ready+320).includes("$('authGate').hidden=true;$('appMain').hidden=false"));
  assert.ok(appScript.includes("newWork:()=>docsOpenWorkComposer()"));
  assert.match(appScript,/workspacePages\.messages/);
  assert.ok(appScript.includes("['المتابعة اليومية','المواعيد والمهام والحالات',()=>workspaceGoto('followup')]"));

@@ -57,7 +57,7 @@ test('custom work filters keep originals, save variants and open the actual prin
    try{
     const origin='http://127.0.0.1:'+server.address().port;
     await page.route(new RegExp('^(?!'+origin+'/).*://'),route=>route.abort());
-    await page.goto(origin);await page.locator('#appMain').waitFor({state:'visible'});
+    await page.goto(origin+'/works');await page.locator('#appMain').waitFor({state:'visible'});
     await page.evaluate(({owner,fixture})=>new Promise((ok,no)=>{
      const open=indexedDB.open('athat-docs-unified-v2-'+owner);
      open.onerror=()=>no(open.error);
@@ -446,7 +446,7 @@ test('the signed-in work hub creates originals using existing forms and returns 
    const origin='http://127.0.0.1:'+server.address().port;
    await page.route(new RegExp('^(?!'+origin+'/).*://'),route=>route.abort());
    const errors=[];page.on('pageerror',e=>errors.push(e.message));
-   await page.goto(origin);
+   await page.goto(origin+'/works');
    const table=page.locator('#docsWorksTable'),newWork=table.getByRole('button',{name:'＋ عمل جديد',exact:true}),dialog=page.locator('#docsNewWorkDialog');
    await newWork.waitFor();
    assert.equal(new URL(page.url()).pathname,'/works');
@@ -484,7 +484,7 @@ test('the signed-in work hub creates originals using existing forms and returns 
    await views.getByRole('button',{name:'إغلاق',exact:true}).click();await row.waitFor();
    await page.locator('#docsWorksSections').click();
    await page.locator('#docsEditorialHome').waitFor({state:'visible'});
-   await page.locator('#docsFixedHome').click();await row.waitFor();
+   await page.locator('#docsFixedHome').click();await page.locator('#docsOpenWorksTable').click();await row.waitFor();
    assert.deepEqual(errors,[]);
    await page.close();
   }
@@ -516,7 +516,7 @@ test('work readiness reports a missing proof, edits the same saved program and c
    const origin='http://127.0.0.1:'+server.address().port,waitQuiet=await watchFixtureNetwork(page,origin);
    await page.route(new RegExp('^(?!'+origin+'/).*://'),route=>route.abort());
    await page.addInitScript(uid=>localStorage.setItem('athat-docs-local-write-consent-v1-'+uid,'no'),uid);
-   await page.goto(origin);
+   await page.goto(origin+'/works');
    const table=page.locator('#docsWorksTable');await table.waitFor();
    await page.evaluate(({uid,data})=>new Promise((resolve,reject)=>{
     const req=indexedDB.open('athat-docs-unified-v2-'+uid);
@@ -553,4 +553,56 @@ test('work readiness reports a missing proof, edits the same saved program and c
    await page.close();
   }
  }finally{await browser?.close();await new Promise(resolve=>server.close(resolve))}
+});
+
+test('the signed-in home summary shows private-safe counts and opens the same records in the existing table',{timeout:75000},async()=>{
+ const records=[
+  {id:'home-done',kind:'البرامج والأعمال',title:'عنوان برنامج خاص',studentName:'اسم طالب خاص',status:'مكتمل',hijriDate:'1448/05/15'},
+  {id:'home-active',kind:'متابعة غياب',title:'عنوان متابعة خاص',status:'قيد التنفيذ',hijriDate:'1448/05/20',dueHijri:'1440/01/01'},
+  {id:'home-draft',kind:'جلسة إرشادية',title:'عنوان جلسة خاصة',status:'مسودة',hijriDate:'1448/05/22'},
+  {id:'home-old',kind:'محضر لجنة',title:'محضر فصل سابق',status:'معتمد',hijriDate:'1447/08/06'},
+  {id:'home-archive',kind:'برنامج',title:'مؤرشف خاص',status:'مؤرشف',hijriDate:'1448/05/21'},
+ ];
+ const server=createServer(async(req,res)=>{
+  const path=new URL(req.url,'http://127.0.0.1').pathname;
+  if(path.startsWith('/api/')){res.writeHead(200,{'content-type':'application/json'}).end(JSON.stringify({ok:true,user:{id:owner,name:'حساب اصطناعي',loginIdentifier:'works@example.invalid'},records:[],students:[],peers:[],rows:[],index:[],categories:[],messages:[],hasMore:false}));return;}
+  const r=await worker.fetch(new Request('https://docs.athat.app'+path),{});res.writeHead(r.status,Object.fromEntries(r.headers));res.end(Buffer.from(await r.arrayBuffer()));
+ });
+ await new Promise(ok=>server.listen(0,'127.0.0.1',ok));let browser;
+ try{
+  browser=process.env.DOCS_BROWSER_ENGINE==='webkit'?await webkit.launch():await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage']});
+  const page=await browser.newPage({viewport:{width:390,height:830},serviceWorkers:'block'});
+  const origin='http://127.0.0.1:'+server.address().port;
+  await page.goto(origin);
+  const summary=page.locator('#docsWorkHomeSummary'),table=page.locator('#docsWorksTable');
+  await summary.waitFor();
+  assert.equal(new URL(page.url()).pathname,'/');
+  assert.equal(await summary.evaluate(el=>el===document.querySelector('#docsEditorialHome').firstElementChild),true);
+  await page.evaluate(({owner,records})=>new Promise((ok,no)=>{const r=indexedDB.open('athat-docs-unified-v2-'+owner);r.onerror=()=>no(r.error);r.onsuccess=()=>{const db=r.result,tx=db.transaction('documents','readwrite');for(const record of records)tx.objectStore('documents').put(record);tx.oncomplete=()=>{db.close();ok()};tx.onerror=()=>no(tx.error)}}),{owner,records});
+  await page.reload();await summary.waitFor();
+  const period=summary.getByLabel('فترة ملخص الأعمال');await period.selectOption('1448-1');
+  const value=mode=>summary.locator('[data-home-metric="'+mode+'"] strong');
+  await page.waitForFunction(()=>/^[١1]$/.test(document.querySelector('[data-home-metric=draft] strong')?.textContent));
+  assert.match(await value('done').textContent(),/^[١1]$/);
+  assert.match(await value('active').textContent(),/^[١1]$/);
+  assert.match(await value('followup').textContent(),/^[٢2]$/);
+  await period.selectOption('all');assert.match(await value('done').textContent(),/^[٢2]$/);
+  await period.selectOption('1448-1');
+  assert.equal(await summary.locator('.docs-summary-cards').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),2);
+  await page.setViewportSize({width:820,height:900});
+  assert.equal(await summary.locator('.docs-summary-cards').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),4);
+  assert.equal(await summary.evaluate(el=>el.scrollWidth<=el.clientWidth+2),true);
+  await summary.locator('[data-home-metric=followup]').click();
+  assert.doesNotMatch(await summary.innerText(),/اسم طالب|عنوان برنامج|عنوان متابعة|محضر فصل سابق/);
+  await summary.getByRole('button',{name:/شاهد تنفيذ ناقص/}).click();await table.waitFor();
+  assert.equal(new URL(page.url()).pathname,'/works');
+  assert.deepEqual(await table.locator('tbody .work-table-link').allTextContents(),['عنوان برنامج خاص']);
+  await table.getByRole('button',{name:/إزالة الملخص/}).click();
+  assert.equal(await table.locator('tbody .work-table-link').count(),records.length);
+  await page.locator('#docsFixedHome').click();await summary.waitFor();
+  assert.equal(new URL(page.url()).pathname,'/');
+  await page.evaluate(()=>document.dispatchEvent(new Event('athat-docs-logout')));
+  assert.equal(await summary.isVisible(),false);
+  assert.equal(await summary.locator('#docsWorkHomeDetail').innerText(),'');
+ }finally{await browser?.close();await new Promise(ok=>server.close(ok));}
 });

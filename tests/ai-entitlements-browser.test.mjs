@@ -79,7 +79,7 @@ test('owner can manage Plus on phone and tablet; ordinary account sees only its 
   await page.goto(base);
   await page.locator('#appMain').waitFor();
   assert.equal(await page.locator('#docsGoAdmin').isVisible(),false);
-  if(!await page.locator('#docsWorksTable').isVisible())await page.locator('#docsFixedHome').click();
+  if(!await page.locator('#docsWorksTable').isVisible()){await page.locator('#docsFixedHome').click();await page.locator('#docsOpenWorksTable').click();}
   await page.locator('#docsWorksTable .work-main-action').click();
   await page.locator('#docsNewWorkDialog').getByRole('button',{name:'جميع النماذج',exact:true}).click();
   await page.locator('#templates button.template').first().click();

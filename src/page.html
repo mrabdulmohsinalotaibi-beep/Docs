@@ -4366,6 +4366,7 @@ function draw(){
  if(activeWorkspace==='worktable')docsWorksTableInstance?.refresh();
  if(activeWorkspace==='section'&&$('docsWorkReadiness'))document.dispatchEvent(new Event('docs:work-readiness-refresh'));
  docsRenderMobileRecent();
+ if(activeWorkspace==='home')docsHomeSummaryUi?.refresh(allOriginals);
  docsRenderFollowupCenter();
  docsRenderDailyBrief();
  const isPortfolio=tab==='portfolio';
@@ -6312,7 +6313,7 @@ async function enterDocs(user){
  // Existing local records are never erased during login. A verified backup and explicit migration are required.
  try{loadA4Profile(user)}catch(e){loginNotice.hidden=false;loginNotice.textContent='تم الدخول. تعذر تحميل إعدادات المدرسة: '+String(e.message||'').slice(0,120)}
  // Choose the workspace before revealing the shell, so delayed record reads cannot steal navigation.
- try{docsOpenWorksTable({replace:true})}catch(e){console.warn('Work table startup:',e?.message)}
+ try{if(location.pathname==='/works')docsOpenWorksTable({replace:true});else workspaceGoto('home')}catch(e){console.warn('Workspace startup:',e?.message)}
  $('authGate').hidden=true;$('appMain').hidden=false;$('sessionPanel').hidden=false;
  // Authenticated access must not depend on the integrity of a single record or render method.
  try{await refresh()}catch(e){
@@ -8853,7 +8854,7 @@ async function docsLoadTableMetadata(){
  if(!docsTableMetaCurrent(owner,connection)||epoch!==docsTableMetaEpoch)return;
  docsTableColumnConfig=docsTableMeta.workColumnSettingsValid(entries.find(entry=>entry.id==='work-table-meta:columns'),owner)?entries.find(entry=>entry.id==='work-table-meta:columns').config:null;
  docsTableMetaRows=new Map(entries.filter(entry=>docsTableMeta.workTableMetadataValid(entry,owner)).map(entry=>[entry.id,entry]));
- docsTableMetaReady=true;if(activeWorkspace==='worktable')docsWorksTableInstance.refresh();
+ docsTableMetaReady=true;if(activeWorkspace==='worktable')docsWorksTableInstance.refresh();else if(activeWorkspace==='home')docsHomeSummaryUi?.refresh();
 }
 async function docsSaveTableMetadata(row,field,value,propertyId=''){
  const owner=activeUser,connection=db,metaId=row.metadataId;
@@ -9045,10 +9046,10 @@ function docsCounselorTableMeta(original,primaryKey,originalStatus){
  const fields=local?.fields||original.fields||original.payload?.form_fields||{};
  const scheduled=docsMakkahMaster.get(docsMakkahKey(local?.id||original.source_record_id));
  const dateOf=v=>{const value=docsChronologyKey(v);return /^14\d{2}-\d{2}-\d{2}$/.test(value)?value:'';};
- const due=type==='programs'?[local?.dueHijri,local?.dueDate,original.due_hijri,original.due_date,
+ const due=[local?.dueHijri,local?.dueDate,original.due_hijri,original.due_date,
   fields['موعد التنفيذ حسب الخطة (هجري)'],fields['موعد التنفيذ الهجري'],fields['تاريخ الاستحقاق الهجري'],
   fields['الموعد النهائي الهجري'],fields.due_hijri,fields.due_date,original.workday?.weekEnd,scheduled?.to]
-  .map(dateOf).find(Boolean)||'':'';
+  .map(dateOf).find(Boolean)||'';
  const recordedDate=original.hijriDate||original.date_hijri||original.date_text||fields['تاريخ التنفيذ الهجري']||fields['التاريخ']||'';
  const dateQuality=dateOf(recordedDate)?'dated':String(recordedDate).trim()?'review':'missing';
  const keys=[primaryKey,...(!local?.studentLinkReviewed&&Array.isArray(original.studentKeys)?original.studentKeys:[]),
@@ -9059,12 +9060,9 @@ function docsCounselorTableMeta(original,primaryKey,originalStatus){
  return {type,status:originalStatus,due,proof,dateQuality,studentKeys:[...new Set(keys.filter(k=>typeof k==='string'&&k.trim()))]};
 }
 
-let docsTableVisit=null;
-docsWorksTableInstance=window.docsWorkTable.mountWorkTable({
- root:docsWorksTableElement,readToday:()=>docsChronologyKey(hijriToday()),readColumns:()=>docsTableMetaDb===db&&docsTableMetaOwner===activeUser?docsTableColumnConfig:null,saveColumns:docsSaveColumnConfig,saveProperty:docsSaveColumnProperty,canTrash:row=>Boolean(docsWorkTrashTarget(row.original)),trashScope:row=>docsWorkTrashTarget(row.original)?.scope,trashRow:docsWorkTrashChange,listTrash:docsWorkTrashList,restoreRow:entry=>docsWorkTrashChange(entry,true),saveRowMetadata:docsSaveTableMetadata,saveBatch:docsApplyWorkTableBatch,canEditMetadata:()=>docsTableMetaReady&&docsTableMetaDb===db&&docsTableMetaOwner===activeUser,storage:localStorage,key:()=>activeUser?'docs-work-table-v1:'+activeUser+':':'',
- readRows:()=>{
+function docsReadWorkTableRows(originals=docsAccountOriginals()){
  const nameByKey=new Map(studentIndexOwner===activeUser&&studentIndexConnection===db?studentIndex.map(student=>[student.key,student.name]):[]);
- return docsAccountOriginals().map(original=>{
+ return originals.map(original=>{
   const local=original.localRecord;
   const primaryKey=local?.studentLinkReviewed?(local.studentKey||''):(original.studentKey||original.student_key||local?.studentKey||'');
   const sourceName=local?.studentLinkReviewed?(local.studentName||''):(original.studentName||original.student_name||original.source_student_name||local?.studentName||'');
@@ -9080,9 +9078,16 @@ docsWorksTableInstance=window.docsWorkTable.mountWorkTable({
   const kind=meta?.workKind||originalKind,status=meta?.workStatus||originalStatus,source=original.accountSourceTable==='local'||original.localRecord?'local':'account';
   const linked=original.studentKey||original.student_key||original.linked?'linked':'unlinked';
   const section=docsRecordDomain(kind),sectionLabel=docsHomeGroups.find(group=>group[0]===section)?.[1]||'مستندات عامة';
-  return {original,metadataId,counselor:docsCounselorTableMeta(original,primaryKey,originalStatus),properties:docsTableMeta.workColumnProperties(meta?.workProperties),originalKind,originalStatusLabel,editKind:meta?.workKind,editStatus:meta?.workStatus,title,studentName,date:dated,term:term?.key||'',kind,status,source,linked,section,labels:{kind,section:sectionLabel,term:term?.label,status:docsTableStatuses[status]||original.status||'غير محدد',source:source==='local'?'هذا الجهاز':'سجل حساب منقول',linked:linked==='linked'?'مرتبط':'غير مرتبط'}};
+  const counselor=docsCounselorTableMeta(original,primaryKey,originalStatus);
+  const homeCategory=counselor.type||({plans:'programs',committees:'committees',measure:'measure',cases:'cases',behavior:'behavior'})[section]||(/تقرير|توثيق|ملف الإنجاز/u.test(kind)?'reports':'other');
+  const homeDraft=String(original.status||'').normalize('NFKC').replace(/[\u064b-\u065fـ]/gu,'').trim().toLowerCase();
+  return {original,metadataId,counselor,homeCategory,homeDraft:/^(draft|مسود[هة])$/u.test(homeDraft),originalStatus,properties:docsTableMeta.workColumnProperties(meta?.workProperties),originalKind,originalStatusLabel,editKind:meta?.workKind,editStatus:meta?.workStatus,title,studentName,date:dated,term:term?.key||'',kind,status,source,linked,section,labels:{kind,section:sectionLabel,term:term?.label,status:docsTableStatuses[status]||original.status||'غير محدد',source:source==='local'?'هذا الجهاز':'سجل حساب منقول',linked:linked==='linked'?'مرتبط':'غير مرتبط'}};
  }).sort((a,b)=>b.date.localeCompare(a.date)||a.title.localeCompare(b.title,'ar'));
- },
+}
+let docsTableVisit=null,docsHomeSummaryUi=null;
+docsWorksTableInstance=window.docsWorkTable.mountWorkTable({
+ root:docsWorksTableElement,readToday:()=>docsChronologyKey(hijriToday()),readColumns:()=>docsTableMetaDb===db&&docsTableMetaOwner===activeUser?docsTableColumnConfig:null,saveColumns:docsSaveColumnConfig,saveProperty:docsSaveColumnProperty,canTrash:row=>Boolean(docsWorkTrashTarget(row.original)),trashScope:row=>docsWorkTrashTarget(row.original)?.scope,trashRow:docsWorkTrashChange,listTrash:docsWorkTrashList,restoreRow:entry=>docsWorkTrashChange(entry,true),saveRowMetadata:docsSaveTableMetadata,saveBatch:docsApplyWorkTableBatch,canEditMetadata:()=>docsTableMetaReady&&docsTableMetaDb===db&&docsTableMetaOwner===activeUser,storage:localStorage,key:()=>activeUser?'docs-work-table-v1:'+activeUser+':':'',
+ readRows:docsReadWorkTableRows,
  openRow:row=>{if(activeUser&&db)docsWorkOpen(row)},
  newWork:()=>docsOpenWorkComposer(),
  coverage:()=>guidanceLoadInFlight?'جارٍ تحميل سجلات الحساب':guidanceLoadError?'قد تكون بعض سجلات الحساب غير متاحة':'بحسب السجلات المتاحة لهذا الحساب',
@@ -9117,6 +9122,10 @@ workspaceGoto=function(target){
   docsWorksTableInstance.refresh();
  }else if(!['article','forms'].includes(activeWorkspace)&&location.pathname===docsWorkTablePath){
   history.replaceState(history.state,'','/'+location.search+location.hash);
+ }
+ if(activeWorkspace==='home'){
+  docsWorksTableInstance.leaveHomeScope();
+  docsHomeSummaryUi?.refresh();
  }
 };
 const docsHubNewKinds=[
@@ -9222,7 +9231,7 @@ docsContactMenuButton.id='docsContactMenuButton';fixedMenu.querySelector('.docs-
 const fixedHeader=document.querySelector('header.top');
 const fixedHome=fixedHeader.querySelector('.brand .logo');
 fixedHome.id='docsFixedHome';fixedHome.setAttribute('role','button');fixedHome.tabIndex=0;fixedHome.setAttribute('aria-label','مستندات الذات، العودة للرئيسية');
-fixedHome.onclick=()=>{if(!activeUser)return;fixedMenu.open=false;docsOpenWorksTable()};
+fixedHome.onclick=()=>{if(!activeUser||!docsCanReplaceEditor())return;fixedMenu.open=false;workspaceGoto('home')};
 const docsSectionsMenuButton=document.createElement('button');docsSectionsMenuButton.type='button';docsSectionsMenuButton.id='docsSectionsMenu';docsSectionsMenuButton.textContent='الأقسام والأدوات';
 docsSectionsMenuButton.onclick=()=>{if(docsCanReplaceEditor()){fixedMenu.open=false;workspaceGoto('home')}};
 fixedMenu.querySelector('nav').prepend(docsSectionsMenuButton);
@@ -10207,10 +10216,21 @@ editorialHome.querySelector('h1').textContent='مستندات الذات';editor
 const primaryHomeFrame=document.createElement('section');primaryHomeFrame.id='docsPrimaryHomeFrame';primaryHomeFrame.className='docs-section-frame';primaryHomeFrame.setAttribute('aria-labelledby','docsPrimaryHomeTitle');
 primaryHomeFrame.innerHTML='<h2 class="docs-frame-title" id="docsPrimaryHomeTitle">الأقسام الرئيسية</h2>';
 compactHomeGrid.removeAttribute('aria-label');primaryHomeFrame.append(compactHomeGrid);
+const docsHomeSummary=document.createElement('section');docsHomeSummary.id='docsWorkHomeSummary';docsHomeSummary.className='docs-section-frame';docsHomeSummary.hidden=true;
+docsHomeSummaryUi=window.docsWorkTable.mountWorkHomeSummary({
+ root:docsHomeSummary,periods:docsPortfolioTerms,
+ currentPeriod:()=>{const day=docsChronologyKey(hijriToday());return docsPortfolioTerms.find(t=>t.start<=day&&day<=t.end)?.key||'all';},
+ readRows:docsReadWorkTableRows,readToday:()=>docsChronologyKey(hijriToday()),isReady:()=>Boolean(activeUser&&db&&!docsSessionLeaving),
+ coverage:term=>(guidanceLoadInFlight?'جارٍ تحميل سجلات الحساب؛ الأعداد مؤقتة.':guidanceLoadError?'الأعداد من السجلات المتاحة حاليًا.':'الأعداد من السجلات المتاحة لهذا الحساب.')+(term==='all'?'':' لا يشمل الفصل السجلات بلا تاريخ هجري محدد.'),
+ openTable:scope=>{if(docsOpenWorksTable())docsWorksTableInstance.fromHome({...scope,periodLabel:docsPortfolioTerms.find(t=>t.key===scope.term)?.label||'جميع الفترات'});}
+});
+document.addEventListener('athat-docs-login',()=>{docsHomeSummaryUi.clear();if(activeWorkspace==='home'){docsHomeSummaryUi.refresh();docsLoadTableMetadata().catch(()=>{});}});
+document.addEventListener('athat-docs-logout',()=>docsHomeSummaryUi.clear());
+
 function applyEditorialHome(){
  applyMobileWorkspace();
  mobileHome.prepend(editorialHome);
- editorialHome.append(primaryHomeFrame,docsProfessionalQuick);workspacePages.followup.prepend(editorialSummary);editorialUtilities.append(mobileRecent,orangeSearch);editorialHome.querySelector('.docs-editorial-links').prepend(editorialCreate);workspacePages.documents.prepend(categoryPanel);
+ editorialHome.prepend(docsHomeSummary);editorialHome.append(primaryHomeFrame,docsProfessionalQuick);workspacePages.followup.prepend(editorialSummary);editorialUtilities.append(mobileRecent,orangeSearch);editorialHome.querySelector('.docs-editorial-links').prepend(editorialCreate);workspacePages.documents.prepend(categoryPanel);
  editorialUtilities.append(originalHero,orangeHomeGrid,orangeCreate,mobileWork);editorialUtilities.hidden=true;
  workspacePages.followup.append(premiumMetrics,dailyBrief,commandCenter,workCenter,followupCenter);
  // One visible destination for each service. Keep legacy elements mounted for compatibility.

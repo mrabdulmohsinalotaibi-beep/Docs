@@ -180,3 +180,23 @@
 #docsWorksTable .work-counselor-count,#docsWorksTable .work-counselor-drilldown{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:start;padding:6px 10px;overflow-wrap:anywhere}
 #docsWorksTable .work-counselor-drilldown{min-height:44px}
 #docsWorksTable .work-counselor-count strong,#docsWorksTable .work-counselor-drilldown strong{white-space:nowrap}
+
+#docsWorkHomeSummary{box-sizing:border-box;width:100%;max-width:960px;margin-inline:auto}
+#docsWorkHomeSummary[hidden],#docsWorkHomeDetail[hidden]{display:none!important}
+#docsWorkHomeSummary .docs-summary-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 10px;margin-block-end:8px}
+#docsWorkHomeSummary .docs-summary-top h2{margin:0;font-size:clamp(16px,3.3vw,21px);line-height:1.4}
+#docsWorkHomeSummary select{max-width:100%;min-height:38px;font:inherit;border:1px solid var(--hulul-line,#c6a88d);border-radius:8px;padding-inline:8px;background:var(--hulul-surface,#f9f3e9);color:var(--hulul-text,#46321e)}
+.docs-summary-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media(min-width:700px){.docs-summary-cards{grid-template-columns:repeat(4,minmax(0,1fr))}}
+#docsWorkHomeSummary .docs-summary-cards button{--metric-ink:#3f594b;display:grid;justify-items:start;gap:2px;min-width:0;min-height:60px;border:1px solid color-mix(in srgb,var(--metric-ink) 46%,transparent);border-inline-start-width:3px;border-radius:10px;color:var(--metric-ink);background:color-mix(in srgb,var(--metric-ink) 9%,#fffaf3);padding:6px 10px;font:inherit;text-align:start}
+#docsWorkHomeSummary [data-home-metric=active]{--metric-ink:#245b59!important}
+#docsWorkHomeSummary [data-home-metric=draft]{--metric-ink:#634d73!important}
+#docsWorkHomeSummary [data-home-metric=followup]{--metric-ink:#8b501d!important}
+#docsWorkHomeSummary .docs-summary-cards strong{font-size:clamp(19px,4vw,25px);line-height:1.15;font-variant-numeric:tabular-nums}
+#docsWorkHomeSummary .docs-summary-cards span{font-size:clamp(12px,2.8vw,15px);font-weight:700}
+#docsWorkHomeSummary .docs-summary-cards button[aria-expanded=true]{outline:2px solid var(--metric-ink);outline-offset:-2px}
+#docsWorkHomeSummary .docs-summary-detail{border:1px solid var(--hulul-line,#c6a88d);border-radius:10px;margin-block-start:10px;padding:8px 10px}
+#docsWorkHomeSummary .docs-summary-detail h3{font-size:16px;margin:0 0 6px}
+#docsWorkHomeSummary .docs-summary-breakdown{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));gap:6px;margin-block-end:7px}
+#docsWorkHomeSummary .docs-summary-breakdown button{display:flex;justify-content:space-between;align-items:center;gap:6px;min-height:42px;padding:6px 9px;color:inherit;background:transparent;border:1px solid var(--hulul-line,#c6a88d);border-radius:7px;font:inherit;text-align:start}
+#docsWorkHomeSummary .docs-summary-coverage{font-size:12px;margin:6px 0 0}
