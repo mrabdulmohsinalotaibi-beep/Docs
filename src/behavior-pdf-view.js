@@ -155,13 +155,15 @@ function docsOpenBehaviorPdf(onlyStudent=''){
     const studentId=x.chosen();return studentId&&api.behaviorPdfMatches(x.row,roster).some(s=>s.key===studentId)?[{studentId,row:x.row}]:[];
    });
    if(!records.length){show('ما فيه صف جاهز. راجع المطابقة والتاريخ في المعاينة.');return;}
+   const omitted=input.length-records.length;
+   if(omitted&&!confirm('سيُحفظ فقط '+records.length+' من '+input.length+' صفًا قبل فحص التكرار. لن تُحفظ '+omitted+' صفوف غير مطابقة أو غير محددة. هل تريد المتابعة؟'))return;
    setBusy(true);create.disabled=true;
    try{
     const result=await repo().create(records,{confirmed:true});
     if(!unlocked())return;
-    if(!result.added.length){await openList('كل الصفوف المختارة موجودة من قبل في مسودات السلوك.');return;}
+    if(!result.added.length){await openList('لم تُنشأ مسودات جديدة · مكرر '+result.skipped+' · لم يُستورد '+omitted+' · الإجمالي '+input.length+'.');return;}
     drafts=await repo().list();
-    if(unlocked())openDraft(result.added[0], 'تم إنشاء '+result.added.length+' مسودة · مكرر '+result.skipped+' · لم يُستورد '+(input.length-records.length)+'.');
+    if(unlocked())openDraft(result.added[0], 'تم إنشاء '+result.added.length+' مسودة · مكرر '+result.skipped+' · لم يُستورد '+omitted+' · الإجمالي '+input.length+'.');
    }catch(e){show(e.message||'تعذر حفظ المسودات.');}
    finally{setBusy(false);create.disabled=false;}
   },true);

@@ -215,8 +215,11 @@ export function behaviorPdfPage(content,ops,opNames,view){
    for(let j=0;j<lines.length-1;j++){
     const high=lines[j].at,low=lines[j+1].at;
     if(high-low<5)continue;
-    if(!edges.every(x=>V.some(v=>Math.abs(v.at-x)<1&&bpCoverage(v.segments,low+1,high-1)>.82)))break;
     const values=bpBand(items,edges,high,low);
+    if(!edges.every(x=>V.some(v=>Math.abs(v.at-x)<1&&bpCoverage(v.segments,low+1,high-1)>.82))){
+     if(values.some(Boolean))throw Error('وُجد صف بحدود غير مكتملة. لم تُستورد أي بيانات؛ راجع الكشف.');
+     continue;
+    }
     if(!values.some(Boolean))continue;
     if(!bpRowId(values[0])||!values[1]||!values[4])throw Error('وُجد صف لا يمكن فصله أو التحقق منه. لم تُستورد أي بيانات.');
     result.push(Object.fromEntries(behaviorPdfColumns.map(([key],i)=>[key,values[i]])));

@@ -7,7 +7,8 @@ import {chromium,webkit} from 'playwright-core';
 import worker from '../worker.js';
 import {unlockCaseCipher} from '../src/fieldwork-case-crypto.mjs';
 
-test('behavior PDF from the actual menu creates only local encrypted drafts in row order',{timeout:90000},async()=>{
+for(const partial of [false,true])test((partial?'Partial: ':'')+'borderless behavior PDF from the actual menu creates only local encrypted drafts; ruled replay is a no-op',{timeout:90000},async()=>{
+ const borderless=await readFile(new URL('./fixtures/behavior/synthetic-borderless.pdf',import.meta.url));
  const fixture=await readFile(new URL('./fixtures/behavior/synthetic-report.pdf',import.meta.url));
  const user={id:'usr_behavior_pdf_fixture',name:'حساب تجريبي',schoolName:'مدرسة تجريبية',loginIdentifier:'fixture@example.invalid'};
  const students=[
@@ -15,6 +16,7 @@ test('behavior PDF from the actual menu creates only local encrypted drafts in r
   {key:'beta-2',name:'طالب تجريبي باء',grade:'الثاني المتوسط',classroom:'2',student_no:'test02'},
   {key:'beta-3',name:'طالب تجريبي باء',grade:'الثاني المتوسط',classroom:'3',student_no:'test03'}
  ];
+ if(partial)students.pop();
  const writes=[], assets=new Set();
  const server=createServer(async(req,res)=>{
   try{
@@ -54,12 +56,22 @@ test('behavior PDF from the actual menu creates only local encrypted drafts in r
   await dialog.getByLabel('كلمة مرور تشفير الحالات').fill(password);
   await dialog.getByRole('button',{name:'فتح التشفير',exact:true}).click();
   const upload=dialog.getByLabel('اختيار كشف PDF');
-  await upload.setInputFiles({name:'synthetic.pdf',mimeType:'application/pdf',buffer:fixture});
+  await upload.setInputFiles({name:'synthetic-borderless.pdf',mimeType:'application/pdf',buffer:borderless});
   await dialog.getByRole('heading',{name:'معاينة الصفوف'}).waitFor({timeout:20000});
   assert.equal(await dialog.locator('details').count(),3);
-  assert.equal(await dialog.getByText(/مطابق$/).count(),3);
+  assert.equal(await dialog.getByText(/ · مطابق$/).count(),partial?2:3);
   assert.equal((await localRows()).length,0,'preview must never write');
-  await dialog.getByRole('button',{name:'إنشاء المسودات وفتح الأولى'}).click();
+  const create=dialog.getByRole('button',{name:'إنشاء المسودات وفتح الأولى'});
+  if(partial){
+   let message='';
+   page.once('dialog',async d=>{message=d.message();await d.dismiss();});
+   await create.click();
+   assert.match(message,/2 من 3 صفًا/);
+   assert.equal((await localRows()).length,0,'cancelling partial import must not write');
+   page.once('dialog',d=>d.accept());
+   await create.click();
+   await dialog.getByText(/تم إنشاء 2 مسودة · مكرر 0 · لم يُستورد 1 · الإجمالي 3/).waitFor();
+  }else await create.click();
   await dialog.getByRole('heading',{name:'مسودة · طالب تجريبي ألف'}).waitFor();
   assert.equal(await dialog.getByLabel('التاريخ',{exact:true}).inputValue(),'١٤٤٨/٠٦/٢٠');
   assert.match(await dialog.getByLabel('الوصف',{exact:true}).inputValue(),/شارك في ترتيب ركن القراءة/);
@@ -69,6 +81,16 @@ test('behavior PDF from the actual menu creates only local encrypted drafts in r
   assert.equal(await dialog.getByLabel('درجة المخالفة',{exact:true}).inputValue(),'الأولى');
   assert.equal(await dialog.getByLabel('الحسم',{exact:true}).inputValue(),'١');
   assert.equal(await dialog.getByLabel('ملاحظات',{exact:true}).inputValue(),'');
+  if(partial){
+   await dialog.getByRole('button',{name:'العودة إلى المسودات'}).click();
+   await upload.setInputFiles({name:'same-report.pdf',mimeType:'application/pdf',buffer:fixture});
+   await dialog.getByRole('heading',{name:'معاينة الصفوف'}).waitFor({timeout:20000});
+   page.once('dialog',d=>d.accept());
+   await create.click();
+   await dialog.getByText(/لم تُنشأ مسودات جديدة · مكرر 2 · لم يُستورد 1 · الإجمالي 3/).waitFor();
+   assert.equal((await localRows()).length,2);
+   return;
+  }
   await dialog.getByRole('button',{name:'حفظ والمراجعة التالية'}).click();
   await dialog.getByText(/الفصل: ٣ · صف الكشف: ٣/).waitFor();
   assert.equal(await dialog.getByLabel('التاريخ',{exact:true}).inputValue(),'١٤٤٨/٠٦/٢٢');
@@ -76,7 +98,7 @@ test('behavior PDF from the actual menu creates only local encrypted drafts in r
   await upload.setInputFiles({name:'same-report.pdf',mimeType:'application/pdf',buffer:fixture});
   await dialog.getByRole('heading',{name:'معاينة الصفوف'}).waitFor({timeout:20000});
   await dialog.getByRole('button',{name:'إنشاء المسودات وفتح الأولى'}).click();
-  await dialog.getByText(/موجودة من قبل/).waitFor();
+  await dialog.getByText(/لم تُنشأ مسودات جديدة · مكرر 3 · لم يُستورد 0 · الإجمالي 3/).waitFor();
   await upload.setInputFiles({name:'broken.pdf',mimeType:'application/pdf',buffer:Buffer.from('not a pdf file')});
   await dialog.getByText(/ليس PDF صالحًا/).waitFor();
   const all=await snapshot(),config=all.find(x=>x.id==='fieldwork-cipher-config'),saved=await localRows();
