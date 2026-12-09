@@ -27,7 +27,7 @@ async function fixture(run){
   await page.addInitScript(id=>localStorage.setItem('athat-docs-local-write-consent-v1-'+id,'no'),first);
   await page.goto('http://127.0.0.1:'+server.address().port,{waitUntil:'load'});
   await page.locator('#appMain').waitFor({state:'visible'});
-  if(!await page.locator('#docsWorksTable').isVisible())await page.locator('#docsFixedHome').click();
+  if(!await page.locator('#docsWorksTable').isVisible()){await page.locator('#docsFixedHome').click();await page.locator('#docsOpenWorksTable').click();}
   await page.locator('#docsWorksTable .work-main-action').click();
   await page.locator('#docsNewWorkDialog').getByRole('button',{name:'جميع النماذج',exact:true}).click();
   await page.locator('#templates button').first().click();

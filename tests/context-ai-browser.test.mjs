@@ -35,7 +35,7 @@ test('contextual drafts for minutes and reports require consent and do not modif
   const page=await browser.newPage({viewport:{width:390,height:900},serviceWorkers:'block'});
   page.setDefaultTimeout(6000);
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  await page.goto('http://127.0.0.1:'+server.address().port);
+  await page.goto('http://127.0.0.1:'+server.address().port+'/works');
   await page.locator('#appMain').waitFor({state:'visible'});
   const work=page.locator('#docsWorksTable .work-table-link').filter({hasText:'محضر لجنة تجريبي'});
   await work.click();

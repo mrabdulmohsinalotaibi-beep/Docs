@@ -109,7 +109,7 @@ test('local screen lock settings, shortcut, guarded recovery, and privacy across
     await gate.getByRole('button',{name:'فتح القفل',exact:true}).waitFor({state:'visible'});
     await unlocked();
     await page.evaluate(id=>localStorage.setItem('athat-docs-local-write-consent-v1-'+id,'no'),userA);
-    if(!await page.locator('#docsWorksTable').isVisible())await page.locator('#docsFixedHome').click();
+    if(!await page.locator('#docsWorksTable').isVisible()){await page.locator('#docsFixedHome').click();await page.locator('#docsOpenWorksTable').click();}
   await page.locator('#docsWorksTable .work-main-action').click();
   await page.locator('#docsNewWorkDialog').getByRole('button',{name:'جميع النماذج',exact:true}).click();
     await page.locator('#templates button').first().click();

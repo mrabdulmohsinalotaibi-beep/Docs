@@ -17,7 +17,7 @@ test('compact theme button opens accessible choices and persists selection',{tim
   browser=process.env.DOCS_BROWSER_ENGINE==='webkit'?await webkit.launch():await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage']});
   const page=await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});
   await page.addInitScript(()=>localStorage.setItem('athat-docs-ui-theme-v3','terracotta'));
-  await page.goto('http://127.0.0.1:'+server.address().port,{waitUntil:'load'});
+  await page.goto('http://127.0.0.1:'+server.address().port+'/works',{waitUntil:'load'});
   const canvas=page.locator('body'),table=page.locator('#docsWorksTable');
   await table.waitFor();
   assert.equal(await canvas.getAttribute('data-docs-theme'),'warm-light');

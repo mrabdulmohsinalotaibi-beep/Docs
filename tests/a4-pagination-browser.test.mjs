@@ -115,7 +115,7 @@ test('print official editor preview on phone and tablet without a footer-only pa
   try{
    await page.addInitScript(id=>localStorage.setItem('athat-docs-local-write-consent-v1-'+id,'yes'),user.id);
    await page.goto(origin);await page.locator('#appMain').waitFor({state:'visible'});
-   if(!await page.locator('#docsWorksTable').isVisible())await page.locator('#docsFixedHome').click();
+   if(!await page.locator('#docsWorksTable').isVisible()){await page.locator('#docsFixedHome').click();await page.locator('#docsOpenWorksTable').click();}
   await page.locator('#docsWorksTable .work-main-action').click();
   await page.locator('#docsNewWorkDialog').getByRole('button',{name:'جميع النماذج',exact:true}).click();
    await page.locator('#templates button.template').first().click();

@@ -111,6 +111,8 @@ test('mobile workspace preserves routes, recent originals, account isolation and
    await new Promise((r,j)=>{const tx=db.transaction('documents','readwrite');tx.objectStore('documents').put({id:'mobile-recent-original',title:'مسودة حديثة للحساب الأول',kind:'محضر اجتماع',body:'محتوى تجريبي',fields:{},photos:[],signers:[],status:'مسودة',created:'2026-11-25T09:00:00Z',updated:'2026-11-26T09:00:00Z'});tx.oncomplete=r;tx.onerror=()=>j(tx.error)});db.close();
   });
   await page.reload({waitUntil:'load'});
+  await page.locator('#docsWorkHomeSummary').waitFor({state:'visible'});
+  await page.locator('#docsOpenWorksTable').click();
   const recent=page.locator('#docsWorksTable .work-table-link').filter({hasText:'مسودة حديثة للحساب الأول'});
   await recent.waitFor({state:'visible'});
   assert.match(await recent.innerText(),/مسودة حديثة للحساب الأول/);
