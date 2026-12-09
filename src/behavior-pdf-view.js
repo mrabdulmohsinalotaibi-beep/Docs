@@ -65,7 +65,7 @@ function docsOpenBehaviorPdf(onlyStudent=''){
   }
   if(!unlocked()||!liveRoster().length)throw Error('دليل الطلاب غير متاح. افتحه أولًا ليتمكن الموقع من مطابقة الاسم والصف والفصل.');
  }
- function readNotice(){return 'يدعم الكشف النصي الأصلي بجدول مؤطّر. الملف وصفوفه تُقرأ على جهازك فقط. لا تعتمد مسودة قبل مقارنتها بالكشف.';}
+ function readNotice(){return 'يتعرّف على عناوين الأعمدة في كشف السلوك النصّي، حتى لو ما فيه إطار كامل. الملف وصفوفه تُقرأ على جهازك فقط. لا تعتمد مسودة قبل مقارنتها بالكشف.';}
  async function openList(message=''){
   if(!unlocked())return;
   const k=++ticket;activeEdit=null;dirty=false;rows=[];body.replaceChildren();show('جارٍ فتح قائمة المسودات…');
@@ -96,7 +96,7 @@ function docsOpenBehaviorPdf(onlyStudent=''){
   const k=++ticket;setBusy(true);show('جارٍ قراءة الكشف محليًا ومطابقة الصفوف…');body.replaceChildren();
   let task,timer;
   try{
-   await ensureRoster();const data=new Uint8Array(await file.arrayBuffer());
+   const data=new Uint8Array(await file.arrayBuffer());
    if(!unlocked()||k!==ticket)return;
    if(String.fromCharCode(...data.slice(0,5))!=='%PDF-')throw Error('هذا الملف ليس PDF صالحًا.');
    const mod=await import('/behavior-pdf-6.5.438/pdf.min.mjs');
@@ -110,8 +110,8 @@ function docsOpenBehaviorPdf(onlyStudent=''){
     for(let i=1;i<=pdf.numPages;i++){
      if(!unlocked()||k!==ticket)return [];
      const page=await pdf.getPage(i);const content=await page.getTextContent({disableNormalization:true});
-     const operators=await page.getOperatorList();
-     result.push(...api.behaviorPdfPage(content.items,operators,mod.OPS));
+     const operators=await page.getOperatorList().catch(()=>null);
+     result.push(...api.behaviorPdfPage(content.items,operators,mod.OPS,page.view));
      page.cleanup();
      if(result.length>500)throw Error('الحد الأقصى ٥٠٠ صف في الملف الواحد.');
     }
@@ -119,14 +119,15 @@ function docsOpenBehaviorPdf(onlyStudent=''){
    };
    rows=await Promise.race([parsing(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('انتهت مهلة قراءة الملف. جرّب كشفًا بعدد صفحات أقل.')),30000);})]);
    if(!unlocked()||k!==ticket){rows=[];return;}
-   renderPreview(rows);
+   let rosterReady=true;try{await ensureRoster();}catch{rosterReady=false;}
+   if(unlocked()&&k===ticket)renderPreview(rows,rosterReady);
   }catch(e){
-   if(unlocked()&&k===ticket)await openList(e.message?.startsWith('تعذّرت')||e.message?.startsWith('ال')||e.message?.startsWith('وُجد')||e.message?.startsWith('دليل')||e.message?.startsWith('اختر')||e.message?.startsWith('انتهت')||e.message?.startsWith('هذا')?e.message:'تعذرت قراءة الكشف. اختر PDF نصيًا أصليًا بجدول واضح.');
+   if(unlocked()&&k===ticket)await openList(e.message?.startsWith('تعذّرت')||e.message?.startsWith('ال')||e.message?.startsWith('وُجد')||e.message?.startsWith('دليل')||e.message?.startsWith('اختر')||e.message?.startsWith('انتهت')||e.message?.startsWith('هذا')?e.message:'تعذرت قراءة الكشف. اختر PDF نصيًا بعناوين أعمدة واضحة.');
   }finally{clearTimeout(timer);if(reader===task)reader=null;if(task)await task.destroy().catch(()=>{});setBusy(false);}
  }
- function renderPreview(input){
+ function renderPreview(input,rosterReady=true){
   if(!unlocked())return;
-  body.replaceChildren();show('هذه معاينة من الكشف. ما حُفظ شيء حتى الآن.');
+  body.replaceChildren();show(rosterReady?'هذه معاينة من الكشف. ما حُفظ شيء حتى الآن.':'تمت قراءة الكشف، لكن دليل الطلاب غير متاح للمطابقة. افتح دليل الطلاب ثم أعد المحاولة. لم يُحفظ شيء.');
   const choices=[],list=section();
   list.append(heading('معاينة الصفوف'),explain('راجع مطابقة الهوية قبل الحفظ. الصف غير المطابق أو بلا تاريخ صالح لا يتحول إلى مسودة.'));
   for(const [idx,row] of input.entries()){
