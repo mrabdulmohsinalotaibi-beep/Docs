@@ -10,7 +10,7 @@ const bpDigits=v=>bpText(v).replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)-(c
 const bpCanon=v=>bpDigits(v).replace(/[أإآٱ]/g,'ا').replace(/[ىی]/g,'ي').replace(/[ـ\p{M}]/gu,'').replace(/\s+/g,' ').trim();
 const bpHeader=v=>bpCanon(v).replace(/\s/g,'');
 const bpRowId=v=>/^\d{1,5}$/.test(bpDigits(v));
-const bpProblem='تعذّرت قراءة حدود كشف السلوك أو عناوينه. اختر PDF نصيًا أصليًا بتنسيق الجدول نفسه؛ الصور الممسوحة غير مدعومة.';
+const bpProblem='تعذّرت قراءة أعمدة كشف السلوك بثقة. اختر PDF نصيًا فيه عناوين الجدول؛ الصور الممسوحة غير مدعومة.';
 const bpMultiply=(a,b)=>[a[0]*b[0]+a[2]*b[1],a[1]*b[0]+a[3]*b[1],a[0]*b[2]+a[2]*b[3],a[1]*b[2]+a[3]*b[3],a[0]*b[4]+a[2]*b[5]+a[4],a[1]*b[4]+a[3]*b[5]+a[5]];
 function bpGrid(ops,names){
  const E=[1,0,0,1,0,0],horizontal=[],vertical=[],stack=[];
@@ -99,14 +99,105 @@ function bpBand(items,edges,top,bottom){
  }
  return row.map(bpCell);
 }
-export function behaviorPdfPage(content,ops,opNames){
+// Fallback for exports without a complete grid. Infer only the known, ordered RTL
+// headers; reject overlapping text, unanchored identity cells and ambiguous rows.
+function bpHeaderOnly(items,view,V){
+ if(!Array.isArray(view)||view.length!==4||!view.every(Number.isFinite)||view[2]-view[0]<230)return null;
+ const labels=behaviorPdfColumns.map(([,label])=>bpHeader(label));
+ const lines=bpCluster(items.filter(i=>i.text.trim()&&!bpMark.test(i.text)).map(i=>[i.y,i]),1.6)
+  .sort((a,b)=>b.at-a.at).map(g=>({y:g.at,items:g.segments.map(x=>x[1]).sort((a,b)=>a.x-b.x)}));
+ // A typical extract spreads its heading across one to three baselines.
+ const aliases=labels.map((v,i)=>i===1?[v,bpHeader('اسم الطالب')]:[v]);
+ const acceptedFragments=new Set([...aliases.flat(),...behaviorPdfColumns.flatMap(([,label])=>label.split(' ').map(bpHeader)),'اسم','الطالب']);
+ function findFragments(line){
+  const a=line.items,result=[];
+  for(let i=0;i<a.length;i++){
+   const block=[];
+   for(let j=i;j<Math.min(i+18,a.length);j++){
+    if(j>i&&a[j].x-a[j-1].x-a[j-1].w>Math.max(7,a[j].h))break;
+    block.push(a[j]);const t=bpHeader(bpJoinLine(block));
+    if(acceptedFragments.has(t))result.push({t,x:block[0].x,z:a[j].x+a[j].w,y:line.y,parts:[...block]});
+   }
+  }
+  return result;
+ }
+ const fragments=lines.slice(0,45).map(findFragments);
+ for(let i=0;i<fragments.length;i++){
+  const top=lines[i].y, f=fragments.slice(i,i+3).flat().filter(x=>top-x.y<=24);
+  if(!f.some(h=>h.y===top&&h.t===labels[0])||f.length>220)continue;
+  const candidates=aliases.map(keys=>{
+   const out=f.filter(h=>keys.includes(h.t));
+   for(const a of f)for(const b of f){
+    if(a.y<=b.y||a.y-b.y>13||!keys.includes(a.t+b.t))continue;
+    if(Math.abs((a.x+a.z-b.x-b.z)/2)>Math.max(7,(a.z-a.x+b.z-b.x)/3))continue;
+    out.push({x:Math.min(a.x,b.x),z:Math.max(a.z,b.z),y:b.y,parts:[...a.parts,...b.parts]});
+   }
+   return out;
+  });
+  if(candidates.some(a=>!a.length))continue;
+  const fitted=[];let tries=0;
+  const visit=(j,chosen)=>{
+   if(++tries>1000||fitted.length>1)return;
+   if(j===labels.length){fitted.push(chosen);return;}
+   for(const h of candidates[j])if(!j||h.z<=chosen[j-1].x+.15)visit(j+1,[...chosen,h]);
+  };
+  visit(0,[]);if(fitted.length!==1||tries>1000)continue;
+  const header=fitted[0].slice().reverse(),bottom=Math.min(...header.map(h=>h.y));
+  const dataLines=lines.filter(l=>l.y<bottom-2);
+  // A known footer is not a continuation of the last report row.
+  const footer=dataLines.at(-1);
+  if(dataLines.length>1&&dataLines.at(-2).y-footer.y>18&&/^(هذا نموذج غير رسمي|صفحه [0-9]|تمت الطباعه|تاريخ الطباعه)/.test(bpCanon(bpJoinLine(footer.items))))dataLines.pop();
+  const occupied=[];
+  for(const l of dataLines){
+   let run=null;
+   for(const g of l.items){
+    if(run&&g.x-run[1]<1.2)run[1]=Math.max(run[1],g.x+g.w);
+    else{run=[g.x,g.x+g.w];occupied.push(run);}
+   }
+  }
+  occupied.sort((a,b)=>a[0]-b[0]);
+  const edges=[view[0]];
+  for(let j=1;j<header.length;j++){
+   const lo=header[j-1].z,hi=header[j].x,mid=(lo+hi)/2;
+   const boundaries=V.filter(v=>lo+.2<v.at&&v.at<hi-.2&&bpCoverage(v.segments,bottom-2,top+2)>.75);
+   if(boundaries.length===1){edges.push(boundaries[0].at);continue;}
+   let start=lo,best=null,score=Infinity;
+   const gap=end=>{if(end-start<1.4)return;const x=Math.max(start+.6,Math.min(end-.6,mid)),d=Math.abs(x-mid);if(d<score){best=x;score=d;}};
+   for(const [x,y] of occupied){if(y<lo)continue;if(x>hi)break;gap(x-.25);start=Math.max(start,y+.25);}
+   gap(hi);if(best===null)break;
+   edges.push(best);
+  }
+  edges.push(view[2]);if(edges.length!==13||edges.some((x,j)=>j&&x-edges[j-1]<7))continue;
+  const records=[];let last=null,lastY=bottom;let serial=0;
+  for(const line of dataLines){
+   const cells=bpBand(line.items,edges,line.y+2,line.y-2);
+   if(!cells.some(Boolean))continue;
+   const [id,name,grade,room,type]=cells;
+   if(bpRowId(id)&&name&&grade&&room&&type){
+    const value=Number(bpDigits(id));
+    if(value<=serial)throw Error(bpProblem);
+    if(records.length===0&&bottom-line.y>45)throw Error(bpProblem);
+    if(last&&!behaviorPdfDate(last[9],x=>x))throw Error(bpProblem);
+    last=cells;serial=value;records.push(last);
+   }else{
+    if(!last||lastY-line.y>Math.max(15,line.items[0].h*2.15)||cells.some((c,j)=>c&&![6,7,9,10,11].includes(j)))throw Error(bpProblem);
+    for(const j of [6,7,9,10,11])if(cells[j])last[j]+=(last[j]?'\n':'')+cells[j];
+   }
+   lastY=line.y;
+  }
+  if(!last||!behaviorPdfDate(last[9],x=>x))throw Error(bpProblem);
+  return records.map(values=>Object.fromEntries(behaviorPdfColumns.map(([key],i)=>[key,values[i]])));
+ }
+ return null;
+}
+export function behaviorPdfPage(content,ops,opNames,view){
  if(!Array.isArray(content)||content.length>50000)throw Error('عدد النصوص داخل الصفحة أكبر من الحد المدعوم.');
  const items=content.flatMap((i,order)=>{
   if(typeof i.str!=='string'||!i.transform||Math.abs(i.transform[1])>.2||Math.abs(i.transform[2])>.2)return [];
   const x=i.transform[4],y=i.transform[5],w=i.width,h=Math.abs(i.height)||Math.abs(i.transform[3]);
   return [x,y,w,h].every(Number.isFinite)&&w>=0?[{x,y,w,h,order,text:i.str.normalize('NFKC')}]:[];
  });
- const {horizontal,vertical}=bpGrid(ops,opNames);
+ const {horizontal,vertical}=ops?bpGrid(ops,opNames):{horizontal:[],vertical:[]};
  const H=bpCluster(horizontal).sort((a,b)=>b.at-a.at),V=bpCluster(vertical);
  if(H.length>1400||V.length>1400)throw Error('عدد خطوط الجدول أكبر من الحد المدعوم.');
  for(let k=0;k<H.length-1;k++){
@@ -124,8 +215,11 @@ export function behaviorPdfPage(content,ops,opNames){
    for(let j=0;j<lines.length-1;j++){
     const high=lines[j].at,low=lines[j+1].at;
     if(high-low<5)continue;
-    if(!edges.every(x=>V.some(v=>Math.abs(v.at-x)<1&&bpCoverage(v.segments,low+1,high-1)>.82)))break;
     const values=bpBand(items,edges,high,low);
+    if(!edges.every(x=>V.some(v=>Math.abs(v.at-x)<1&&bpCoverage(v.segments,low+1,high-1)>.82))){
+     if(values.some(Boolean))throw Error('وُجد صف بحدود غير مكتملة. لم تُستورد أي بيانات؛ راجع الكشف.');
+     continue;
+    }
     if(!values.some(Boolean))continue;
     if(!bpRowId(values[0])||!values[1]||!values[4])throw Error('وُجد صف لا يمكن فصله أو التحقق منه. لم تُستورد أي بيانات.');
     result.push(Object.fromEntries(behaviorPdfColumns.map(([key],i)=>[key,values[i]])));
@@ -134,6 +228,8 @@ export function behaviorPdfPage(content,ops,opNames){
    return result;
   }
  }
+ const inferred=bpHeaderOnly(items,view,V);
+ if(inferred)return inferred;
  throw Error(bpProblem);
 }
 export function behaviorPdfDate(v,hijri){
