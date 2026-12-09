@@ -9,6 +9,7 @@ export const WORK_TABLE_FIELDS=Object.freeze({
 });
 export const WORK_TABLE_OPS=Object.freeze({is:'يعرض','is-not':'يستبعد',before:'قبل',after:'بعد',empty:'بدون قيمة','one-of':'اختيارات العمود'});
 const WORK_TABLE_MAX_PICKED=500;
+export const WORK_TABLE_BATCH_LIMIT=1000;
 function workTableRuleActive(rule){return rule.op==='empty'||(rule.op==='one-of'?Boolean(rule.values?.length):Boolean(rule.value));}
 function workFieldDefinition(field,columns,unknown=false){
  if(Object.hasOwn(WORK_TABLE_FIELDS,field))return WORK_TABLE_FIELDS[field];
@@ -365,7 +366,7 @@ export function mountWorkTable({root,storage,key,readRows,openRow,newWork,openLi
  const moreTools=button('المزيد ⋯',()=>{
   toolsDialog.replaceChildren(dialogTop(h('h3','أدوات الجدول'),toolsDialog),
    ...(openList?[button('عرض القائمة',()=>{toolsDialog.close();openList()})]:[]),button('عرض للزيارة',()=>{toolsDialog.close();visit(visible)}),
-   ...(saveBatch&&canEditMetadata?.()?[button('تحديد صفوف',()=>{toolsDialog.close();view='table';selecting=true;renderRows();selectionBar.querySelector('button')?.focus()})]:[]),
+   ...(saveBatch&&canEditMetadata?.()?[button('تحديد صفوف',()=>{toolsDialog.close();view='table';selecting=true;renderRows();selectionBar.querySelector('button:not(:disabled)')?.focus()})]:[]),
    ...(listTrash?[button('سلة المحذوفات',()=>{toolsDialog.close();showTrash()})]:[]));
   toolsDialog.showModal();
  },'btn work-mobile-tool');
@@ -815,19 +816,35 @@ export function mountWorkTable({root,storage,key,readRows,openRow,newWork,openLi
   };
   presentationDialog.replaceChildren(dialogTop(h('h3','إعدادات العرض'),presentationDialog),form);presentationDialog.showModal();
  }
- function currentSelection(){
-  const map=new Map(visible.filter(row=>row.metadataId).map(row=>[row.metadataId,row]));
+ function selectableResults(){return new Map(visible.filter(row=>row.metadataId).map(row=>[row.metadataId,row]));}
+ function currentSelection(map=selectableResults()){
   for(const id of selectedRows)if(!map.has(id))selectedRows.delete(id);
   return [...selectedRows].map(id=>map.get(id));
  }
  function updateSelection(){
-  const selected=currentSelection();
-  selectionBar.replaceChildren();selectionBar.hidden=view!=='table'||(!selecting&&!batchUndo);
+  const scope=selectableResults(),selected=currentSelection(scope);
+  const filtered=Boolean(homeScope||quickStatus||counselorFilter||search.trim()||state.rules.some(r=>fieldDef(r.field)&&workTableRuleActive(r)));
+  const offer=Boolean(saveBatch&&canEditMetadata?.()&&(selecting||filtered)&&scope.size);
+  selectionBar.replaceChildren();selectionBar.hidden=view!=='table'||(!selecting&&!batchUndo&&!offer);
   if(selectionBar.hidden)return;
+  if(offer){
+   const all=button(filtered?'تحديد نتائج الفلتر':'تحديد جميع الأعمال',()=>{
+    if(batchWorking||!ownerKey||ownerKey!==key()||!canEditMetadata?.())return;
+    const matching=selectableResults();
+    if(matching.size>WORK_TABLE_BATCH_LIMIT){editStatus.textContent='الحد '+digits(WORK_TABLE_BATCH_LIMIT)+' سجل في الدفعة. ضيّق الفلتر أولًا.';return;}
+    selecting=true;selectedRows.clear();
+    for(const id of matching.keys())selectedRows.add(id);
+    editStatus.textContent=matching.size<visible.length?'حُددت السجلات القابلة للتعديل فقط.':'';
+    renderRows();selectionBar.querySelector('.primary:not(:disabled)')?.focus({preventScroll:true});
+   });
+   all.disabled=batchWorking||selected.length===scope.size;
+   selectionBar.append(all);
+  }
   if(selecting){
    selectionBar.append(h('span',selected.length?'محدد '+digits(selected.length)+' سجل':'حدد السجلات اللي تبي تعدّلها'));
    const edit=button('تعديل المحدد',openBatch,'primary');edit.disabled=!selected.length||batchWorking||!canEditMetadata?.();
-   selectionBar.append(edit,button('إلغاء التحديد',()=>{selecting=false;selectedRows.clear();renderRows();moreTools.focus({preventScroll:true})}));
+   const cancel=button('إلغاء التحديد',()=>{selecting=false;selectedRows.clear();renderRows();(selectionBar.querySelector('button')||moreTools).focus({preventScroll:true})});
+   cancel.disabled=batchWorking;selectionBar.append(edit,cancel);
   }
   if(batchUndo){
    const undo=button('تراجع عن آخر تعديل جماعي',async()=>{
@@ -843,7 +860,7 @@ export function mountWorkTable({root,storage,key,readRows,openRow,newWork,openLi
   }
  }
  function openBatch(){
-  const owner=ownerKey,selected=currentSelection();if(!owner||owner!==key()||!selected.length||batchWorking)return;
+  const owner=ownerKey,selected=currentSelection();if(!owner||owner!==key()||!selected.length||batchWorking||!canEditMetadata?.())return;
   const form=h('form'),status=h('p'),preview=h('p'),actions=h('div'),list=h('ul');
   const field=select('الحقل للتعديل الجماعي',[['kind','نوع العمل'],['status','الحالة']],'kind');
   let value;
@@ -1074,7 +1091,7 @@ export function mountWorkTable({root,storage,key,readRows,openRow,newWork,openLi
     check.type='checkbox';check.checked=selectedRows.has(row.metadataId);check.setAttribute('aria-label','تحديد السجل: '+row.title);
     label.className='work-select-row';label.append(check,h('span','تحديد'));
     check.onchange=()=>{
-     if(check.checked&&selectedRows.size>=100){check.checked=false;editStatus.textContent='الحد ١٠٠ سجل في كل دفعة.';return;}
+     if(check.checked&&selectedRows.size>=WORK_TABLE_BATCH_LIMIT){check.checked=false;editStatus.textContent='الحد '+digits(WORK_TABLE_BATCH_LIMIT)+' سجل في كل دفعة.';return;}
      if(check.checked)selectedRows.add(row.metadataId);else selectedRows.delete(row.metadataId);updateSelection();
     };
     titleText.prepend(label);

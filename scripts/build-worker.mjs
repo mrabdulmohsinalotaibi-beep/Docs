@@ -10,7 +10,7 @@ const mobileDensity = await readFile(new URL('src/mobile-density.css', root), 'u
 if(pageSource.split(mobileMarker).length!==2||/<\/style/i.test(mobileDensity))throw Error('Invalid mobile density stylesheet');
 const workTableCSS=await readFile(new URL('src/work-table.css',root),'utf8');
 const workTableSrc=(await readFile(new URL('src/work-table.mjs',root),'utf8')).replace(/^export /gm,'');
-const workTableBundle='window.docsWorkTable=(()=>{'+workTableSrc+';return Object.freeze({mountWorkTable,mountWorkHomeSummary,workTableMetadataId,workTableMetadataValid,workColumnConfig,workColumnSettingsValid,workColumnProperties,workColumnValue,WORK_TABLE_METADATA_KIND,WORK_TABLE_EDITABLE_STATUS});})();';
+const workTableBundle='window.docsWorkTable=(()=>{'+workTableSrc+';return Object.freeze({mountWorkTable,mountWorkHomeSummary,workTableMetadataId,workTableMetadataValid,workColumnConfig,workColumnSettingsValid,workColumnProperties,workColumnValue,WORK_TABLE_METADATA_KIND,WORK_TABLE_EDITABLE_STATUS,WORK_TABLE_BATCH_LIMIT});})();';
 const workTableMarker='<!-- DOCS_WORK_TABLE -->';
 if(pageSource.split(workTableMarker).length!==2||/<\/style/i.test(workTableCSS)||/<\/script/i.test(workTableBundle))throw Error('Invalid work table bundle');
 const pageWithDensity = pageSource.replace(mobileMarker, () => '<style id="docs-mobile-density">'+mobileDensity+'</style>').replace(workTableMarker,()=>'<style>'+workTableCSS+'</style><script>'+workTableBundle+'</script>');

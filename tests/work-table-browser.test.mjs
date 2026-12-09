@@ -608,3 +608,56 @@ test('the signed-in home summary shows private-safe counts and opens the same re
   assert.equal(await summary.locator('#docsWorkHomeDetail').innerText(),'');
  }finally{await browser?.close();await new Promise(ok=>server.close(ok));}
 });
+
+test('select all filtered work across pages with preview, atomic save, undo and scope reset',{timeout:75000},async()=>{
+ const records=Array.from({length:313},(_,i)=>({id:'bulk-'+i,title:(i<200?'مواظبة تجريبية ':'عمل خارج الفلتر ')+i,kind:'متابعة',status:'قيد التنفيذ',hijriDate:'1448/05/18'}));
+ const server=createServer(async(req,res)=>{
+  const path=new URL(req.url,'http://127.0.0.1').pathname;
+  if(path.startsWith('/api/')){
+   res.writeHead(200,{'content-type':'application/json'}).end(JSON.stringify({ok:true,user:{id:owner,name:'حساب اصطناعي',loginIdentifier:'works@example.invalid'},records:[],students:[],peers:[],rows:[],index:[],categories:[],messages:[],hasMore:false}));return;
+  }
+  const r=await worker.fetch(new Request('https://docs.athat.app'+path),{});
+  res.writeHead(r.status,Object.fromEntries(r.headers));res.end(Buffer.from(await r.arrayBuffer()));
+ });
+ await new Promise(ok=>server.listen(0,'127.0.0.1',ok));let browser;
+ try{
+  browser=process.env.DOCS_BROWSER_ENGINE==='webkit'?await webkit.launch():await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage']});
+  const page=await browser.newPage({viewport:{width:390,height:830},serviceWorkers:'block'});
+  const origin='http://127.0.0.1:'+server.address().port;
+  await page.route(url=>url.origin!==origin,route=>route.abort());
+  await page.goto(origin+'/works');await page.locator('#appMain').waitFor({state:'visible'});
+  await page.evaluate(({owner,records})=>new Promise((ok,no)=>{
+   const req=indexedDB.open('athat-docs-unified-v2-'+owner);
+   req.onerror=()=>no(req.error);
+   req.onsuccess=()=>{const conn=req.result,tx=conn.transaction('documents','readwrite');for(const row of records)tx.objectStore('documents').put(row);tx.oncomplete=()=>{conn.close();ok()};tx.onabort=()=>no(tx.error)};
+  }),{owner,records});
+  await page.reload();await page.locator('#appMain').waitFor({state:'visible'});
+  const table=page.locator('#docsWorksTable'),search=table.getByRole('searchbox'),selectAll=table.getByRole('button',{name:'تحديد نتائج الفلتر',exact:true});
+  const batch=table.getByRole('dialog',{name:'معاينة التعديل الجماعي'});
+  const state=()=>page.evaluate(owner=>new Promise((ok,no)=>{
+   const req=indexedDB.open('athat-docs-unified-v2-'+owner);
+   req.onsuccess=()=>{const db=req.result,tx=db.transaction(['cloudSnapshots','documents']);const pass=tx.objectStore('cloudSnapshots').getAll(),docs=tx.objectStore('documents').getAll();
+    tx.oncomplete=()=>{db.close();ok({edited:pass.result.filter(r=>r.id?.startsWith('work-table-meta:local:bulk-')).map(r=>[r.id,r.workStatus]),originals:docs.result.map(r=>r.status)})};tx.onabort=()=>no(tx.error);};req.onerror=()=>no(req.error);
+  }),owner);
+  await search.fill('مواظبة تجريبية');await selectAll.click();
+  assert.equal(await table.locator('tbody input:checked').count(),50);
+  assert.match(await table.locator('.work-selection-bar').innerText(),/محدد ٢٠٠ سجل/);
+  await table.getByRole('button',{name:'عرض المزيد',exact:true}).click();
+  assert.equal(await table.locator('tbody input:checked').count(),100);
+  await search.fill('عمل خارج الفلتر');
+  assert.equal(await table.locator('tbody input:checked').count(),0);
+  assert.equal(await table.getByRole('button',{name:'تعديل المحدد',exact:true}).isDisabled(),true);
+  await search.fill('مواظبة تجريبية');await selectAll.click();
+  await table.getByRole('button',{name:'تعديل المحدد',exact:true}).click();
+  await batch.getByLabel('الحقل للتعديل الجماعي',{exact:true}).selectOption('status');
+  await batch.getByLabel('القيمة الجديدة للجميع',{exact:true}).selectOption('overdue');
+  assert.match(await batch.innerText(),/سيتغير ٢٠٠ من ٢٠٠ سجل محدد/);
+  assert.deepEqual((await state()).edited,[]);
+  await batch.getByRole('button',{name:'اعتماد التعديل الجماعي',exact:true}).click();
+  const undo=table.getByRole('button',{name:'تراجع عن آخر تعديل جماعي',exact:true});await undo.waitFor();
+  const applied=await state();assert.equal(applied.edited.length,200);
+  assert.ok(applied.edited.every(([id,status])=>Number(id.split('bulk-')[1])<200&&status==='overdue'));
+  assert.equal(applied.originals.length,313);assert.ok(applied.originals.every(s=>s==='قيد التنفيذ'));
+  await undo.click();await undo.waitFor({state:'hidden'});assert.deepEqual((await state()).edited,[]);
+ }finally{await browser?.close();await new Promise(ok=>server.close(ok));}
+});

@@ -8883,7 +8883,7 @@ async function docsSaveTableMetadata(row,field,value,propertyId=''){
 async function docsApplyWorkTableBatch(items){
  const owner=activeUser,connection=db;
  if(!docsTableMetaReady||!owner||!connection||!docsTableMetaCurrent(owner,connection))throw Error('افتح حسابك أولًا.');
- if(!Array.isArray(items)||!items.length||items.length>100)throw Error('حدد من سجل واحد إلى ١٠٠ سجل.');
+ if(!Array.isArray(items)||!items.length||items.length>docsTableMeta.WORK_TABLE_BATCH_LIMIT)throw Error('عدد السجلات المحددة خارج الحد المسموح للدفعة.');
  const activeIds=new Set(docsAccountOriginals().map(d=>docsTableMeta.workTableMetadataId(d)).filter(Boolean));
  const field=items[0]?.field,property=field==='kind'?'workKind':field==='status'?'workStatus':'';
  const allowed=v=>typeof v==='string'&&v===v.trim()&&v.length<=(field==='kind'?180:30)&&(field!=='status'||!v||Object.hasOwn(docsTableMeta.WORK_TABLE_EDITABLE_STATUS,v));
