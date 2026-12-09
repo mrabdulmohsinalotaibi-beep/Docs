@@ -76,7 +76,8 @@ test('behavior PDF from the actual menu creates only local encrypted drafts in r
   await upload.setInputFiles({name:'same-report.pdf',mimeType:'application/pdf',buffer:fixture});
   await dialog.getByRole('heading',{name:'معاينة الصفوف'}).waitFor({timeout:20000});
   await dialog.getByRole('button',{name:'إنشاء المسودات وفتح الأولى'}).click();
-  await dialog.getByText(/موجودة من قبل/).waitFor();
+  await dialog.getByText(/لم تُنشأ مسودات جديدة · مكرر 3 · لم يُستورد 0 · الإجمالي 3/).waitFor();
+  assert.equal((await localRows()).length,3,'reimport must not add or remove existing drafts');
   await upload.setInputFiles({name:'broken.pdf',mimeType:'application/pdf',buffer:Buffer.from('not a pdf file')});
   await dialog.getByText(/ليس PDF صالحًا/).waitFor();
   const all=await snapshot(),config=all.find(x=>x.id==='fieldwork-cipher-config'),saved=await localRows();
