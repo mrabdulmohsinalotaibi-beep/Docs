@@ -35,7 +35,8 @@ for(const partial of [false,true])test((partial?'Partial: ':'')+'borderless beha
  try{
   browser=process.env.DOCS_BROWSER_ENGINE==='webkit'?await webkit.launch():await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage']});
   const origin='http://127.0.0.1:'+server.address().port;
-  const page=await browser.newPage({viewport:{width:390,height:830},serviceWorkers:'block'});
+  const page=await browser.newPage({viewport:{width:partial?820:390,height:830},serviceWorkers:'block'});
+  page.setDefaultTimeout(8000);const errors=[];page.on('pageerror',e=>errors.push(e.message));
   const password='only-synthetic-42';
   const external=new Set();page.on('request',r=>{if(!r.url().startsWith(origin))external.add(r.url())});
   await page.goto(origin);
@@ -52,7 +53,21 @@ for(const partial of [false,true])test((partial?'Partial: ':'')+'borderless beha
    r.onerror=()=>reject(r.error);r.onsuccess=()=>{const d=r.result,q=d.transaction('cloudSnapshots').objectStore('cloudSnapshots').getAll();q.onerror=()=>{d.close();reject(q.error)};q.onsuccess=()=>{d.close();resolve(q.result)};};
   }),user.id);
   const localRows=async()=>(await snapshot()).filter(x=>x.caseId?.startsWith('behavior-pdf-'));
-  await open();
+  const linkedDraft=async()=>{
+   await dialog.getByRole('button',{name:'إغلاق',exact:true}).click();
+   await openSections(page);await page.locator('#docsCompactHomeGrid [data-home-group=student-affairs]').click();
+   await page.locator('#workspace-section [data-subsection=students]').click();
+   await page.locator('#workspace-section [data-section-action=main]').click();
+   await page.locator('#studentRoster button').filter({hasText:students[0].name}).click();
+   await page.locator('#student360Detail').getByRole('button',{name:'مسودات سلوك الطالب',exact:true}).click();
+   const linked=page.getByRole('dialog',{name:'مسودات سلوك الطالب'});
+   await linked.getByRole('button',{name:'فتح المسودة',exact:true}).click();
+   await linked.getByRole('heading',{name:'مسودة · '+students[0].name}).waitFor();
+   assert.match(await linked.getByLabel('ملاحظات',{exact:true}).inputValue(),/مراجعة اصطناعية للأولى فقط/);
+   await linked.getByRole('button',{name:'إغلاق',exact:true}).click();
+  };
+  await page.goto(origin+'/works');
+  await page.locator('#docsWorksTable').getByRole('button',{name:'استيراد كشف السلوك PDF',exact:true}).click();await dialog.waitFor();
   await dialog.getByLabel('كلمة مرور تشفير الحالات').fill(password);
   await dialog.getByRole('button',{name:'فتح التشفير',exact:true}).click();
   const upload=dialog.getByLabel('اختيار كشف PDF');
@@ -63,12 +78,17 @@ for(const partial of [false,true])test((partial?'Partial: ':'')+'borderless beha
   assert.equal((await localRows()).length,0,'preview must never write');
   const create=dialog.getByRole('button',{name:'إنشاء المسودات وفتح الأولى'});
   if(partial){
-   let message='';
-   page.once('dialog',async d=>{message=d.message();await d.dismiss();});
-   await create.click();
-   assert.match(message,/2 من 3 صفًا/);
+   const acceptance=dialog.getByRole('checkbox',{name:/أفهم أن الصفوف/});
+   const preview=dialog.locator('#docsBehaviorPdfSummary');
+   assert.match(await preview.textContent(),/صفوف مطابقة أو محددة: 2 .* ستبقى خارج الحفظ: 1/);
+   assert.equal(await create.isDisabled(),true);
+   assert.equal((await localRows()).length,0);
+   await dialog.getByRole('button',{name:'إلغاء المعاينة',exact:true}).click();
    assert.equal((await localRows()).length,0,'cancelling partial import must not write');
-   page.once('dialog',d=>d.accept());
+   await upload.setInputFiles({name:'partial-review.pdf',mimeType:'application/pdf',buffer:borderless});
+   await preview.waitFor();
+   await acceptance.check();
+   assert.equal(await create.isEnabled(),true);
    await create.click();
    await dialog.getByText(/تم إنشاء 2 مسودة · مكرر 0 · لم يُستورد 1 · الإجمالي 3/).waitFor();
   }else await create.click();
@@ -85,10 +105,13 @@ for(const partial of [false,true])test((partial?'Partial: ':'')+'borderless beha
    await dialog.getByRole('button',{name:'العودة إلى المسودات'}).click();
    await upload.setInputFiles({name:'same-report.pdf',mimeType:'application/pdf',buffer:fixture});
    await dialog.getByRole('heading',{name:'معاينة الصفوف'}).waitFor({timeout:20000});
-   page.once('dialog',d=>d.accept());
+   assert.match(await dialog.locator('#docsBehaviorPdfSummary').textContent(),/مكررة لن تُنشأ: 2/);
+   await dialog.getByRole('checkbox',{name:/أفهم أن الصفوف/}).check();
    await create.click();
    await dialog.getByText(/لم تُنشأ مسودات جديدة · مكرر 2 · لم يُستورد 1 · الإجمالي 3/).waitFor();
    assert.equal((await localRows()).length,2);
+   await linkedDraft();
+   assert.deepEqual(errors,[]);
    return;
   }
   await dialog.getByRole('button',{name:'حفظ والمراجعة التالية'}).click();
@@ -139,10 +162,14 @@ for(const partial of [false,true])test((partial?'Partial: ':'')+'borderless beha
    assert.doesNotMatch(write.payload,/طالب تجريبي|behavior-pdf|synthetic\.pdf/);
   }
   assert.deepEqual([...external],[]);
+  await linkedDraft();
+  assert.deepEqual(errors,[]);
   await page.setViewportSize({width:820,height:1100});await page.reload();await open();
   await dialog.getByLabel('كلمة مرور تشفير الحالات').fill(password);
   await dialog.getByRole('button',{name:'فتح التشفير',exact:true}).click();
   await dialog.getByRole('button',{name:'متابعة أول مسودة'}).click();
   await dialog.getByText(/الفصل: ٣ · صف الكشف: ٣/).waitFor();
+  await linkedDraft();
+  assert.deepEqual(errors,[]);
  }finally{await browser?.close();await new Promise(ok=>server.close(ok));}
 });

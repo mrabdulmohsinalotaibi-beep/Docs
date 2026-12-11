@@ -200,3 +200,6 @@
 #docsWorkHomeSummary .docs-summary-breakdown{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));gap:6px;margin-block-end:7px}
 #docsWorkHomeSummary .docs-summary-breakdown button{display:flex;justify-content:space-between;align-items:center;gap:6px;min-height:42px;padding:6px 9px;color:inherit;background:transparent;border:1px solid var(--hulul-line,#c6a88d);border-radius:7px;font:inherit;text-align:start}
 #docsWorkHomeSummary .docs-summary-coverage{font-size:12px;margin:6px 0 0}
+
+#docsWorksTable .work-import-actions{margin-block:8px 12px}
+#docsWorksTable .work-import-actions>button{min-height:44px}

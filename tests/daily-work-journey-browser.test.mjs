@@ -93,7 +93,11 @@ test('daily user journey from creating a program and witness to print and verifi
     await page.locator('#editor.visible').waitFor();
     await page.locator('#docTitle').fill(title);
     assert.equal(await page.locator('#hijriDate').inputValue(),'');
+    await page.locator('#docsProgramExecution').getByText(/احفظ البرنامج أولًا/).waitFor();
+    assert.equal(await page.locator('#docsProgramExecution').getByRole('button',{name:'إنشاء منشور مرتبط',exact:true}).count(),0);
+    assert.equal(await page.getByLabel('تاريخ التنفيذ الفعلي (هجري)',{exact:true}).count(),1);
     await save();
+    await page.locator('#docsProgramExecution').getByRole('button',{name:'إنشاء منشور مرتبط',exact:true}).waitFor();
     await page.locator('#closeEditor').click();
     await go();await choose('unscheduled');await card.waitFor();
     assert.equal(await card.count(),1);
@@ -120,11 +124,13 @@ test('daily user journey from creating a program and witness to print and verifi
     await execution.getByRole('button',{name:'إكمال البرنامج',exact:true}).click();
     await execution.getByRole('status').getByText(/لم يُغيّر وضع البرنامج/).waitFor();
     assert.equal(await page.locator('#docStatus').inputValue(),'قيد التنفيذ');
-    await execution.getByRole('button',{name:'تاريخ التنفيذ',exact:true}).click();
+    assert.doesNotMatch(await execution.getByRole('status').innerText(),/أدخل تاريخ السجل/);
+    assert.match(await execution.getByRole('status').innerText(),/موعد العمل لا يكفي/);
+    await execution.getByRole('button',{name:'حدد التاريخ الآن',exact:true}).click();
     const calendar=page.getByRole('dialog',{name:'اختيار تاريخ هجري'});
     await calendar.locator('.docs-hijri-grid button').first().click();
     assert.equal(await page.locator('#schoolName').inputValue(),'مدرسة تجريبية');
-    await execution.getByRole('button',{name:'توثيق ما نُفّذ',exact:true}).click();
+    await execution.getByRole('button',{name:'أكمل وصف التنفيذ',exact:true}).click();
     const documentation=page.locator('#officialFields [data-field="ما تم تنفيذه"]');
     assert.ok(await documentation.evaluate(el=>document.activeElement===el));
     await verifyExecutionDraft(page,execution,documentation,draftRequests);
@@ -135,6 +141,29 @@ test('daily user journey from creating a program and witness to print and verifi
     await page.locator('#evidencePreview img').first().waitFor({state:'attached'});
     await execution.getByRole('button',{name:'إكمال البرنامج',exact:true}).click();
     await execution.getByRole('status').getByText(/حُفظ البرنامج مكتملًا/).waitFor();
+    const openPoster=execution.getByRole('button',{name:'إنشاء منشور مرتبط',exact:true});
+    await openPoster.click();
+    const poster=page.locator('#docsPosterStudio'),savePoster=poster.getByRole('button',{name:'حفظ المنشور',exact:true}),previewPoster=poster.getByRole('button',{name:'معاينة المنشور',exact:true});
+    await poster.locator('canvas[data-orientation]').waitFor();
+    assert.equal(await poster.locator('[name=programId] option:checked').textContent(),title);
+    const persistedProgramId=await poster.locator('[name=programId]').inputValue();assert.ok(persistedProgramId);
+    assert.ok(await savePoster.evaluate(el=>{const r=el.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight}));
+    await poster.locator('[name=title]').fill('منشور تجريبي مرتبط بالبرنامج');
+    await poster.locator('[name=body]').fill('إرشادات عامة للتجربة: ابدأ التحضير مبكرًا ودوّن مهامك في ورقة.');
+    await poster.locator('[name=evidence]').check();
+    await previewPoster.click();assert.ok(await poster.locator('.docs-poster-preview').evaluate(el=>document.activeElement===el));
+    assert.ok(await savePoster.evaluate(el=>{const r=el.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight}));
+    await savePoster.click();await poster.getByRole('status').getByText(/وأُضيف إلى شواهد البرنامج/).waitFor();
+    await poster.getByRole('button',{name:'إغلاق',exact:true}).click();
+    const linked=execution.getByRole('button',{name:'شاهد: منشور تجريبي مرتبط بالبرنامج',exact:true});
+    await linked.click();assert.equal(await poster.locator('[name=programId]').inputValue(),persistedProgramId);
+    await savePoster.click();await poster.getByRole('status').getByText(/وأُضيف إلى شواهد البرنامج/).waitFor();
+    await poster.getByRole('button',{name:'إغلاق',exact:true}).click();
+    assert.equal(await linked.count(),1);
+    assert.equal(await page.evaluate(async uid=>{
+     const db=await new Promise((ok,no)=>{const r=indexedDB.open('athat-docs-unified-v2-'+uid);r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+     try{return await new Promise((ok,no)=>{const r=db.transaction('documents').objectStore('documents').count();r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}finally{db.close()}
+    },user.id),2,'one program and one linked poster only');
     await execution.getByRole('button',{name:'العودة إلى أعمالي اليوم',exact:true}).click();
     await choose('all');await card.waitFor();
     assert.equal(await card.count(),1);

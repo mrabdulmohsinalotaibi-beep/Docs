@@ -830,6 +830,7 @@ input:focus,select:focus,textarea:focus{outline-color:var(--docs-screen-ink,#155
 #docsDailyReminderNotice p{margin:0;font-weight:650}
 #docsDailyReminderNotice button{min-height:36px}
 html[data-docs-screen-locked] #docsDailyReminderNotice{display:none!important}
+@media screen{body:has(#editor.visible,dialog[open]) #docsDailyReminderNotice{display:none!important}}
 @media print{#docsLiveIndicators,#docsDailyReminderNotice{display:none!important}}
 </style><style id="docs-theme-overrides">
 @media screen {
@@ -2005,7 +2006,7 @@ function docsOpenPoster(record=null,programId=''){
  let saved=record,busy=false,closed=false,logo=null,sharing=false,shareGeneration=0,printingFrame=null;
  const p=docsPosterModel(record?.poster||{title:docsPosterPrograms().find(x=>x.id===programId)?.title,programId,audience:'parents',school:a4Profile.school,date:hijriToday()});
  const dlg=document.createElement('dialog');dlg.id='docsPosterStudio';dlg.className='panel';dlg.dir='rtl';dlg.setAttribute('aria-labelledby','docsPosterStudioTitle');
- dlg.innerHTML='<header class="docs-poster-studio-header"><div><h2 id="docsPosterStudioTitle">منشور توعوي</h2><p class="muted">تصميم التوجيه الأسبوعي · ورقة A4 واحدة</p></div><button type="button" class="btn" data-poster-close>إغلاق</button></header><div class="docs-poster-studio-grid"><form data-poster-form><label>اسم المدرسة الكامل<input name="school" maxlength="100" placeholder="مثال: متوسطة العلاء بن الحضرمي"></label><label>عنوان المنشور<input name="title" maxlength="105" required></label><label>مقدمة قصيرة (اختياري)<input name="intro" maxlength="150"></label><label>نص المنشور<textarea name="body" rows="6" maxlength="850" required></textarea></label><label>تذكير بارز (اختياري)<input name="reminder" maxlength="145"></label><div class="docs-poster-fields"><label>الفئة<select name="audience"></select></label><label>اتجاه الورقة<select name="orientation"><option value="portrait">A4 طولي</option><option value="landscape">A4 عرضي</option></select></label><label>الألوان<select name="palette"></select></label><label>التاريخ الهجري<input name="date" dir="ltr" inputmode="text" maxlength="20" placeholder="1448/07/01"></label></div><label>ربط ببرنامج (اختياري)<select name="programId"></select></label><label class="docs-poster-check"><input type="checkbox" name="evidence"> أضف هذا المنشور إلى شواهد البرنامج</label><small data-poster-evidence-hint class="muted" aria-live="polite"></small><p class="muted">لا تضع أسماء الطلاب أو بياناتهم في المنشور. الحفظ خاص ولا ينشر شيئًا تلقائيًا.</p></form><section aria-label="معاينة المنشور" class="docs-poster-preview"><canvas role="img" aria-label="معاينة المنشور على ورقة A4"></canvas></section></div><p data-poster-status role="status" aria-live="polite"></p><div class="docs-poster-actions"><button type="button" class="primary" data-poster-save>حفظ المنشور</button><button type="button" class="btn" data-poster-share>مشاركة صورة على واتساب</button><button type="button" class="btn" data-poster-pdf>تنزيل PDF</button><button type="button" class="btn" data-poster-print>طباعة A4</button><button type="button" class="btn" data-poster-archive hidden>أضف للأرشيف</button><button type="button" class="btn" data-poster-confirm>تمت المشاركة</button><button type="button" class="btn" data-poster-file hidden>إعادة المحاولة بصورة PNG</button><a class="btn" data-poster-download hidden>تنزيل الصورة</a></div>';
+ dlg.innerHTML='<div class="docs-poster-scroll"><header class="docs-poster-studio-header"><div><h2 id="docsPosterStudioTitle">منشور توعوي</h2><p class="muted">تصميم التوجيه الأسبوعي · ورقة A4 واحدة</p></div><button type="button" class="btn" data-poster-close>إغلاق</button></header><div class="docs-poster-studio-grid"><form data-poster-form><label>اسم المدرسة الكامل<input name="school" maxlength="100" placeholder="مثال: متوسطة العلاء بن الحضرمي"></label><label>عنوان المنشور<input name="title" maxlength="105" required></label><label>مقدمة قصيرة (اختياري)<input name="intro" maxlength="150"></label><label>نص المنشور<textarea name="body" rows="6" maxlength="850" required></textarea></label><label>تذكير بارز (اختياري)<input name="reminder" maxlength="145"></label><div class="docs-poster-fields"><label>الفئة<select name="audience"></select></label><label>اتجاه الورقة<select name="orientation"><option value="portrait">A4 طولي</option><option value="landscape">A4 عرضي</option></select></label><label>الألوان<select name="palette"></select></label><label>التاريخ الهجري<input name="date" dir="ltr" inputmode="text" maxlength="20" placeholder="1448/07/01"></label></div><label>ربط ببرنامج (اختياري)<select name="programId"></select></label><label class="docs-poster-check"><input type="checkbox" name="evidence"> أضف هذا المنشور إلى شواهد البرنامج</label><small data-poster-evidence-hint class="muted" aria-live="polite"></small><p class="muted">لا تضع أسماء الطلاب أو بياناتهم في المنشور. الحفظ خاص ولا ينشر شيئًا تلقائيًا.</p></form><section tabindex="-1" aria-label="معاينة المنشور" class="docs-poster-preview"><canvas role="img" aria-label="معاينة المنشور على ورقة A4"></canvas></section></div><div class="docs-poster-actions"><button type="button" class="btn" data-poster-share>مشاركة صورة على واتساب</button><button type="button" class="btn" data-poster-pdf>تنزيل PDF</button><button type="button" class="btn" data-poster-print>طباعة A4</button><button type="button" class="btn" data-poster-archive hidden>أضف للأرشيف</button><button type="button" class="btn" data-poster-confirm>تمت المشاركة</button><button type="button" class="btn" data-poster-file hidden>إعادة المحاولة بصورة PNG</button><a class="btn" data-poster-download hidden>تنزيل الصورة</a></div></div><footer class="docs-poster-quick"><p data-poster-status role="status" aria-live="polite"></p><div class="docs-poster-quick-buttons"><button type="button" class="primary" data-poster-save>حفظ المنشور</button><button type="button" class="btn" data-poster-preview>معاينة المنشور</button></div></footer>';
  const q=s=>dlg.querySelector(s),form=q('form'),canvas=q('canvas'),status=q('[data-poster-status]'),fileButton=q('[data-poster-file]'),download=q('[data-poster-download]'),confirmButton=q('[data-poster-confirm]');
  const input=n=>form.elements.namedItem(n),programs=docsPosterPrograms();
  for(const [k,label] of Object.entries(docsPosterAudiences))input('audience').add(new Option(label,k));
@@ -2054,13 +2055,13 @@ function docsOpenPoster(record=null,programId=''){
    const now=new Date().toISOString(),confirmedAt=confirmShare?now:wasConfirmed||null,evidence=input('evidence').checked&&evidenceAllowed(m);
    const fields={'عنوان المنشور':m.title,'نص المنشور':m.body,'الفئة المستهدفة':docsPosterAudiences[m.audience],...(m.programTitle?{'البرنامج المرتبط':m.programTitle}:{}),...(confirmedAt?{'حالة المشاركة':'تمت المشاركة بتأكيد الموجّه'}:{})};
    const row={id,kind:DOCS_POSTER_KIND,title:m.title,group:'التواصل مع أولياء الأمور',status:confirmedAt?'مكتمل':'مسودة',hijriDate:m.date,school:m.school,fields,body:m.body,photos:[],created:saved?.created||now,updated:now,poster:{...m,originalId,confirmedAt,evidence}};
-   busy=true;form.inert=true;dlg.querySelectorAll('.docs-poster-actions button').forEach(b=>b.disabled=true);
+   busy=true;form.inert=true;dlg.querySelectorAll('.docs-poster-actions button,.docs-poster-quick button').forEach(b=>b.disabled=true);
    await docsPosterSave(connection,row,saved,usable);
    if(!usable())return;saved=row;await refresh();if(!usable())return;
    docsPosterArchiveRefresh();dlg.dispatchEvent(new CustomEvent('docs:poster-saved'));
    status.textContent=(confirmedAt?(m.audience==='parents'?'تم تأكيد المشاركة وحُسبت في تواصل أولياء الأمور.':'تم تأكيد مشاركة المنشور.'):'حُفظ المنشور مرة واحدة في جدول أعمالي.')+(evidence?' وأُضيف إلى شواهد البرنامج.':'');
   }catch(e){if(usable())status.textContent=e.message;}
-  finally{busy=false;form.inert=false;if(usable()){dlg.querySelectorAll('.docs-poster-actions button').forEach(b=>b.disabled=false);paint();}}
+  finally{busy=false;form.inert=false;if(usable()){dlg.querySelectorAll('.docs-poster-actions button,.docs-poster-quick button').forEach(b=>b.disabled=false);paint();}}
  }
  function setupDownload(file,label){
   objectUrl=URL.createObjectURL(file);download.href=objectUrl;download.download=file.name;download.textContent=label;download.hidden=false;
@@ -2140,6 +2141,11 @@ function docsOpenPoster(record=null,programId=''){
  };
  q('[data-poster-share]').onclick=()=>sharePoster();q('[data-poster-pdf]').onclick=()=>void preparePdf();
  q('[data-poster-save]').onclick=()=>void persist();confirmButton.onclick=()=>void persist(true);
+ q('[data-poster-preview]').onclick=()=>{
+  if(!usable()||busy)return;
+  if(!paint()){status.textContent=logo?'اختصر النص أو بدّل اتجاه الورقة ثم عاين المنشور.':'انتظر اكتمال تحميل الشعار ثم عاين المنشور.';return;}
+  const preview=q('.docs-poster-preview');preview.focus({preventScroll:true});preview.scrollIntoView({block:'start'});
+ };
  const dirty=()=>editableKey(model())!==editableKey(docsPosterModel(saved?.poster||p))||(input('evidence').checked!==Boolean(saved?.poster?.evidence));
  const quit=()=>{if(busy)return;if(!dirty()||window.confirm('إغلاق المنشور دون حفظ التغييرات؟'))dlg.close();};
  const archive=q('[data-poster-archive]');archive.hidden=activeUser!==DOCS_MY_ARCHIVE_OWNER;
@@ -2169,7 +2175,7 @@ function docsOpenPoster(record=null,programId=''){
 function docsPosterEvidence(programId){
  return programId?docs.filter(d=>d.kind===DOCS_POSTER_KIND&&d.poster?.programId===programId&&d.poster.evidence&&d.poster.body?.trim()):[];
 }
-function docsPosterProgramActions(host,programId,onSaved=null){
+function docsPosterProgramActions(host,programId,onSaved=null,{execution=false,beforeOpen=null}={}){
  if(!host||!programId)return;
  const make=()=>{actions.replaceChildren();const linked=docs.filter(d=>d.kind===DOCS_POSTER_KIND&&d.poster?.programId===programId),evidence=docsPosterEvidence(programId);
   if(evidence.length){const heading=document.createElement('strong');heading.textContent='شواهد البرنامج';heading.className='docs-plan-poster-heading';actions.append(heading);}
@@ -2177,9 +2183,9 @@ function docsPosterProgramActions(host,programId,onSaved=null){
    const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=(evidence.includes(d)?'شاهد: ':'منشور: ')+d.title;
    b.onclick=()=>open(d,null);actions.append(b);
   }
-  const b=document.createElement('button');b.type='button';b.className='btn';b.textContent='إنشاء منشور';b.onclick=()=>open(null,programId);actions.append(b);
+  const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=execution?'إنشاء منشور مرتبط':'إنشاء منشور';b.onclick=()=>open(null,programId);if(execution)actions.prepend(b);else actions.append(b);
  };
- const open=(d,id)=>{docsOpenPoster(d,id);$('docsPosterStudio')?.addEventListener('docs:poster-saved',()=>{if(host.isConnected)make();onSaved?.();},{once:true});};
+ const open=(d,id)=>{if(beforeOpen&&!beforeOpen())return;docsOpenPoster(d,id);$('docsPosterStudio')?.addEventListener('docs:poster-saved',()=>{if(host.isConnected)make();onSaved?.();},{once:true});};
  const actions=document.createElement('div');actions.className='docs-plan-poster-actions';host.append(actions);make();
 }
 
@@ -2434,6 +2440,10 @@ function edit(d,t){
   }
  }
  editor.toggleAttribute('data-compact-program',compact);
+ const dateInput=$('hijriDate'),dateLabel=compact?'تاريخ التنفيذ الفعلي (هجري)':'التاريخ الهجري';
+ const dateCaption=dateInput.labels?.[0]?.firstChild;
+ if(dateCaption?.nodeType===Node.TEXT_NODE)dateCaption.textContent=dateLabel;
+ dateInput.setAttribute('aria-label',dateLabel);
  aiPublicTemplateFields=new Set([...(baseTemplate?.fields||[]).map(f=>f.split('|')[0]),...(compact?['ما تم تنفيذه']:[])]);
  activeTemplate={...baseTemplate,fields:mergedFields,officialDefinitions:mergedDefinitions};const unifiedPicker=$('docsUnifiedTemplate');if(unifiedPicker){const index=catalog.indexOf(baseTemplate);if(typeof unifiedPicker.docsSync==='function')unifiedPicker.docsSync(index,!!d);else{unifiedPicker.value=index>=0?String(index):'';unifiedPicker.disabled=!!d;}}
  if(!activeTemplate)throw Error('لا يوجد قالب متاح لتحرير هذا السجل.');
@@ -2572,7 +2582,7 @@ function docsProgramExecutionPane(editor,fromBoard=false,planKey=docsMakkahKey(c
  if(!editor.hasAttribute('data-compact-program'))return;
  const owner=activeUser,connection=db,session=docsEditorSession;
  const section=document.createElement('section');section.id='docsProgramExecution';section.className='panel';
- section.innerHTML='<h3>تنفيذ البرنامج</h3><p class="muted" data-program-help></p><div class="row" data-program-steps></div><div class="row" data-program-actions></div><p role="status" data-program-notice></p>';
+ section.innerHTML='<h3>تنفيذ البرنامج</h3><p class="muted" data-program-help></p><p class="muted" data-program-date-guide>موعد العمل في «أعمالي اليوم» للتخطيط. تاريخ التنفيذ الفعلي هو التاريخ الذي يظهر في سجل هذا البرنامج، ولا يُستبدل بموعد العمل.</p><div class="row" data-program-steps></div><div data-program-posters></div><div class="row" data-program-actions></div><p role="status" data-program-notice></p><div class="row" data-program-fixes></div>';
  $('editorHeading')?.closest('.docs-editor-header')?.after(section);
  if(planKey){
   const planned=docsMakkahMaster.get(planKey),p=document.createElement('p');
@@ -2581,13 +2591,26 @@ function docsProgramExecutionPane(editor,fromBoard=false,planKey=docsMakkahKey(c
  }
  const status=$('docStatus'),notice=section.querySelector('[data-program-notice]'),help=section.querySelector('[data-program-help]');
  const steps=section.querySelector('[data-program-steps]'),actions=section.querySelector('[data-program-actions]');
- if(current)docsPosterProgramActions(section,current);
+ const posterHost=section.querySelector('[data-program-posters]'),fixes=section.querySelector('[data-program-fixes]');
  const valid=()=>section.isConnected&&owner===activeUser&&connection===db&&session===docsEditorSession&&
   editor.classList.contains('visible')&&editor.hasAttribute('data-compact-program')&&!docsSessionLeaving;
  const button=(text,action,cls='btn')=>{
   const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=text;
   b.onclick=()=>{if(valid())action();};return b;
  };
+ let mountedPosterId;
+ function paintPosters(){
+  if(!valid()||mountedPosterId===current)return;
+  mountedPosterId=current;posterHost.replaceChildren();
+  if(current)docsPosterProgramActions(posterHost,current,null,{execution:true,beforeOpen:()=>{
+   if(!valid())return false;
+   if(docsEditorDirty||docsSaveInFlight){notice.textContent='احفظ توثيق البرنامج أولًا، ثم افتح المنشور المرتبط.';actions.querySelector('[data-save-program]')?.focus();return false;}
+   return true;
+  }});
+  else{
+   const hint=document.createElement('p');hint.className='muted';hint.textContent='احفظ البرنامج أولًا لإتاحة إنشاء منشور مرتبط به.';posterHost.append(hint);
+  }
+ }
  steps.append(button('تاريخ التنفيذ',()=>docsProgramExecutionFocus('date')),
   button('توثيق ما نُفّذ',()=>docsProgramExecutionFocus('details')),
   button('صِغ توثيق التنفيذ',()=>docsOpenExecutionDraft(editor.querySelector('[data-field="ما تم تنفيذه"]'),valid,(value,previous)=>{
@@ -2601,6 +2624,7 @@ function docsProgramExecutionPane(editor,fromBoard=false,planKey=docsMakkahKey(c
  let saving=false;
  const finish=async(mode)=>{
   if(!valid()||saving)return;
+  fixes.replaceChildren();
   if(docsSaveInFlight){notice.textContent='انتظر انتهاء الحفظ ثم أعد المحاولة.';return;}
   if(String($('docTitle')?.value||'').trim().length<4){
    notice.textContent='أدخل اسم البرنامج أولًا.';$('docTitle')?.focus();return;
@@ -2612,8 +2636,16 @@ function docsProgramExecutionPane(editor,fromBoard=false,planKey=docsMakkahKey(c
    const execution=$('officialFields').querySelector('[data-field="ما تم تنفيذه"]');
    if(mode==='approve'&&execution?.value.trim().length<20){notice.textContent='اكتب وصفًا كافيًا لما نفّذته فعلًا قبل الاعتماد.';docsProgramExecutionFocus('details');return;}
    const review=docsReviewCompleteness();
-   if(!review.canComplete||!docsFollowupDate($('hijriDate').value)){
-    notice.textContent='لم يُغيّر وضع البرنامج. '+[...new Set([...review.issues.map(x=>x==='أدخل اسم المدرسة'?'حدّد اسم المدرسة من إعدادات الحساب':x),...(!docsFollowupDate($('hijriDate').value)?['أدخل تاريخ تنفيذ هجريًا صحيحًا']:[])])].join('، ')+'.';
+   const missingDate=!docsFollowupDate($('hijriDate').value);
+   if(!review.canComplete||missingDate){
+    const issues=review.issues.filter(x=>x!=='أدخل تاريخ السجل').map(x=>x==='أدخل اسم المدرسة'?'حدّد اسم المدرسة من إعدادات الحساب':x);
+    if(missingDate){
+     issues.unshift('حدّد تاريخ التنفيذ الفعلي بالتقويم الهجري؛ موعد العمل لا يكفي');
+     fixes.append(button('حدد التاريخ الآن',()=>docsProgramExecutionFocus('date')));
+    }
+    if(review.issues.some(x=>/ما تم تنفيذه|تفاصيل السجل|وصفًا كافيًا/.test(x)))
+     fixes.append(button('أكمل وصف التنفيذ',()=>docsProgramExecutionFocus('details')));
+    notice.textContent='لم يُغيّر وضع البرنامج. '+[...new Set(issues)].join('، ')+'.';
     return;
    }
   }
@@ -2641,7 +2673,7 @@ function docsProgramExecutionPane(editor,fromBoard=false,planKey=docsMakkahKey(c
    'ابدأ البرنامج، ثم سجّل التاريخ وما نفّذته. الشاهد اختياري، ولا يُكمل البرنامج قبل استيفاء التوثيق.';
   actions.replaceChildren();
   if(!closed&&phase!=='active')actions.append(button('بدء التنفيذ',()=>finish('start'),'primary'));
-  actions.append(button('حفظ التوثيق',()=>finish('save'),phase==='active'?'primary':'btn'));
+  const save=button('حفظ التوثيق',()=>finish('save'),phase==='active'?'primary':'btn');save.dataset.saveProgram='';actions.append(save);
   if(planKey){
    if(!['approved','archived'].includes(phase))actions.append(button('اعتماد التنفيذ',()=>finish('approve'),'primary'));
    if(!fromBoard)actions.append(button('العودة إلى الخطة',async()=>{
@@ -2656,8 +2688,8 @@ function docsProgramExecutionPane(editor,fromBoard=false,planKey=docsMakkahKey(c
   }));
   for(const b of actions.querySelectorAll('button'))b.disabled=saving;
  }
- section.paint=()=>{if(valid())paint();};
- paint();
+ section.paint=()=>{if(valid())paint();};section.refreshPosters=paintPosters;
+ paint();paintPosters();
 }
 $('docStatus').addEventListener('change',()=>$('docsProgramExecution')?.paint?.());
 /* DOCS_PROGRAM_EXECUTION_END */
@@ -2751,7 +2783,7 @@ async function docsSaveUpdated(asCopy=false){
  docsEditorDirty=docsEditorRevision!==revision;
  if(!docsEditorDirty)aiManualSave=false;
  docsEditorSaveStatus(docsEditorDirty?'pending':'saved',docsEditorDirty?'حُفظت نسخة؛ توجد تغييرات أحدث بانتظار الحفظ.':'محفوظ على هذا الجهاز · '+new Date(row.updated).toLocaleTimeString('ar-SA',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Riyadh'}));
- $('editorHeading').textContent='تحرير: '+row.title;return true
+ $('editorHeading').textContent='تحرير: '+row.title;$('docsProgramExecution')?.refreshPosters?.();return true
  }catch(e){if(sameEditor()){docsEditorDirty=true;docsEditorSaveStatus('error','تعذر حفظ المستند. أبقِ المحرر مفتوحًا وأعد المحاولة. '+e.message);say('تعذر الحفظ: '+e.message)}return false}
  finally{docsSaveInFlight=false;if(sameEditor()&&docsAutoSavePending&&$('editor').classList.contains('visible'))docsAutoSaveSchedule()}
 }
@@ -3221,13 +3253,32 @@ async function docsRenderDailyBrief(){
   show(groups.overdue.length?'overdue':'today');
  }catch(error){if(current()){metrics.replaceChildren();agenda.replaceChildren();note.textContent='تعذر تحديث لوحة اليوم: '+error.message}}
 }
+// Create an editable document only on explicit request. Never mirror grades or the follow-up result.
+function docsOpenAcademicSupportFromFollowup(plan){
+ if(plan?.type!=='academic_guidance'||!plan.studentKey||!plan.action)return false;
+ const student=studentIndex.find(item=>item.key===plan.studentKey);
+ if(!student){say('تعذر التحقق من الطالب في الدليل الحالي. حدّث ملف الطالب قبل إنشاء الخطة.');return false;}
+ const template=catalog.find(item=>item.title==='خطة الدعم');
+ if(!template||edit(null,template)===false)return false;
+ fillDocStudentSelect(student.key,student.name);
+ const input=$('officialFields').querySelector('[data-field="الإجراءات"]');
+ if(input){
+  input.value=String(plan.action).slice(0,2000);
+  // Initial contents of this unsaved draft; protect pending edits without scheduling a save.
+  docsEditorChanged();
+  docsReviewCompleteness();
+  renderOriginalA4Live();
+ }
+ say('مسودة خطة دعم جاهزة للمراجعة؛ نُقل الإجراء المحفوظ فقط، ولم تُنقل الدرجات أو يُحفظ المستند.');
+ return true;
+}
 async function docsOpenFollowup(source){
  if(!activeUser||!db||!source?.id||source.id!==docsFollowupKey(source.type,source.sourceId))return;
  const owner=activeUser,ownerDb=db;
  const previous=$('docsFollowupDialog');if(previous){if(previous.open)return;previous.remove()}
  const dialog=document.createElement('dialog');dialog.id='docsFollowupDialog';dialog.style.cssText='width:min(94vw,620px);max-height:85dvh;overflow:auto;border:1px solid #D9CCB2;border-radius:16px;padding:16px;color:inherit;background:#fff;direction:rtl';
- dialog.innerHTML='<h2>متابعة تربوية مرتبطة بالسجل</h2><p data-source></p><p data-state role="status" class="muted">جارٍ القراءة…</p><div data-form></div><div class="actions"><button type="button" data-save disabled>حفظ المتابعة</button><button type="button" data-approve disabled>اعتماد المتابعة</button><button type="button" data-print disabled>طباعة المعتمد A4</button><button type="button" data-close>إغلاق</button></div>';
- document.body.append(dialog);const q=sel=>dialog.querySelector(sel),notice=q('[data-state]'),form=q('[data-form]'),save=q('[data-save]'),approve=q('[data-approve]'),print=q('[data-print]'),close=q('[data-close]');
+ dialog.innerHTML='<h2>متابعة تربوية مرتبطة بالسجل</h2><p data-source></p><p data-state role="status" class="muted">جارٍ القراءة…</p><div data-form></div><div class="actions"><button type="button" data-save disabled>حفظ المتابعة</button><button type="button" data-approve disabled>اعتماد المتابعة</button><button type="button" data-print disabled>طباعة المعتمد A4</button><button type="button" data-support-plan hidden disabled>فتح مسودة خطة دعم</button><button type="button" data-close>إغلاق</button></div>';
+ document.body.append(dialog);const q=sel=>dialog.querySelector(sel),notice=q('[data-state]'),form=q('[data-form]'),save=q('[data-save]'),approve=q('[data-approve]'),print=q('[data-print]'),support=q('[data-support-plan]'),close=q('[data-close]');
  q('[data-source]').textContent=source.title+(source.studentName?' · '+source.studentName:'');
  if(source.intro)q('[data-source]').after(Object.assign(document.createElement('p'),{className:'muted',textContent:source.intro}));
  close.onclick=()=>dialog.close();dialog.addEventListener('close',()=>dialog.remove(),{once:true});
@@ -3247,7 +3298,18 @@ async function docsOpenFollowup(source){
    el.value=stored?.[key]??(key==='goal'?String(source.suggestedGoal||'').slice(0,2000):key==='action'?String(source.suggestedAction||'').slice(0,2000):key==='metric'?String(source.suggestedMetric||'').slice(0,160):key==='before'?(source.suggestedBefore??''):key==='status'?'draft':'');if(key==='status'&&stored?.status==='approved')el.value='active';
    el.dataset.followupField=key;inputs[key]=el;wrap.append(el);form.append(wrap);
   }
-  const update=()=>{const locked=stored?.status==='approved';for(const el of Object.values(inputs))el.disabled=locked;save.disabled=locked;approve.disabled=locked;print.disabled=!locked;notice.textContent=locked?'متابعة معتمدة محفوظة محليًا؛ الطباعة من النسخة المحفوظة فقط.':stored?'متابعة محفوظة محليًا. لا يعتبر حفظ المسودة اعتمادًا.':'متابعة جديدة؛ تحفظ على هذا الجهاز فقط.'};
+  const pendingInput=()=>stored?.status!=='approved'&&Object.entries(inputs).some(([key,el])=>{
+   const expected=String(stored?.[key]??'');
+   return el.value!==expected;
+  });
+  const supportReady=()=>{support.hidden=source.type!=='academic_guidance'||!stored?.studentKey;support.disabled=support.hidden||saving||pendingInput();};
+  for(const el of Object.values(inputs))el.addEventListener('input',supportReady);
+  support.onclick=()=>{
+   if(!current()||support.disabled||!stored||pendingInput())return;
+   if(!docsOpenAcademicSupportFromFollowup(stored))return;
+   dialog.close();
+  };
+  const update=()=>{const locked=stored?.status==='approved';for(const el of Object.values(inputs))el.disabled=locked;save.disabled=locked;approve.disabled=locked;print.disabled=!locked;supportReady();notice.textContent=locked?'متابعة معتمدة محفوظة محليًا؛ الطباعة من النسخة المحفوظة فقط.':stored?'متابعة محفوظة محليًا. لا يعتبر حفظ المسودة اعتمادًا.':'متابعة جديدة؛ تحفظ على هذا الجهاز فقط.'};
   let saving=false;
   const commit=async final=>{
    if(!current()||saving||stored?.status==='approved')return;
@@ -3259,14 +3321,14 @@ async function docsOpenFollowup(source){
     }
     if(final&&!confirm('هل راجعت الإجراء والنتيجة وتوافق على اعتماد هذه المتابعة؟'))return;
     if(!current())return;
-    saving=true;save.disabled=true;approve.disabled=true;close.disabled=true;
+    saving=true;supportReady();save.disabled=true;approve.disabled=true;close.disabled=true;
     const plan={id:source.id,type:source.type,sourceId:source.sourceId,title:source.title,studentKey:source.studentKey||'',studentName:source.studentName||'',...values,approvedHijri:final?hijriToday():'',updated:new Date().toISOString()};
     await docsCommitFollowup(ownerDb,{id:source.id,kind:'local-followup',plan,downloadedAt:plan.updated},stored?.updated||null);
     if(!current())return;
     stored=plan;update();docsRenderFollowupCenter();docsRenderDailyBrief();document.dispatchEvent(new Event('docs:workday-refresh'));if(studentActive)docsRenderStudentFollowups(studentActive);
     if(activeWorkspace==='documents'&&tab==='portfolio')docsRenderProfessionalPortfolio(docsAccountOriginals());
    }catch(e){if(current()){notice.textContent=e.message;save.disabled=false;approve.disabled=false}}
-   finally{saving=false;if(current())close.disabled=false}
+   finally{saving=false;if(current()){close.disabled=false;supportReady()}}
   };
   dialog.addEventListener('cancel',event=>{if(saving)event.preventDefault()});
   save.onclick=()=>commit(false);approve.onclick=()=>commit(true);
@@ -6061,11 +6123,12 @@ async function docsFieldworkUnlock(password){
  if(!current())throw Error('تغير الحساب');
  docsFieldworkSession={accountId:owner,database,caseCipher:cipher,canApprove};docsFieldworkMetricsRefresh().catch(()=>{});
 }
+let docsOpenStudentBehaviorPdf=()=>{};
 async function docsFieldworkRenderStudent(panel,key,isCurrent){
  const valid=()=>isCurrent()&&panel.isConnected;
  if(!valid())return;
  panel.replaceChildren();const heading=document.createElement('b');heading.textContent='الحالات والإحالات الميدانية المشفرة';panel.append(heading);
- const behaviorButton=document.createElement('button');behaviorButton.type='button';behaviorButton.className='btn';behaviorButton.textContent='مسودات سلوك الطالب';behaviorButton.onclick=()=>{if(valid())docsOpenBehaviorPdf(key)};panel.append(behaviorButton);
+ const behaviorButton=document.createElement('button');behaviorButton.type='button';behaviorButton.className='btn';behaviorButton.textContent='مسودات سلوك الطالب';behaviorButton.onclick=()=>{if(valid())docsOpenStudentBehaviorPdf(key)};panel.append(behaviorButton);
  const session=docsFieldworkSession;
  if(!session||session.accountId!==activeUser||session.database!==db){
   const form=document.createElement('form'),password=document.createElement('input'),submit=document.createElement('button'),notice=document.createElement('p');
@@ -8518,15 +8581,25 @@ document.body.append($('s360A4Preview'));
 
 
 
-const attendancePreview=document.createElement('section');attendancePreview.className='panel';attendancePreview.innerHTML='<h3>معاينة استيراد المواظبة</h3><p class="muted">ملف CSV أو XLSX بالأعمدة: رقم الطالب، التاريخ الهجري، النوع (غياب أو تأخر). المعاينة والحفظ محليان ومشفران. افتح تشفير الحالات من ملف الطالب قبل الحفظ.</p><label>اختيار الملف <input type="file" accept=".csv,.xlsx" id="docsAttendanceFile"></label><p role="status" id="docsAttendancePreviewStatus"></p>';
+const attendancePreview=document.createElement('section');attendancePreview.className='panel';attendancePreview.innerHTML='<h3>معاينة استيراد المواظبة</h3><p class="muted">ملف CSV أو XLSX بالأعمدة: رقم الطالب، التاريخ الهجري، النوع (غياب أو تأخر). المعاينة لا تحفظ شيئًا. تُحفظ الوقائع الجديدة مشفّرة على جهازك فقط.</p><label>اختيار الملف <input type="file" accept=".csv,.xlsx" id="docsAttendanceFile"></label><p role="status" id="docsAttendancePreviewStatus"></p>';
 workspacePages.students.append(attendancePreview);
 let attendancePreviewToken=0;
-const attendanceSave=document.createElement('button');attendanceSave.type='button';attendanceSave.textContent='حفظ الوقائع الجديدة';attendanceSave.disabled=true;attendancePreview.append(attendanceSave);
-document.addEventListener('athat-docs-logout',()=>{attendancePreviewToken++;attendanceSave.disabled=true;attendanceSave.onclick=null;attendancePreview.querySelector('input').value='';attendancePreview.querySelector('[role=status]').textContent=''});
-attendancePreview.querySelector('input').onchange=async event=>{
- const owner=activeUser,ownerDb=db,token=++attendancePreviewToken,file=event.target.files?.[0],status=attendancePreview.querySelector('[role=status]');event.target.value='';
+const attendanceReview=document.createElement('details'),attendanceReviewTitle=document.createElement('summary'),attendanceReviewList=document.createElement('ol');
+attendanceReviewTitle.textContent='الصفوف التي تحتاج مراجعة';attendanceReview.append(attendanceReviewTitle,attendanceReviewList);attendanceReview.hidden=true;
+const attendanceConsent=document.createElement('input');attendanceConsent.type='checkbox';
+const attendanceConsentLabel=document.createElement('label');attendanceConsentLabel.append(attendanceConsent,document.createTextNode(' راجعت المعاينة؛ لن يحفظ الموقع إلا الوقائع الجديدة المطابقة.'));
+attendanceConsentLabel.hidden=true;
+const attendanceUnlock=document.createElement('form'),attendancePasswordLabel=document.createElement('label'),attendancePassword=document.createElement('input'),attendanceUnlockButton=document.createElement('button');
+attendanceUnlock.hidden=true;attendancePasswordLabel.append(document.createTextNode('كلمة مرور تشفير الحالات'),attendancePassword);attendancePassword.type='password';attendancePassword.autocomplete='off';attendancePassword.minLength=12;attendancePassword.maxLength=512;attendancePassword.required=true;
+attendanceUnlockButton.type='submit';attendanceUnlockButton.textContent='فتح التشفير لحفظ الوقائع';attendanceUnlock.append(attendancePasswordLabel,attendanceUnlockButton);
+const attendanceSave=document.createElement('button');attendanceSave.type='button';attendanceSave.textContent='حفظ الوقائع الجديدة';attendanceSave.disabled=true;attendancePreview.append(attendanceReview,attendanceConsentLabel,attendanceUnlock,attendanceSave);
+const attendanceStatus=attendancePreview.querySelector('[role=status]'),attendanceFile=attendancePreview.querySelector('input[type=file]');
+function docsResetAttendancePreview(){attendanceSave.disabled=true;attendanceSave.onclick=null;attendanceConsent.checked=false;attendanceConsent.onchange=null;attendanceConsentLabel.hidden=true;attendanceUnlock.hidden=true;attendanceUnlock.onsubmit=null;attendancePassword.value='';attendanceReview.open=false;attendanceReview.hidden=true;attendanceReviewList.replaceChildren()}
+document.addEventListener('athat-docs-logout',()=>{attendancePreviewToken++;docsResetAttendancePreview();attendanceFile.value='';attendanceStatus.textContent=''});
+attendanceFile.onchange=async event=>{
+ const owner=activeUser,ownerDb=db,token=++attendancePreviewToken,file=event.target.files?.[0],status=attendanceStatus;event.target.value='';
  const current=()=>owner&&owner===activeUser&&ownerDb===db&&token===attendancePreviewToken;
- attendanceSave.disabled=true;attendanceSave.onclick=null;
+ docsResetAttendancePreview();
  if(!file||!current())return;
  status.textContent='جارٍ فحص الملف محليًا…';
  try{
@@ -8550,21 +8623,40 @@ attendancePreview.querySelector('input').onchange=async event=>{
   }
   if(!current())return;
   const result=window.docsFieldwork.previewAttendance(rows.slice(1).filter(row=>row.some(v=>String(v??'').trim())).map(row=>({studentNumber:row[columns[0]],date:row[columns[1]],kind:row[columns[2]]})),studentIndex,existing);
-  if(current())status.textContent='صالحة مبدئيًا: '+result.counts.candidate+' · مكررة داخل الملف: '+result.counts.duplicate+' · غير صالحة: '+result.counts.invalid+' · موجودة في الفهرس المتاح: '+result.counts.existing+' . لم تُحفظ أي بيانات.';
   if(!current())return;
-  attendanceSave.disabled=!result.counts.candidate;
+  const summary='صالحة مبدئيًا: '+result.counts.candidate+' · مكررة داخل الملف: '+result.counts.duplicate+' · غير صالحة: '+result.counts.invalid+' · موجودة في الفهرس المتاح: '+result.counts.existing+'. لم تُحفظ أي بيانات. يُفحص التكرار مع الوقائع المحفوظة على الجهاز عند الحفظ.';
+  status.textContent=summary;
+  const reasons={'unknown-student':'رقم الطالب غير موجود في الدليل','ambiguous-student':'الرقم يطابق أكثر من طالب','invalid-date':'التاريخ الهجري غير صالح','invalid-kind':'النوع ليس غيابًا أو تأخرًا'};
+  const excluded=result.rows.filter(r=>r.status!=='candidate');
+  attendanceReview.hidden=!excluded.length;
+  for(const row of excluded.slice(0,100)){
+   const line=document.createElement('li');line.textContent='صف البيانات '+row.line+': '+(row.status==='existing'?'موجود في الفهرس المتاح':row.status==='duplicate'?'مكرر داخل الملف':reasons[row.reason]);attendanceReviewList.append(line);
+  }
+  if(excluded.length>100){const more=document.createElement('li');more.textContent='توجد '+(excluded.length-100)+' صفوف أخرى مستبعدة.';attendanceReviewList.append(more)}
+  if(!result.counts.candidate)return;
+  const canSave=()=>docsFieldworkSession?.accountId===owner&&docsFieldworkSession.database===ownerDb;
+  let saving=false;
+  const syncControls=()=>{if(!current())return;attendanceUnlock.hidden=canSave();attendanceSave.disabled=saving||!attendanceConsent.checked||!canSave()};
+  attendanceConsentLabel.hidden=false;
+  attendanceConsent.onchange=syncControls;
+  attendanceUnlock.onsubmit=async e=>{
+   e.preventDefault();if(!current())return;
+   const value=attendancePassword.value;attendancePassword.value='';attendanceUnlockButton.disabled=true;
+   try{await docsFieldworkUnlock(value);if(current())status.textContent=summary+' فُتح التشفير.'}
+   catch{if(current())status.textContent=summary+' تعذر فتح التشفير. استخدم كلمة مرور الحالات، وليس رمز الدخول.'}
+   finally{attendanceUnlockButton.disabled=false;syncControls()}
+  };
+  syncControls();
   attendanceSave.onclick=async()=>{
-   if(!current())return;
+   if(!current()||saving||!attendanceConsent.checked)return;
    const session=docsFieldworkSession;
-   if(!session||session.accountId!==owner||session.database!==ownerDb){status.textContent='افتح تشفير الحالات من ملف الطالب ثم عد إلى هذه المعاينة.';return}
-   if(!window.confirm('حفظ الوقائع الجديدة محليًا بعد مطابقتها مع الفهرس المتاح؟'))return;
-   attendanceSave.disabled=true;
+   if(!canSave()){syncControls();status.textContent=summary+' افتح التشفير أولًا.';return;}
+   saving=true;syncControls();
    try{
     const outcome=await window.docsFieldwork.commitAttendanceBatch({database:ownerDb,session,currentSession:()=>current()&&docsFieldworkSession===session?session:null,studentIds:()=>new Set(studentIndex.map(s=>s.key)),preview:result,confirmed:true});
-    if(current()){status.textContent='تم حفظ '+outcome.added+' واقعة مشفرة محليًا؛ تم تجاوز '+outcome.skipped+' واقعة مكررة. تمت المقارنة مع الفهرس المتاح قبل الحفظ.';attendanceSave.onclick=null;}
-   }catch(error){if(current()){status.textContent=error.message;attendanceSave.disabled=false}}
+    if(current()){status.textContent='تم حفظ '+outcome.added+' واقعة مشفرة محليًا؛ تم تجاوز '+outcome.skipped+' واقعة مكررة. تمت المقارنة مع الفهرس المتاح قبل الحفظ.';docsResetAttendancePreview()}
+   }catch(error){if(current()){status.textContent=error.message;saving=false;syncControls()}}
   };
-
  }catch(error){if(current())status.textContent=error.message}
 };
 
@@ -9090,6 +9182,15 @@ docsWorksTableInstance=window.docsWorkTable.mountWorkTable({
  readRows:docsReadWorkTableRows,
  openRow:row=>{if(activeUser&&db)docsWorkOpen(row)},
  newWork:()=>docsOpenWorkComposer(),
+ importBehavior:()=>docsOpenBehaviorPdf(),
+ importAttendance:()=>{
+  if(!docsCanReplaceEditor())return;
+  workspaceGoto('students');
+  const input=attendancePreview.querySelector('input[type=file]');
+  input.disabled=true;
+  attendancePreview.scrollIntoView({block:'start'});
+  refreshStudentDirectory().catch(()=>{}).finally(()=>{input.disabled=false;if(activeWorkspace==='students')input.focus({preventScroll:true})});
+ },
  coverage:()=>guidanceLoadInFlight?'جارٍ تحميل سجلات الحساب':guidanceLoadError?'قد تكون بعض سجلات الحساب غير متاحة':'بحسب السجلات المتاحة لهذا الحساب',
  visit:rows=>{
   if(!activeUser||!db||docsTableVisit)return;
@@ -9448,7 +9549,7 @@ function docsCounselorGradeSignals(current,previous,roster,{max,oldMax,threshold
 /* DOCS_COUNSELOR_GRADE_END */
 function docsMountCounselorGrades(panel,{valid,currentFile,getGradeOptions}){
  const section=docsAcademicNode('section','panel');section.id='docsCounselorGradeReview';
- section.innerHTML='<h2>مراجعة التحصيل للموجّه الطلابي</h2><p class="muted">مؤشرات للمراجعة، لا تشخيص ولا قرار آلي. راجع المواظبة والسياق في ملف الطالب قبل اتخاذ الإجراء. لا تُرفع ملفات النتائج ولا تُحفظ درجاتها، ولا يُحفظ شيء إلا المتابعة التي تختار كتابتها وحفظها.</p><div class="profile-grid"><label>معرّف الطالب في الملف الحالي<select data-cg-current-id disabled></select></label><label>تاريخ النتائج الحالية (هجري)<input data-cg-date placeholder="1448/06/15" inputmode="numeric" autocomplete="off" maxlength="12"></label></div><details><summary>قارن بنتائج سابقة (اختياري)</summary><p class="muted">قارن مواد تحمل الأسماء نفسها، ومن تقييمات قابلة للمقارنة. يظهر مؤشر التراجع عند انخفاض ١٠ نقاط مئوية أو أكثر في مادتين على الأقل، وليس تفسيرًا لسبب الانخفاض.</p><div class="profile-grid"><label>ملف النتائج السابقة<input type="file" data-cg-prior-file accept=".xlsx,.csv,text/csv"></label><label>الورقة السابقة<select data-cg-prior-sheet disabled></select></label><label>صف العناوين السابقة<select data-cg-prior-header disabled></select></label><label>معرّف الطالب في الملف السابق<select data-cg-prior-id disabled></select></label><label>تاريخ النتائج السابقة (هجري)<input data-cg-prior-date placeholder="1448/05/15" inputmode="numeric" autocomplete="off" maxlength="12"></label><label>الدرجة النهائية السابقة<input data-cg-prior-max type="number" min="1" max="10000" value="100" inputmode="decimal"></label></div></details><div class="row"><button class="primary" data-cg-run type="button" disabled>عرض أولويات المراجعة</button></div><p role="status" data-cg-status>اختر ملف الدرجات وأعمدة المواد، ثم اختر عمود رقم الطالب أو الهوية. المطابقة لا تستخدم الأسماء.</p><div class="profile-grid" data-cg-results></div>';
+ section.innerHTML='<h3>٢. مطابقة الطلاب</h3><p class="muted">مؤشرات للمراجعة، لا تشخيص ولا قرار آلي. راجع المواظبة والسياق في ملف الطالب قبل اتخاذ الإجراء. لا تُرفع ملفات النتائج ولا تُحفظ درجاتها، ولا يُحفظ شيء إلا المتابعة التي تختار كتابتها وحفظها.</p><div class="profile-grid"><label>معرّف الطالب في الملف الحالي<select data-cg-current-id disabled></select></label><label>تاريخ النتائج الحالية (هجري)<input data-cg-date placeholder="1448/06/15" inputmode="numeric" autocomplete="off" maxlength="12"></label></div><details><summary>قارن بنتائج سابقة (اختياري)</summary><h3>٣. مقارنة النتائج</h3><p class="muted">قارن مواد تحمل الأسماء نفسها، ومن تقييمات قابلة للمقارنة. يظهر مؤشر التراجع عند انخفاض ١٠ نقاط مئوية أو أكثر في مادتين على الأقل، وليس تفسيرًا لسبب الانخفاض.</p><div class="profile-grid"><label>ملف النتائج السابقة<input type="file" data-cg-prior-file accept=".xlsx,.csv,text/csv"></label><label>الورقة السابقة<select data-cg-prior-sheet disabled></select></label><label>صف العناوين السابقة<select data-cg-prior-header disabled></select></label><label>معرّف الطالب في الملف السابق<select data-cg-prior-id disabled></select></label><label>تاريخ النتائج السابقة (هجري)<input data-cg-prior-date placeholder="1448/05/15" inputmode="numeric" autocomplete="off" maxlength="12"></label><label>الدرجة النهائية السابقة<input data-cg-prior-max type="number" min="1" max="10000" value="100" inputmode="decimal"></label></div></details><h3>٤. الإجراء والمتابعة</h3><div class="row"><button class="primary" data-cg-run type="button" disabled>عرض أولويات المراجعة</button></div><p role="status" data-cg-status>ارجع إلى الخطوة الأولى لاختيار الملف والمواد، ثم اختر معرّف الطالب. المطابقة لا تستخدم الأسماء.</p><div class="profile-grid" data-cg-results></div>';
  panel.append(section);
  const q=s=>section.querySelector(s),id=q('[data-cg-current-id]'),date=q('[data-cg-date]'),prior=q('[data-cg-prior-file]'),
   sheet=q('[data-cg-prior-sheet]'),head=q('[data-cg-prior-header]'),priorId=q('[data-cg-prior-id]'),previousDate=q('[data-cg-prior-date]'),
@@ -9573,7 +9674,7 @@ function docsMountCounselorGrades(panel,{valid,currentFile,getGradeOptions}){
 function docsMountLocalGrades(host){
  const owner=activeUser,database=db;
  const panel=docsAcademicNode('section','panel');panel.id='docsLocalGradeAnalysis';
- panel.innerHTML='<h2>تحليل درجات الطلاب</h2><p class="muted">افتح Excel ‏(.xlsx) أو CSV فيه أعمدة المواد. اختر الورقة وعناوين المواد، ثم اعرض المتوسطات وعدد الدرجات تحت حد المتابعة. الملف لا يُرفع ولا يُحفظ، ولا تُحسب قرارات نجاح أو رسوب.</p><div class="profile-grid"><label>ملف الدرجات<input data-grade-file type="file" accept=".xlsx,.csv,text/csv"></label><label>ورقة العمل<select data-grade-sheet disabled></select></label><label>صف العناوين<select data-grade-header disabled></select></label></div><fieldset data-grade-subjects hidden style="min-inline-size:0"><legend>أعمدة المواد (اختر حتى ٢٠)</legend><div class="profile-grid" data-grade-columns></div></fieldset><div class="profile-grid"><label>الدرجة النهائية للعمود<input data-grade-max type="number" min="1" max="10000" value="100" inputmode="decimal" required></label><label>حد المتابعة (%)<input data-grade-threshold type="number" min="0" max="100" value="60" inputmode="decimal" required></label></div><p class="muted">الأرقام مثل ٣٠/٥٠ أو ٨٥٪ تستخدم مقياسها المبيّن في الخلية. إن اختلفت النهاية العظمى بين المواد ذات الدرجات المجردة، حلل كل مجموعة ذات مقياس واحد على حدة.</p><div class="row"><button class="primary" data-grade-run type="button" disabled>احسب المؤشرات</button></div><p role="status" data-grade-status>اختر ملف درجات للبدء.</p><div class="profile-grid" data-grade-results></div>';
+ panel.innerHTML='<h2>تحليل درجات الطلاب</h2><p class="muted"><strong>مسار الموجّه:</strong> ١. ملف ومواد ← ٢. مطابقة ← ٣. مقارنة (اختيارية) ← ٤. إجراء</p><h3>١. ملف الدرجات والمواد</h3><p class="muted">افتح Excel ‏(.xlsx) أو CSV فيه أعمدة المواد. اختر الورقة وعناوين المواد، ثم اعرض المتوسطات وعدد الدرجات تحت حد المتابعة. الملف لا يُرفع ولا يُحفظ، ولا تُحسب قرارات نجاح أو رسوب.</p><div class="profile-grid"><label>ملف الدرجات<input data-grade-file type="file" accept=".xlsx,.csv,text/csv"></label><label>ورقة العمل<select data-grade-sheet disabled></select></label><label>صف العناوين<select data-grade-header disabled></select></label></div><fieldset data-grade-subjects hidden style="min-inline-size:0"><legend>أعمدة المواد (اختر حتى ٢٠)</legend><div class="profile-grid" data-grade-columns></div></fieldset><div class="profile-grid"><label>الدرجة النهائية للعمود<input data-grade-max type="number" min="1" max="10000" value="100" inputmode="decimal" required></label><label>حد المتابعة (%)<input data-grade-threshold type="number" min="0" max="100" value="60" inputmode="decimal" required></label></div><p class="muted">الأرقام مثل ٣٠/٥٠ أو ٨٥٪ تستخدم مقياسها المبيّن في الخلية. إن اختلفت النهاية العظمى بين المواد ذات الدرجات المجردة، حلل كل مجموعة ذات مقياس واحد على حدة.</p><div class="row"><button class="primary" data-grade-run type="button" disabled>احسب المؤشرات</button></div><p role="status" data-grade-status>اختر ملف درجات للبدء.</p><div class="profile-grid" data-grade-results></div>';
  host.append(panel);
  const q=selector=>panel.querySelector(selector),file=q('[data-grade-file]'),sheet=q('[data-grade-sheet]'),header=q('[data-grade-header]'),columns=q('[data-grade-columns]'),go=q('[data-grade-run]'),status=q('[data-grade-status]'),output=q('[data-grade-results]');
  let sheets=[],request=0;
@@ -9661,7 +9762,7 @@ function docsMountSchoolReports(host){
  const owner=activeUser,database=db;
  const panel=docsAcademicNode('section','panel');panel.id='docsSchoolReports';
  const h=docsAcademicNode('h2','','مؤشرات المدرسة والفصل');
- const help=docsAcademicNode('p','muted','الأعداد من السجلات المتاحة، وليست إحصاءً رسميًا أو تقديرًا لدرجات الطلاب. عند اختيار صف أو فصل، تدخل فقط السجلات المرتبطة بطلاب ذلك النطاق.');
+ const help=docsAcademicNode('p','muted','الأعداد من السجلات المتاحة، وليست إحصاءً رسميًا أو تقديرًا للدرجات. يُحسب المستند والمتابعة المحلية بشكل مستقل؛ لا تدخل المتابعات في إجمالي المستندات. عند التصفية تُحسب فقط العناصر المرتبطة بطلاب ذلك النطاق.');
  const form=docsAcademicNode('div','profile-grid'),gLabel=docsAcademicNode('label','','الصف الدراسي'),cLabel=docsAcademicNode('label','','الفصل');
  const g=docsAcademicNode('select'),c=docsAcademicNode('select');g.id='docsSchoolReportsGrade';c.id='docsSchoolReportsClass';g.setAttribute('aria-label','الصف الدراسي');c.setAttribute('aria-label','الفصل');gLabel.append(g);cLabel.append(c);form.append(gLabel,cLabel);
  const status=docsAcademicNode('p','muted','جارٍ قراءة دليل الطلاب…');status.setAttribute('role','status');
@@ -9670,13 +9771,19 @@ function docsMountSchoolReports(host){
  const print=docsAcademicNode('button','primary','طباعة المؤشرات A4');print.type='button';
  const refresh=docsAcademicNode('button','btn','تحديث المؤشرات');refresh.type='button';
  actions.append(print,refresh);panel.append(h,help,form,status,summary,actions);host.append(panel);
- let roster=null,coverage='',entries=[],recordsNote='';
+ let roster=null,coverage='',entries=[],recordsNote='',localFollowups=null;
  const valid=()=>panel.isConnected&&owner===activeUser&&database===db&&selectedEditorialSection==='reports'&&activeWorkspace==='section';
  const number=n=>String(n);
  const options=(select,title,items)=>{const old=select.value;select.replaceChildren(new Option(title,''));for(const v of [...new Set(items.filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar',{numeric:true})))select.add(new Option(v,v));if(Array.from(select.options).some(o=>o.value===old))select.value=old;};
  const scope=()=>[g.value,c.value?'الفصل '+c.value:''].filter(Boolean).join(' · ')||'المدرسة (الحساب الحالي)';
  const fields=()=>{const result=docsReportsSummarize(roster,docsAccountOriginals(),g.value,c.value);
   const metrics=[['الطلاب في الدليل',result.students===null?'غير معلوم':number(result.students)],['السجلات المتاحة',number(result.records)],['سجلات المواظبة',number(result.attendance)],['سجلات التحصيل والدعم',number(result.achievement)],['التقارير المحفوظة',number(result.reports)]];
+  const byKey=new Map((roster||[]).map(student=>[student.key,student]));
+  const localCount=localFollowups===null||((g.value||c.value)&&roster===null)?null:localFollowups.filter(key=>{
+   if(!g.value&&!c.value)return true;
+   const student=byKey.get(key);return Boolean(student&&(!g.value||student.grade===g.value)&&(!c.value||student.classroom===c.value));
+  }).length;
+  metrics.push(['المتابعات التربوية المحلية',localCount===null?'غير معلوم':number(localCount)]);
   if(!g.value&&!c.value&&roster!==null)metrics.push(['سجلات لا ينسبها الدليل إلى فصل',number(result.unassociated)]);
   return metrics;
  };
@@ -9685,7 +9792,7 @@ function docsMountSchoolReports(host){
   entries=fields();recordsNote=guidanceLoadedUser===owner&&migratedA4LoadedUser===owner?'الأعداد للسجلات المتاحة في الفهارس، وقد لا تشمل سجلات غير مفهرسة.':'تغطية جزئية: فهرس أحد مصادر السجلات غير متاح؛ الأعداد من السجلات الظاهرة فقط.';
   summary.replaceChildren();
   for(const [label,n] of entries){const cell=docsAcademicNode('div');cell.append(docsAcademicNode('dt','muted',label),docsAcademicNode('dd','',n));summary.append(cell);}
-  status.textContent=[coverage,recordsNote].filter(Boolean).join(' ');
+  status.textContent=[coverage,recordsNote,'المتابعات من هذا الجهاز فقط، بجميع الحالات.'].filter(Boolean).join(' ');
   print.disabled=roster===null&&!docsAccountOriginals().length;
  };
  const classes=()=>options(c,'جميع الفصول',(roster||[]).filter(s=>!g.value||s.grade===g.value).map(s=>s.classroom));
@@ -9693,7 +9800,8 @@ function docsMountSchoolReports(host){
  const onSources=()=>{if(valid())render();};
  const load=async()=>{
   if(!valid()||refresh.disabled)return;
-  refresh.disabled=true;coverage='جارٍ قراءة دليل الطلاب…';render();
+  refresh.disabled=true;localFollowups=null;coverage='جارٍ قراءة دليل الطلاب…';render();
+  const readFollowups=docsFollowupRows(owner,database).then(rows=>rows.map(row=>row.plan.studentKey||''),()=>null);
   const same=()=>valid()||((owner===activeUser&&database===db)&&panel.isConnected&&selectedEditorialSection==='reports');
    const readLocal=async()=>{const saved=await docsCachedItem('index:students').catch(()=>null);if(Array.isArray(saved?.students))return saved;return docsMirrorCachedResponse('/api/students').catch(()=>null);};
   let cacheTimeout;const local=await Promise.race([readLocal(),new Promise(resolve=>{cacheTimeout=setTimeout(()=>resolve(null),2500);})]);clearTimeout(cacheTimeout);
@@ -9711,15 +9819,18 @@ function docsMountSchoolReports(host){
   }catch{
    if(!same())return;
    coverage=roster===null?'تعذر الوصول لدليل الطلاب. الفصول والعدد غير معلومين.':'الطلاب من النسخة المحفوظة على الجهاز؛ لم يكتمل الاتصال.';
-  }finally{clearTimeout(timeout);if(same())refresh.disabled=false;}
+  }finally{clearTimeout(timeout);}
+  const loadedFollowups=await readFollowups;
   if(!same())return;
+  refresh.disabled=false;
+  localFollowups=loadedFollowups;
   options(g,'جميع الصفوف',(roster||[]).map(s=>s.grade));classes();g.disabled=c.disabled=!roster?.length;render();
   if(guidanceLoadedUser!==owner)loadGuidanceRecords().then(onSources,onSources);
   if(migratedA4LoadedUser!==owner)loadMigratedA4().then(onSources,onSources);
  };
  print.onclick=()=>{
   if(!valid()||print.disabled)return;
-  const model={id:'school-report-summary',title:'ملخص مؤشرات السجلات',organization:{country:'المملكة العربية السعودية',authority:'وزارة التعليم',department:a4Profile.department,school:a4Profile.school},reference:{hijriDate:hijriToday()},fields:[['النطاق',scope()],...fields(),['تغطية البيانات',[coverage,recordsNote].join(' ')]].map(([label,value],i)=>({id:'report-'+i,label,value,kind:label==='تغطية البيانات'?'paragraph':'text'})),attachments:[],signers:[],site:{logoUrl:'/icon.png?v=27',url:location.origin}};
+  const model={id:'school-report-summary',title:'ملخص مؤشرات السجلات',organization:{country:'المملكة العربية السعودية',authority:'وزارة التعليم',department:a4Profile.department,school:a4Profile.school},reference:{hijriDate:hijriToday()},fields:[['النطاق',scope()],...fields(),['تغطية البيانات',[coverage,recordsNote,'المتابعات من هذا الجهاز فقط، بجميع الحالات؛ لا تدخل في إجمالي المستندات.'].join(' ')]].map(([label,value],i)=>({id:'report-'+i,label,value,kind:label==='تغطية البيانات'?'paragraph':'text'})),attachments:[],signers:[],site:{logoUrl:'/icon.png?v=27',url:location.origin}};
   printOriginalA4Docs([],[model]);
  };
  refresh.onclick=load;
@@ -9731,7 +9842,7 @@ function docsMountSchoolReports(host){
 
 const sectionGroups={
  work:[['المتابعة وإدارة الأعمال',[['الأعمال المطلوبة','المسودات والأعمال المنتظرة',()=>docsCommandJump('followup','docsWorkCenter','required')],['قيد التنفيذ','الأعمال الجارية',()=>docsCommandJump('followup','docsWorkCenter','active')],['الأعمال المكتملة','الأعمال الموسومة مكتملة',()=>docsCommandJump('followup','docsWorkCenter','done')],['الأعمال المعتمدة','السجلات المعتمدة',()=>docsCommandJump('followup','docsWorkCenter','approved')],['المتابعة اليومية','المواعيد والنواقص وقياس الأثر',()=>docsCommandJump('followup','docsFollowupCenter','')]]]],
- students:[['السجلات المرتبطة',[['مراجعة التحصيل','تحليل النتائج وخطط الدعم',()=>docsOpenEditorialSection('achievement')]]]],
+ students:[['السجلات المرتبطة',[['مراجعة التحصيل','رفع الدرجات ← المطابقة ← المقارنة ← خطة الدعم',()=>docsOpenEditorialSection('achievement')]]]],
  plans:[['البرامج والمبادرات',[['خطة التوجيه الطلابي الأسبوعية','خطة مكة الفصل الأول ١٤٤٨هـ ونماذج التنفيذ',()=>openDocsView('programs'),'weekly-guidance-plan'],['الشواهد والمرفقات','المكتبة المساندة',()=>openDocsView('support')]]]],
  behavior:[['إدارة السجلات',[['استيراد كشف السلوك PDF','معاينة الكشف وإنشاء مسودات مشفّرة لكل طالب',()=>docsOpenBehaviorPdf(),'behavior-pdf-import'],['ملفات الطلاب والمتابعة','الانتقال إلى دليل الطلاب',()=>$('showStudent360').click()]]]],
  cases:[['المتابعة والإجراءات',[['متابعة الحالات','المواعيد والنواقص والإجراءات',()=>docsCommandJump('followup','docsFollowupCenter','')]]]],
@@ -9747,6 +9858,7 @@ const sectionGroups={
  settings:[['إدارة الحساب',[['الحساب والمدرسة','إعدادات الحساب',()=>{workspaceGoto('settings');dsOpenTab('account')}],['الحفظ والاستعادة','النسخ الاحتياطية',()=>{workspaceGoto('settings');dsOpenTab('storage')}],['مزامنة الأجهزة','الأجهزة والاتصال',()=>{workspaceGoto('settings');dsOpenTab('sync')}],['الخصوصية','إعدادات الخصوصية',()=>{workspaceGoto('settings');dsOpenTab('privacy')}]]]]
 };
 /* DOCS_BEHAVIOR_PDF_VIEW */
+docsOpenStudentBehaviorPdf=key=>docsOpenBehaviorPdf(key);
 function docsOpenEditorialSection(id){
  const entry=fixedSections.find(item=>item[0]===id);
  if(!entry||!activeUser||!db||!docsCanReplaceEditor())return;
@@ -9962,7 +10074,7 @@ function docsOpenWorkdaySchedule(root,item){
  const owner=activeUser,connection=db,source={type:item.source.type,sourceId:item.source.sourceId};
  const id=docsWorkdayScheduleKey(source);
  const dialog=document.createElement('dialog');dialog.id='docsWorkdaySchedule';dialog.dir='rtl';dialog.setAttribute('aria-labelledby','docsWorkdayScheduleTitle');
- dialog.innerHTML='<form><h2 id="docsWorkdayScheduleTitle">أسبوع التنفيذ وموعد العمل</h2><p data-work-title></p><p class="muted">يُحفظ هذا الموعد في لوحة العمل على هذا الجهاز فقط. لا يتغير السجل الأصلي ولا موعد المتابعة التربوية.</p><label>رقم الأسبوع<input inputmode="numeric" name="week" maxlength="2" placeholder="مثال: 10"></label><label>موعد العمل (هجري)<input name="due" dir="ltr" inputmode="numeric" maxlength="10" placeholder="1448/06/15"></label><p role="status"></p><div class="row"><button class="primary" type="submit">حفظ الموعد</button><button class="btn" type="button" data-reset>العودة إلى موعد السجل الأصلي</button><button class="btn" type="button" data-close>إغلاق</button></div></form>';
+ dialog.innerHTML='<form><h2 id="docsWorkdayScheduleTitle">أسبوع التنفيذ وموعد العمل</h2><p data-work-title></p><p class="muted">موعد العمل للتخطيط فقط ويُحفظ على هذا الجهاز. لا يغيّر تاريخ التنفيذ الفعلي في سجل البرنامج، ولا موعد المتابعة التربوية.</p><label>رقم الأسبوع<input inputmode="numeric" name="week" maxlength="2" placeholder="مثال: 10"></label><label>موعد العمل (هجري)<input name="due" dir="ltr" inputmode="numeric" maxlength="10" placeholder="1448/06/15"></label><p role="status"></p><div class="row"><button class="primary" type="submit">حفظ الموعد</button><button class="btn" type="button" data-reset>العودة إلى موعد السجل الأصلي</button><button class="btn" type="button" data-close>إغلاق</button></div></form>';
  const form=dialog.querySelector('form'),week=form.elements.week,due=form.elements.due,notice=dialog.querySelector('[role=status]'),save=dialog.querySelector('[type=submit]'),reset=dialog.querySelector('[data-reset]'),close=dialog.querySelector('[data-close]');
  dialog.querySelector('[data-work-title]').textContent=docsWorkTitle(item.row);
  week.value=/^\d{1,2}$/.test(item.timing.week||'')?item.timing.week:'';
@@ -10928,6 +11040,12 @@ body[data-docs-theme] #workspace-home #docsCompactHomeGrid button:focus-visible{
 <style id="docs-poster-styles">
 #docsPosterStudio{width:min(calc(100vw - 24px),1060px);max-height:91dvh;box-sizing:border-box;overflow:auto;color:#402c23;background:#fbf6ee;border:1px solid #dbc3aa;border-radius:16px}
 #docsPosterStudio::backdrop{background:#312117a0}
+#docsPosterStudio[open]{display:grid;grid-template-rows:minmax(0,1fr) auto;overflow:hidden}
+.docs-poster-scroll{overflow:auto;min-height:0;overscroll-behavior:contain;scroll-padding-block:10px}
+.docs-poster-quick{background:#fbf6ee;border-top:1px solid #dbc3aa;padding:6px 0 max(5px,env(safe-area-inset-bottom));min-width:0}
+.docs-poster-quick-buttons{display:flex;gap:7px;flex-wrap:wrap}
+.docs-poster-quick-buttons button{min-height:44px}
+#docsPosterStudio [data-poster-status]:empty{display:none}
 #docsPosterStudio h2,#docsPosterStudio p{margin-block:.25rem .65rem}
 .docs-poster-studio-header,.docs-poster-actions,.docs-plan-poster-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .docs-poster-studio-header{justify-content:space-between;margin-bottom:10px}
@@ -10945,7 +11063,7 @@ body[data-docs-theme] #workspace-home #docsCompactHomeGrid button:focus-visible{
 .docs-plan-poster-heading{flex-basis:100%}
 .docs-plan-poster-actions .btn{min-height:44px;overflow-wrap:anywhere;white-space:normal;text-align:start}
 #msgArchiveItems section .btn{margin:4px}
-@media(max-width:690px){.docs-poster-studio-grid{grid-template-columns:minmax(0,1fr)}#docsPosterStudio{padding:12px}.docs-poster-actions button{flex:1 0 auto}}
+@media(max-width:690px){.docs-poster-studio-grid{grid-template-columns:minmax(0,1fr)}#docsPosterStudio{padding:12px;padding-bottom:5px}.docs-poster-actions button{flex:1 0 auto}.docs-poster-quick-buttons button{flex:1 1 120px;white-space:normal}}
 </style>
 <style id="docs-program-execution-style">
 #docsMakkahPlan{padding:clamp(12px,3vw,24px);min-width:0}

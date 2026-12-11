@@ -128,10 +128,12 @@ function docsOpenBehaviorPdf(onlyStudent=''){
  function renderPreview(input,rosterReady=true){
   if(!unlocked())return;
   body.replaceChildren();show(rosterReady?'هذه معاينة من الكشف. ما حُفظ شيء حتى الآن.':'تمت قراءة الكشف، لكن دليل الطلاب غير متاح للمطابقة. افتح دليل الطلاب ثم أعد المحاولة. لم يُحفظ شيء.');
-  const choices=[],list=section();
+  const choices=[],list=section(),duplicates=new Set(drafts.map(x=>x.origin));
+  let wrongDate=0,unknown=0,ambiguous=0;
   list.append(heading('معاينة الصفوف'),explain('راجع مطابقة الهوية قبل الحفظ. الصف غير المطابق أو بلا تاريخ صالح لا يتحول إلى مسودة.'));
   for(const [idx,row] of input.entries()){
    const matches=api.behaviorPdfMatches(row,liveRoster()),valid=Boolean(validDate(row.date)),wrap=node('details');
+   if(!valid)wrongDate++;else if(!matches.length)unknown++;else if(matches.length>1)ambiguous++;
    const summary=node('summary',(idx+1)+' | '+row.name+' · '+row.grade+' / '+row.classroom+' · '+row.date+(matches.length===1&&valid?' · مطابق':' · يحتاج مراجعة'));
    const inner=node('div');inner.style.cssText='padding:.45rem .35rem;overflow-wrap:anywhere;white-space:pre-wrap';
    for(const [key,label] of api.behaviorPdfColumns)if(row[key])inner.append(explain(label+': '+row[key]));
@@ -144,19 +146,37 @@ function docsOpenBehaviorPdf(onlyStudent=''){
      for(const [i,st] of matches.entries())select.add(new Option(st.name+' / آخر أرقام الرقم المدرسي: '+suffixes[i],st.key));
      inner.append(explain('الاسم والصف والفصل متطابقة لأكثر من طالب. اختر فقط إذا عرفت رقم الطالب الصحيح.'),select);
      choices.push({row,chosen:()=>select.value});
+     select.addEventListener('change',()=>updateSummary(true));
     }else inner.append(explain('لا يمكن تمييز الطلاب المتشابهين بأرقامهم المدرسية. لن يُحفظ هذا الصف.'));
    }else inner.append(explain(valid?'لم نجد تطابقًا بالاسم والصف والفصل. راجع دليل الطلاب ثم حاول من جديد.':'التاريخ في هذا الصف غير واضح أو غير صالح هجريًا.'));
    list.append(wrap);
   }
   const actions=node('div');actions.className='row';
-  const create=btn('إنشاء المسودات وفتح الأولى',async()=>{
-   if(!unlocked()||busy)return;
-   const roster=liveRoster(),records=choices.flatMap(x=>{
+  const overview=explain('');overview.setAttribute('role','status');overview.id='docsBehaviorPdfSummary';
+  const confirmPartial=node('input');confirmPartial.type='checkbox';confirmPartial.id='docsBehaviorPdfPartial';
+  const partialLabel=node('label');partialLabel.htmlFor=confirmPartial.id;
+  partialLabel.append(confirmPartial,document.createTextNode(' أفهم أن الصفوف التي تحتاج مراجعة لن تُحفظ.'));
+  confirmPartial.addEventListener('change',()=>updateSummary());
+  function selection(){
+   const roster=liveRoster();
+   const records=choices.flatMap(x=>{
     const studentId=x.chosen();return studentId&&api.behaviorPdfMatches(x.row,roster).some(s=>s.key===studentId)?[{studentId,row:x.row}]:[];
    });
-   if(!records.length){show('ما فيه صف جاهز. راجع المطابقة والتاريخ في المعاينة.');return;}
-   const omitted=input.length-records.length;
-   if(omitted&&!confirm('سيُحفظ فقط '+records.length+' من '+input.length+' صفًا قبل فحص التكرار. لن تُحفظ '+omitted+' صفوف غير مطابقة أو غير محددة. هل تريد المتابعة؟'))return;
+   const seen=new Set(duplicates);
+   const repeats=records.filter(({studentId,row})=>{const id=api.behaviorPdfFingerprint(studentId,{...row,date:validDate(row.date)});if(seen.has(id))return true;seen.add(id);return false}).length;
+   return {records,omitted:input.length-records.length,repeats};
+  }
+  function updateSummary(reset=false){
+   if(reset)confirmPartial.checked=false;
+   const {records,omitted,repeats}=selection();
+   overview.textContent='صفوف مطابقة أو محددة: '+records.length+' · مكررة لن تُنشأ: '+repeats+' · ستبقى خارج الحفظ: '+omitted+' · الإجمالي: '+input.length+'.'+(omitted?' الأنواع في الكشف قبل المراجعة (غير مطابق: '+unknown+'، تطابق متعدد: '+ambiguous+'، تاريخ غير صالح: '+wrongDate+').':'');
+   partialLabel.hidden=!omitted||!records.length;
+   create.disabled=!rosterReady||!records.length||(omitted>0&&!confirmPartial.checked);
+  }
+  const create=btn('إنشاء المسودات وفتح الأولى',async()=>{
+   if(!unlocked()||busy)return;
+   const {records,omitted}=selection();
+   if(!rosterReady||!records.length||(omitted&&!confirmPartial.checked)){updateSummary(true);show('راجع المطابقة وأكد الصفوف المستبعدة قبل المتابعة.');return;}
    setBusy(true);create.disabled=true;
    try{
     const result=await repo().create(records,{confirmed:true});
@@ -165,9 +185,11 @@ function docsOpenBehaviorPdf(onlyStudent=''){
     drafts=await repo().list();
     if(unlocked())openDraft(result.added[0], 'تم إنشاء '+result.added.length+' مسودة · مكرر '+result.skipped+' · لم يُستورد '+omitted+' · الإجمالي '+input.length+'.');
    }catch(e){show(e.message||'تعذر حفظ المسودات.');}
-   finally{setBusy(false);create.disabled=false;}
+   finally{setBusy(false);if(create.isConnected)updateSummary()}
   },true);
-  actions.append(create,btn('إلغاء المعاينة',()=>{if(!busy)void openList();}));list.prepend(actions);body.append(list);
+  actions.append(create,btn('إلغاء المعاينة',()=>{if(!busy)void openList();}));list.prepend(overview,partialLabel,actions);body.append(list);
+  updateSummary();
+
  }
  function openDraft(d,message=''){
   if(!unlocked())return;

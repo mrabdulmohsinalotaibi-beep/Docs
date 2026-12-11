@@ -346,7 +346,7 @@ export function mountWorkHomeSummary({root,periods,currentPeriod,readRows,readTo
  return {refresh,clear(){selected='';started=false;result={};panel.replaceChildren();panel.hidden=root.hidden=true;notice.textContent='';for(const b of Object.values(cards)){b.firstChild.textContent='—';b.setAttribute('aria-expanded','false');}}};
 }
 
-export function mountWorkTable({root,storage,key,readRows,openRow,newWork,openList,visit,coverage,saveRowMetadata,saveBatch,canEditMetadata,canTrash,trashScope,trashRow,listTrash,restoreRow,readColumns,saveColumns,saveProperty,readToday=()=>''}){
+export function mountWorkTable({root,storage,key,readRows,openRow,newWork,importAttendance,importBehavior,openList,visit,coverage,saveRowMetadata,saveBatch,canEditMetadata,canTrash,trashScope,trashRow,listTrash,restoreRow,readColumns,saveColumns,saveProperty,readToday=()=>''}){
  const h=(tag,text)=>{const x=document.createElement(tag);if(text!==undefined)x.textContent=text;return x};
  const button=(label,action,style='btn')=>{const b=h('button',label);b.type='button';b.className=style;b.onclick=action;return b};
  const select=(label,options,value)=>{const el=h('select');el.setAttribute('aria-label',label);
@@ -381,6 +381,9 @@ export function mountWorkTable({root,storage,key,readRows,openRow,newWork,openLi
  },'btn work-mobile-tool');layoutButton.setAttribute('aria-haspopup','dialog');
  topActions.append(button('＋ عمل جديد',newWork,'primary work-main-action'),layoutButton,moreTools);
  top.append(heading,topActions);
+ const importActions=h('div');importActions.className='work-table-actions work-import-actions';importActions.setAttribute('role','group');importActions.setAttribute('aria-label','استيراد الكشوف');
+ if(importAttendance)importActions.append(button('استيراد كشف المواظبة',importAttendance));
+ if(importBehavior){const b=button('استيراد كشف السلوك PDF',importBehavior);b.setAttribute('aria-haspopup','dialog');importActions.append(b)}
  const stats=h('div'),result=h('p'),grid=h('div'),foot=h('div'),menuBar=h('div'),criteria=h('details'),intro=h('summary','شروط متقدمة');
  menuBar.className='work-filter-bar';
  stats.className='work-table-stats';
@@ -593,7 +596,7 @@ export function mountWorkTable({root,storage,key,readRows,openRow,newWork,openLi
  exportBox.append(h('h3','تصدير النتائج الحالية'),exportCount,safeCard,privateCard,exportStatus);
  const scrollHint=h('p','↔ اسحب الجدول يمينًا ويسارًا لعرض بقية الأعمدة.');scrollHint.className='work-scroll-hint muted';scrollHint.id='docsWorkScrollHint';
  grid.tabIndex=0;grid.setAttribute('role','region');grid.setAttribute('aria-label','أعمدة جدول الأعمال');grid.setAttribute('aria-describedby',scrollHint.id);
- root.append(top,viewBar,query,stats,menuBar,selectionBar,editStatus,scrollHint,grid,foot,insights,exportBox,filterDrawer,quickDialog,viewsDialog,helpDialog,deleteDialog,trashDialog,columnDialog,layoutDialog,toolsDialog,rowActionsDialog,presentationDialog,batchDialog);
+ root.append(top,...(importActions.childElementCount?[importActions]:[]),viewBar,query,stats,menuBar,selectionBar,editStatus,scrollHint,grid,foot,insights,exportBox,filterDrawer,quickDialog,viewsDialog,helpDialog,deleteDialog,trashDialog,columnDialog,layoutDialog,toolsDialog,rowActionsDialog,presentationDialog,batchDialog);
  let rows=[],visible=[];
  function updateScrollHint(){
   const overflow=view==='table'&&grid.scrollWidth>grid.clientWidth+2;
