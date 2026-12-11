@@ -110,6 +110,26 @@ for(const partial of [false,true])test((partial?'Partial: ':'')+'borderless beha
   assert.equal(rows[0].row.notes,'مراجعة اصطناعية للأولى فقط');
   assert.equal(rows[0].row.description.includes('النشاط.'),true);
   assert.match(rows[2].row.notes,/اسم مكرر/);
+  // Isolated real IndexedDB: a roster change during asynchronous encryption must abort the whole write.
+  const identityCheck=await page.evaluate(async ({password,salt,row})=>{
+   const api=window.docsFieldwork;
+   const db=await new Promise((resolve,reject)=>{const request=indexedDB.open('synthetic-behavior-identity-regression',1);request.onupgradeneeded=()=>request.result.createObjectStore('cloudSnapshots',{keyPath:'id'});request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error)});
+   const owner='synthetic-account',cipher=await api.unlockCaseCipher(password,salt);
+   let matches=true;
+   const session={accountId:owner,database:db,caseCipher:{open:(...args)=>cipher.open(...args),seal:async(...args)=>{const result=await cipher.seal(...args);matches=false;return result}}};
+   const repo=api.behaviorPdfRepository({database:db,session,currentSession:()=>session,studentIds:()=>new Set(['alpha']),studentMatches:()=>matches,validDate:v=>api.behaviorPdfDate(v,api.attendanceHijri)});
+   const count=()=>new Promise((resolve,reject)=>{const q=db.transaction('cloudSnapshots').objectStore('cloudSnapshots').count();q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error)});
+   try{
+    let rejected=false;
+    try{await repo.create([{studentId:'alpha',row}],{confirmed:true})}catch(e){rejected=/مطابقة الهوية/.test(e.message)}
+    const afterChanged=await count();
+    matches=true;session.caseCipher=cipher;
+    const first=await repo.create([{studentId:'alpha',row}],{confirmed:true});
+    const repeated=await repo.create([{studentId:'alpha',row}],{confirmed:true});
+    return {rejected,afterChanged,added:first.added.length,skipped:repeated.skipped,total:await count()};
+   }finally{db.close();indexedDB.deleteDatabase('synthetic-behavior-identity-regression')}
+  },{password,salt:config.salt,row:rows[0].row});
+  assert.deepEqual(identityCheck,{rejected:true,afterChanged:0,added:1,skipped:1,total:1});
   assert.equal(assets.size,2);
   for(const write of writes){
    assert.equal(write.path,'/api/device-sync'); // unrelated startup signaling
