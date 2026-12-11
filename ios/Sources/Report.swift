@@ -15,7 +15,7 @@ enum Report {
         s.replacingOccurrences(of: "&", with: "&amp;")
          .replacingOccurrences(of: "<", with: "&lt;")
          .replacingOccurrences(of: ">", with: "&gt;")
-         .replacingOccurrences(of: "\""," with: "&quot;")
+         .replacingOccurrences(of: String(UnicodeScalar(34)!), with: "&quot;")
     }
 
     static func html(_ work: Work, brand: String?) -> String {
