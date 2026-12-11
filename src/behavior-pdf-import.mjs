@@ -251,7 +251,7 @@ export function behaviorPdfFingerprint(studentId,row){
 }
 
 const bpDraftPrefix='behavior-pdf-';
-export function behaviorPdfRepository({database,session,currentSession,studentIds,validDate}){
+export function behaviorPdfRepository({database,session,currentSession,studentIds,studentMatches,validDate}){
  const active=()=>{if(!session?.accountId||session!==currentSession()||session.database!==database||!session.caseCipher)throw Error('أعيد قفل التشفير أو تغير الحساب.');return session;};
  const isRow=x=>x?.kind==='local-fieldwork-encrypted'&&x.owner===session.accountId&&x.caseId?.startsWith(bpDraftPrefix);
  const forRead=()=>new Promise((ok,no)=>{const q=database.transaction('cloudSnapshots').objectStore('cloudSnapshots').getAll();q.onsuccess=()=>ok((q.result||[]).filter(isRow));q.onerror=()=>no(q.error);});
@@ -283,7 +283,7 @@ export function behaviorPdfRepository({database,session,currentSession,studentId
   async create(records,{confirmed}={}){
    if(!confirmed||!Array.isArray(records)||!records.length||records.length>500)throw Error('راجع المعاينة وأكد إنشاء المسودات.');
    const now=active(),{raw,drafts}=await state(),seen=new Set(drafts.map(x=>x.origin)),next=[],createdAt=Date.now();
-   const check=()=>{const ids=studentIds();if(records.some(x=>!ids.has(x.studentId)))throw Error('تغير دليل الطلاب. راجع المطابقة مرة ثانية.');};check();
+   const check=()=>{const ids=studentIds();if(records.some(x=>!ids.has(x.studentId)||typeof studentMatches!=='function'||!studentMatches(x.studentId,x.row)))throw Error('تغير دليل الطلاب أو مطابقة الهوية. راجع المطابقة مرة ثانية.');};check();
    for(const [index,entry] of records.entries()){
     const row=cleanRow(entry.row);if(!row.name||!row.type||!validDate(row.date))throw Error('يوجد صف بلا اسم أو نوع سلوك أو تاريخ هجري صالح.');
     const origin=behaviorPdfFingerprint(entry.studentId,{...row,date:validDate(row.date)});if(seen.has(origin))continue;seen.add(origin);
