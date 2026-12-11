@@ -12,9 +12,9 @@ function docsOpenBehaviorPdf(onlyStudent=''){
  let ticket=0,reader=null,session=null,busy=false,rows=[],drafts=[],activeEdit=null,dirty=false,fallbackRoster=[];
  const base=()=>dialog.open&&dialog.isConnected&&owner===activeUser&&database===db&&!docsSessionLeaving&&!document.documentElement.hasAttribute('data-docs-screen-locked');
  const unlocked=()=>base()&&session&&session===docsFieldworkSession&&session.accountId===owner&&session.database===database;
- const liveRoster=()=>studentIndexOwner===owner&&studentIndexConnection===database&&studentIndex.length?studentIndex:fallbackRoster;
+ const liveRoster=()=>studentIndexOwner===owner&&studentIndexConnection===database?studentIndex:fallbackRoster;
  const validDate=v=>api.behaviorPdfDate(v,api.attendanceHijri);
- const repo=()=>api.behaviorPdfRepository({database,session,currentSession:()=>unlocked()?session:null,studentIds:()=>new Set(liveRoster().map(s=>s.key)),validDate});
+ const repo=()=>api.behaviorPdfRepository({database,session,currentSession:()=>unlocked()?session:null,studentIds:()=>new Set(liveRoster().map(s=>s.key)),studentMatches:(id,row)=>api.behaviorPdfMatches(row,liveRoster()).some(s=>s.key===id),validDate});
  const closeHard=()=>{ticket++;rows=[];drafts=[];fallbackRoster=[];activeEdit=null;const loading=reader;reader=null;if(loading)void loading.destroy().catch(()=>{});if(dialog.open)dialog.close();body.replaceChildren();};
  const dismiss=()=>{if(busy)return;if(dirty&&!confirm('تغادر بدون حفظ تعديل هذه المسودة؟'))return;closeHard();};
  const observer=new MutationObserver(()=>{if(!base())closeHard();});
