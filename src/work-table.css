@@ -203,3 +203,8 @@
 
 #docsWorksTable .work-import-actions{margin-block:8px 12px}
 #docsWorksTable .work-import-actions>button{min-height:44px}
+
+#docsWorksTable #docsIncidentDialog{box-sizing:border-box;width:min(550px,calc(100vw - 24px));direction:rtl}
+#docsIncidentDialog label{display:block;margin:10px 0}
+#docsIncidentDialog :is(textarea,select,input){display:block;box-sizing:border-box;width:100%;margin-top:4px}
+#docsIncidentDialog .row{flex-wrap:wrap;gap:8px}

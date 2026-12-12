@@ -1601,12 +1601,13 @@ function docsAiEditorCurrent(){
 }
 function docsReviewAiOutbound(requests,stillEditing,options={}){
  if(!stillEditing()||!navigator.onLine||document.getElementById('docsAiOutboundReview'))return Promise.resolve(null);
- const bodies=structuredClone(requests),research=bodies[0]?.mode==='research';
+ const bodies=structuredClone(requests),research=bodies[0]?.mode==='research',incident=bodies[0]?.mode==='incident-draft';
  return new Promise(resolve=>{
   const modal=document.createElement('dialog');modal.id='docsAiOutboundReview';modal.dir='rtl';
   modal.setAttribute('aria-labelledby','docsAiOutboundHeading');
   modal.innerHTML='<h3 id="docsAiOutboundHeading">راجع النص قبل الإرسال</h3><p data-ai-destination></p><p>تقدر تحذف أو تعدّل أي نص هنا دون تغيير السجل. لا تضع أسماء الطلاب أو تفاصيل حالاتهم. لا تُرسل المرفقات أو الصور.</p><div data-ai-outbound-fields></div><details><summary>الخانات والبيانات المرسلة كاملةً</summary><pre data-ai-exact></pre></details><p role="status" data-ai-outbound-status></p><div class="row"><button class="primary" type="button" data-ai-confirm-send>أوافق، أرسل النص الظاهر</button><button class="btn" type="button" data-ai-cancel-send autofocus>إلغاء</button></div>';
   modal.querySelector('[data-ai-destination]').textContent=research?'يُرسل عنوان البحث إلى خدمات البحث، وتُرسل النصوص المعروضة إلى DeepSeek للصياغة.':'النصوص التالية ستُرسل إلى DeepSeek بعد موافقتك.';
+  if(incident)modal.querySelector('h3 + p + p').textContent='احذف الأسماء والمعرّفات وأي وصف فريد أو حساس قد يكشف صاحب الواقعة. التاريخ والأسماء والشواهد تُضاف في النموذج، ولا تُرسل من سجلّك.';
   const host=modal.querySelector('[data-ai-outbound-fields]'),exact=modal.querySelector('[data-ai-exact]');
   const status=modal.querySelector('[data-ai-outbound-status]'),send=modal.querySelector('[data-ai-confirm-send]');
   const entries=[],textForBody=()=>bodies.map(b=>JSON.stringify(b,null,2)).join('\n\n');
@@ -1640,8 +1641,8 @@ function docsReviewAiOutbound(requests,stillEditing,options={}){
    if(!navigator.onLine){status.textContent='الاتصال غير متاح الآن. لم يُرسل شيء.';return;}
    if(bodies[0].brief.trim().length<3){status.textContent=research?'أدخل عنوان بحث عامًا.':'اكتب وصفًا عامًا قصيرًا في النص الأساسي.';entries[0].focus();return;}
    const privatePattern=/[\w.+-]+@[\w.-]+\.[\p{L}]{2,}|(?:[0-9٠-٩۰-۹][ .-]*){8,}/iu;
-   const suspect=entries.find(input=>privatePattern.test(input.value));
-   if(suspect){status.textContent='احذف البريد أو الرقم الطويل من النص المرسل؛ لم يُرسل شيء.';suspect.focus();return;}
+   const suspect=entries.find(input=>privatePattern.test(input.value)||(incident&&/@|https?:|www\./i.test(input.value)));
+   if(suspect){status.textContent='احذف البيانات التعريفية أو الروابط من النص المرسل؛ لم يُرسل شيء.';suspect.focus();return;}
    if(bodies.some(body=>new TextEncoder().encode(JSON.stringify(body)).length>18000)){status.textContent='النص طويل. اختصر النصوص المعروضة قبل الإرسال.';return;}
    options.onLocalMeasure?.(localMeasure.trim());approved=bodies;close();
   };
@@ -1815,7 +1816,7 @@ $('aiResearch').onclick=async()=>{
   if(stillEditing())aiStatus('تعذر البحث والكتابة: '+(e.name==='AbortError'?'انتهت مهلة الاتصال.':e.message),true);
  }finally{aiBusy=false;$('aiResearch').disabled=false;$('aiGenerate').disabled=false}
 };
-async function docsGenerateCounselorDraft(fields,note){
+async function docsGenerateCounselorDraft(fields,note,{incident=false}={}){
  if(note.length<3)return aiStatus('اكتب موجزًا عامًا في الخانة أعلاه دون أسماء أو تفاصيل خاصة.',true);
  if(!navigator.onLine)return aiStatus('إعداد المسودة يحتاج اتصالًا. لم يُرسل شيء.',true);
  const manual=/اسم|عدد|نسبة|نتائج فعلية|حالة العمل|حالة المستند|المدة|الموعد|^اليوم$|^الوقت$|شواهد|مرفقات|مراجع|مصادر|توقيع|مقر التنفيذ|^المكان$/;
@@ -1824,7 +1825,7 @@ async function docsGenerateCounselorDraft(fields,note){
   (el===$('docTitle')||aiPublicTemplateFields.has(label)&&!manual.test(label))).slice(0,45);
  if(!targets.length)return aiStatus('لا توجد خانات نصية فارغة مناسبة. استخدم «تحسين صياغة الحقول النصية» لمراجعة النص الموجود.',true);
  const stillEditing=docsAiEditorCurrent(),values=targets.map(f=>f.el.value);
- const body={mode:'counselor-draft',recordType:String(activeTemplate?.canonicalTitle||activeTemplate?.title||'نموذج توجيه طلابي').slice(0,120),brief:note.slice(0,4000),
+ const body={mode:incident?'incident-draft':'counselor-draft',recordType:String(activeTemplate?.canonicalTitle||activeTemplate?.title||'نموذج توجيه طلابي').slice(0,120),brief:note.slice(0,4000),
   fields:targets.map(({el,label},i)=>({name:'f'+i,label,type:el.tagName==='TEXTAREA'?'textarea':'text'}))};
  aiBusy=true;$('aiResearch').disabled=true;$('aiGenerate').disabled=true;
  try{
@@ -9271,11 +9272,79 @@ function docsOpenWorkComposer(preferred='',library=false){
   const template=docsWorkTemplate(id);if(!template)continue;
   const b=add(label,()=>docsStartWorkTemplate(template));if(id===preferred)focus=b;
  }
+ add('✦ حوّل واقعة إلى نموذج',docsOpenIncidentComposer);
  add('منشور توعوي',()=>docsOpenPoster());
  add('جميع النماذج',docsShowWorkLibrary);
  const cancel=add('إلغاء',()=>{});cancel.classList.add('docs-new-work-cancel');
  dialog.append(heading,note,grid);dialog.addEventListener('close',()=>dialog.remove(),{once:true});
  docsWorksTableElement.append(dialog);dialog.showModal();if(focus)focus.focus();
+}
+const docsIncidentChoices=[
+ ['noor:attendance','غياب أو تأخر',/غياب|تغيّب|تغيب|تأخر|التاخر|متأخر|لم يحضر|عدم الحضور/],
+ ['noor:positive','سلوك إيجابي',/سلوك إيجابي|تكريم|تطوّع|تطوع|مبادرة إيجابية/],
+ ['noor:violation','واقعة سلوكية',/مخالفة سلوكية|مشادة|شجار|تشاجر|خلاف بين|تنمّر|تنمر|إساءة/],
+ ['interview','جلسة إرشادية فردية',/جلسة إرشادية|جلسة فردية|مقابلة فردية|قابلت الطالب/],
+ ['integrated:parent-interview','مقابلة ولي أمر',/مقابلة ولي|اجتمعنا مع ولي|لقاء ولي الأمر|قابلت ولي/],
+ ['integrated:guidance-action','إجراء توجيهي',/إجراء توجيهي|تدخل إرشادي/],
+ ['daily','سجل العمل اليومي',/العمل اليومي|متابعة يومية|مهمة يومية/]
+];
+function docsOpenIncidentComposer(){
+ if(!docsCanReplaceEditor()||$('docsIncidentDialog')||document.documentElement.hasAttribute('data-docs-screen-locked'))return;
+ const owner=activeUser,connection=db;
+ const choices=docsIncidentChoices.map(([id,label,match])=>({id,label,match,template:catalog.find(t=>t.sourceTemplateId===id)})).filter(c=>c.template);
+ if(!choices.length)return say('تعذر العثور على النماذج المناسبة.');
+ const dialog=document.createElement('dialog');dialog.id='docsIncidentDialog';dialog.className='panel work-table-filter-dialog work-touch-dialog';dialog.setAttribute('aria-labelledby','docsIncidentHeading');
+ dialog.innerHTML='<h3 id="docsIncidentHeading">حوّل واقعة إلى نموذج</h3><p>اكتب ما حدث، وما تم فعله، وما لوحظ بعده. استخدم صفات مثل «أحد الطلاب»، وتجنّب الأسماء والمعرّفات وتفاصيل الحالات الحساسة مهما كانت صياغتها. للمواقف السرية افتح النموذج يدويًا.</p><label>وصف الواقعة<textarea rows="5" maxlength="4000" placeholder="مثال: حصل خلاف لفظي بين طالبين. استمعت لكل طرف على حدة وتم الاتفاق على متابعة الموقف."></textarea></label><label>النموذج<select data-incident-template></select></label><label>تاريخ الواقعة الهجري (اختياري)<input data-incident-date readonly placeholder="لم يُحدّد تاريخ الواقعة"></label><div class="row" data-incident-date-actions></div><p class="muted">التاريخ الذي تختاره لا يُرسل. إذا لم تحدده، يعبّئ الموقع تاريخ تحرير المستند فقط، لا تاريخ وقوعه.</p><p data-incident-status role="status"></p><div class="row"><button type="button" class="primary" data-incident-continue>راجع النص وولّد المسودة</button><button type="button" class="btn" data-incident-manual>افتح النموذج دون إرسال</button><button type="button" class="btn" data-incident-close>إلغاء</button></div>';
+ const note=dialog.querySelector('textarea'),select=dialog.querySelector('select'),date=dialog.querySelector('input'),notice=dialog.querySelector('[role=status]');
+ const valid=()=>dialog.open&&owner===activeUser&&connection===db&&!docsSessionLeaving&&!document.documentElement.hasAttribute('data-docs-screen-locked');
+ const close=()=>{if(dialog.open)dialog.close()};
+ const watch=new MutationObserver(()=>{if(!valid())close()});
+ const unset=document.createElement('button');unset.type='button';unset.className='btn';unset.textContent='مسح التاريخ';unset.onclick=()=>{date.value=''};
+ dialog.querySelector('[data-incident-date-actions]').append(docsHijriPickerButton(date),unset);
+ select.append(new Option('اختر النموذج',''),...choices.map(c=>new Option(c.label,c.id)));
+ let manualChoice=false;
+ select.onchange=()=>{manualChoice=!!select.value;notice.textContent=''};
+ note.oninput=()=>{
+  if(manualChoice)return;
+  const matches=choices.filter(c=>c.match.test(note.value));
+  select.value=matches.length===1?matches[0].id:'';
+  notice.textContent=matches.length===1?'النموذج مقترح، ويمكن تغييره.':matches.length>1?'الوصف يناسب أكثر من نموذج. اختر النموذج الأنسب.':'';
+ };
+ const open=useAi=>{
+  if(!valid())return;
+  const choice=choices.find(c=>c.id===select.value),value=note.value.trim(),occurred=date.value;
+  if(!choice){notice.textContent='اختر النموذج أولًا.';select.focus();return;}
+  if(useAi&&(value.length<12||/@|https?:|www\.|(?:[0-9٠-٩۰-۹][ .-]*){7,}/i.test(value))){
+   notice.textContent='اكتب وصفًا عامًا كافيًا واحذف الروابط والمعرّفات والأرقام الطويلة.';note.focus();return;
+  }
+  if(useAi&&!navigator.onLine){notice.textContent='الصياغة الذكية تحتاج اتصالًا. تقدر تفتح النموذج يدويًا.';return;}
+  close();
+  if(!docsStartWorkTemplate(choice.template))return;
+  aiManualSave=true;
+  if(occurred){
+   const f=[...$('officialFields').querySelectorAll('[data-field]')].find(el=>/^تاريخ (?:الواقعة|الحدوث)(?: الهجري)?$/.test(el.dataset.field)&&!el.readOnly&&el.tagName==='INPUT');
+   if(f)f.value=occurred;
+   else docsSetEditorField('hijriDate',occurred,true);
+   renderOriginalA4Live();
+  }
+  if(!useAi)return;
+  const stillEditing=docsAiEditorCurrent();
+  // Wait for the editor step observer to show its initial view before navigating to the AI panel.
+  requestAnimationFrame(()=>{
+   if(!stillEditing())return;
+   const ai=$('athatAi'),details=ai?.closest('details');if(details)details.open=true;
+   $('docsAiEntry').click();
+   $('aiMode').value='counselor-draft';$('aiMode').dispatchEvent(new Event('change'));
+   void docsGenerateCounselorDraft(aiFields(),value,{incident:true});
+  });
+ };
+ dialog.querySelector('[data-incident-continue]').onclick=()=>open(true);
+ dialog.querySelector('[data-incident-manual]').onclick=()=>open(false);
+ dialog.querySelector('[data-incident-close]').onclick=close;
+ document.addEventListener('athat-docs-logout',close);
+ dialog.addEventListener('close',()=>{watch.disconnect();document.removeEventListener('athat-docs-logout',close);dialog.remove();},{once:true});
+ docsWorksTableElement.append(dialog);dialog.showModal();note.focus();
+ watch.observe(document.documentElement,{attributes:true,attributeFilter:['data-docs-screen-locked']});
 }
 function docsShowWorkLibrary(){
  if(!docsCanReplaceEditor())return;
