@@ -160,3 +160,34 @@ test('counselor draft is a single reviewed-note request and excludes factual con
  assert.deepEqual(JSON.parse(message.content).values,{f0:'',f1:''});
  assert.deepEqual(JSON.parse(message.content).fields.map(f=>f.name),['f0','f1']);
 });
+
+test('incident reports keep direct professional language and drop model commentary, filler and invented numbers',async t=>{
+ const {db,hit}=await fixture();t.after(()=>db.close());
+ const oldFetch=globalThis.fetch;t.after(()=>{globalThis.fetch=oldFetch});
+ let calls=0,mode='mixed';
+ globalThis.fetch=async(url,opts)=>{
+  calls++;assert.equal(new URL(url).hostname,'api.deepseek.com');
+  const [,context]=JSON.parse(opts.body).messages;
+  const data=JSON.parse(context.content);
+  assert.equal(data.mode,'incident-draft');
+  assert.match(JSON.parse(opts.body).messages[0].content,/بصوت الموجّه الطلابي/);
+  assert.match(JSON.parse(opts.body).messages[0].content,/احذف مفتاحه من JSON تمامًا/);
+  return Response.json({choices:[{message:{content:JSON.stringify({suggestions:mode==='mixed'?{
+   f0:'نشب خلاف لفظي بين الطرفين. استمع الموجّه إليهما على انفراد.',
+   f1:'بحسب وصفك، تم التعامل مع الواقعة.',
+   f2:'[يُستكمل]',
+   f3:'مقترح: متابعة التزام الطرفين بآداب الحوار خلال اللقاء القادم.',
+   f4:'استمرت المشادة ٣٠ دقيقة.',
+   f5:'أفاد أحد الطرفين بأنه سمع تعليقًا قبل بدء النقاش.'
+  }:{f0:'ذكر المستخدم وقائع يُستكمل توثيقها.'}})}}]});
+ };
+ const labels=['وصف الواقعة','الإجراء المتخذ','نتيجة المتابعة','التوصيات','الملاحظات','أقوال الأطراف'];
+ const body={mode:'incident-draft',recordType:'واقعة سلوكية',brief:'حصل خلاف لفظي، فاستمعت للطرفين على انفراد. أفاد أحدهما بأنه سمع تعليقًا قبل بدء النقاش.',fields:labels.map((label,i)=>({name:'f'+i,type:'textarea',label}))};
+ const route='/api/ai/deepseek';
+ const report=await hit(route,free,body);assert.equal(report.status,200);
+ assert.deepEqual(Object.keys(report.suggestions),['f0','f3','f5']);
+ assert.equal(report.access.used,1);
+ mode='filler';const empty=await hit(route,free,body);assert.equal(empty.code,'AI_EMPTY_RESULT');assert.equal((await hit('/api/ai/access',free)).access.used,1);
+ assert.equal((await hit(route,free,{...body,brief:body.brief+' https://example.invalid'})).status,400);
+ assert.equal(calls,2);
+});

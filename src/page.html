@@ -1843,13 +1843,13 @@ async function docsGenerateCounselorDraft(fields,note,{incident=false}={}){
   }
   aiShowSuggestions(proposals,{editable:true});
   const missing=empty.filter(f=>f.el.isConnected&&!f.el.value.trim()&&!Object.hasOwn(proposals,f.label));
-  if(missing.length){
+  if(missing.length&&!incident){
    const detail=document.createElement('details'),heading=document.createElement('summary'),list=document.createElement('ul');
    heading.textContent='خانات تُستكمل يدويًا ('+missing.length+')';
    for(const field of missing){const li=document.createElement('li');li.textContent=field.label;list.append(li);}
    detail.append(heading,list);$('aiSuggestions').prepend(detail);
   }
-  aiStatus(Object.keys(proposals).length?'راجع المسودة وعدّلها هنا، ثم طبّقها على النموذج. لم تُغيّر خاناتك أو يُحفظ المستند.':'لم ترجع مسودة لهذه الخانات. أضف موجزًا أوضح دون بيانات خاصة.');
+  aiStatus(Object.keys(proposals).length?(incident?'راجع المحضر قبل تطبيقه. يمكنك إضافة الأسماء والشواهد في النموذج بعد تطبيق الصياغة.':'راجع المسودة وعدّلها هنا، ثم طبّقها على النموذج. لم تُغيّر خاناتك أو يُحفظ المستند.'):'لم ترجع مسودة لهذه الخانات. أضف موجزًا أوضح دون بيانات خاصة.');
  }catch(e){if(stillEditing())aiStatus('تعذّر إعداد المسودة: '+(e.name==='AbortError'?'انتهت مهلة الاتصال.':e.message),true);}
  finally{aiBusy=false;$('aiResearch').disabled=false;$('aiGenerate').disabled=false;}
 }
