@@ -1742,9 +1742,38 @@ function aiFields(){
   .filter(el=>aiAllowed(el.dataset.field)&&!el.closest('label[hidden]'))
   .map(el=>({el,label:el.dataset.field,value:el.value.trim()}))];
 }
-function aiShowSuggestions(items,{editable=false}={}){
+function aiShowSuggestions(items,{editable=false,incident=false}={}){
  aiResetSuggestions();
  const list=$('aiSuggestions'),fields=new Map(aiFields().map(f=>[f.label,f]));
+ const paper=incident?document.createElement('article'):null;
+ const revised=incident?document.createElement('details'):null;
+ const entries=[];
+ const repaint=()=>{
+  if(!paper)return;
+  const label='عنوان السجل',title=entries.find(e=>e.label===label&&e.check.checked)?.value();
+  const kicker=document.createElement('p');kicker.className='docs-incident-kicker';kicker.textContent=$('docKind').value+' · معاينة قبل الحفظ';
+  const heading=document.createElement('h3');heading.textContent=title||$('docTitle').value||'محضر واقعة';
+  paper.replaceChildren(kicker,heading);
+  const occurred=[...$('officialFields').querySelectorAll('[data-field]')].find(f=>/^تاريخ (?:الواقعة|الحدوث)(?: الهجري)?$/.test(f.dataset.field)&&f.value.trim());
+  const date=occurred?.value||$('hijriDate').value;
+  if(date){const when=document.createElement('p');when.className='docs-incident-kicker';when.textContent=(occurred?'تاريخ الواقعة: ':'التاريخ الهجري: ')+date+' هـ';paper.append(when);}
+
+  const rank=label=>/توصي|مقترح|متابعة(?!.*نتيجة)/.test(label)&&!/نتيجة/.test(label)?3:/نتيجة|أثر/.test(label)?2:/إجراء|تدخل|معالجة/.test(label)?1:0;
+  const ordered=entries.filter(e=>e.label!==label&&e.check.checked&&e.value()).sort((a,b)=>rank(a.label)-rank(b.label));
+  for(const e of ordered){
+   const section=document.createElement('section'),name=document.createElement('h4'),text=document.createElement('p');
+   name.textContent=e.label;text.textContent=e.value();
+   section.append(name,text);paper.append(section);
+  }
+  if(!ordered.length){
+   const notice=document.createElement('p');notice.textContent='لم تُحدّد نصوص لعرضها.';paper.append(notice);
+  }
+ };
+ if(paper){
+  paper.className='docs-incident-paper';paper.setAttribute('aria-label','معاينة المحضر');
+  revised.className='docs-incident-revise';const summary=document.createElement('summary');summary.textContent='تعديل صياغة المحضر';revised.append(summary);
+  list.append(paper,revised);
+ }
  for(const [label,value] of Object.entries(items)){
   if(!fields.has(label)||typeof value!=='string'||!value.trim())continue;
   aiSuggestedSource[label]=fields.get(label).el.value;
@@ -1753,13 +1782,17 @@ function aiShowSuggestions(items,{editable=false}={}){
   const header=document.createElement('b');header.textContent=label;
   const body=document.createElement(editable?'textarea':'p');
   if(editable){body.rows=3;body.maxLength=12000;body.setAttribute('aria-label','مسودة: '+label);body.value=aiSuggested[label];
-   body.oninput=()=>{aiSuggested[label]=body.value.trim()};}
+   body.oninput=()=>{aiSuggested[label]=body.value.trim();repaint()};}
   else body.textContent=aiSuggested[label];
   const selector=document.createElement('label');selector.className='ai-confirm';
   const check=document.createElement('input');check.type='checkbox';check.checked=true;check.dataset.aiLabel=label;
-  const caption=document.createElement('span');caption.textContent='تطبيق هذا الاقتراح بعد المراجعة';
-  selector.append(check,caption);item.append(header,body,selector);list.append(item);
+  const caption=document.createElement('span');caption.textContent=incident?'إدراج هذه الخانة في المحضر':'تطبيق هذا الاقتراح بعد المراجعة';
+  selector.append(check,caption);item.append(header,body,selector);(revised||list).append(item);
+  if(incident){entries.push({label,check,value:()=>aiSuggested[label]||''});check.onchange=repaint;}
  }
+ if(incident)repaint();
+ else $('aiApplyAll').textContent='تطبيق المقترحات المحددة';
+ if(incident)$('aiApplyAll').textContent='اعتماد الصياغة في النموذج';
  $('aiApplyAll').classList.toggle('hidden',!Object.keys(aiSuggested).length);
 }
 $('aiResearch').onclick=async()=>{
@@ -1820,7 +1853,7 @@ async function docsGenerateCounselorDraft(fields,note,{incident=false}={}){
  if(note.length<3)return aiStatus('اكتب موجزًا عامًا في الخانة أعلاه دون أسماء أو تفاصيل خاصة.',true);
  if(!navigator.onLine)return aiStatus('إعداد المسودة يحتاج اتصالًا. لم يُرسل شيء.',true);
  const manual=/اسم|عدد|نسبة|نتائج فعلية|حالة العمل|حالة المستند|المدة|الموعد|^اليوم$|^الوقت$|شواهد|مرفقات|مراجع|مصادر|توقيع|مقر التنفيذ|^المكان$/;
- const empty=fields.filter(f=>!f.value&&!f.el.readOnly&&!f.el.disabled);
+ const empty=fields.filter(f=>(!f.value||(incident&&f.el===$('docTitle')&&f.value===activeTemplate?.title))&&!f.el.readOnly&&!f.el.disabled);
  const targets=empty.filter(({el,label})=>el.tagName!=='SELECT'&&!el.closest('label')?.querySelector('.docs-a4-table-grid')&&
   (el===$('docTitle')||aiPublicTemplateFields.has(label)&&!manual.test(label))).slice(0,45);
  if(!targets.length)return aiStatus('لا توجد خانات نصية فارغة مناسبة. استخدم «تحسين صياغة الحقول النصية» لمراجعة النص الموجود.',true);
@@ -1841,7 +1874,7 @@ async function docsGenerateCounselorDraft(fields,note,{incident=false}={}){
    if(f.el.isConnected&&f.el.value===values[i]&&typeof value==='string'&&value.trim()&&!/^\s*\[يُ?ستكمل\]/.test(value))
     proposals[f.label]=value;
   }
-  aiShowSuggestions(proposals,{editable:true});
+  aiShowSuggestions(proposals,{editable:true,incident});
   const missing=empty.filter(f=>f.el.isConnected&&!f.el.value.trim()&&!Object.hasOwn(proposals,f.label));
   if(missing.length&&!incident){
    const detail=document.createElement('details'),heading=document.createElement('summary'),list=document.createElement('ul');
@@ -1849,7 +1882,7 @@ async function docsGenerateCounselorDraft(fields,note,{incident=false}={}){
    for(const field of missing){const li=document.createElement('li');li.textContent=field.label;list.append(li);}
    detail.append(heading,list);$('aiSuggestions').prepend(detail);
   }
-  aiStatus(Object.keys(proposals).length?(incident?'راجع المحضر قبل تطبيقه. يمكنك إضافة الأسماء والشواهد في النموذج بعد تطبيق الصياغة.':'راجع المسودة وعدّلها هنا، ثم طبّقها على النموذج. لم تُغيّر خاناتك أو يُحفظ المستند.'):'لم ترجع مسودة لهذه الخانات. أضف موجزًا أوضح دون بيانات خاصة.');
+  aiStatus(Object.keys(proposals).length?(incident?'اقرأ المحضر قبل الحفظ. يمكنك تعديل صياغته أو اعتمادها، ثم إضافة الأسماء والشواهد.':'راجع المسودة وعدّلها هنا، ثم طبّقها على النموذج. لم تُغيّر خاناتك أو يُحفظ المستند.'):'لم ترجع مسودة لهذه الخانات. أضف موجزًا أوضح دون بيانات خاصة.');
  }catch(e){if(stillEditing())aiStatus('تعذّر إعداد المسودة: '+(e.name==='AbortError'?'انتهت مهلة الاتصال.':e.message),true);}
  finally{aiBusy=false;$('aiResearch').disabled=false;$('aiGenerate').disabled=false;}
 }

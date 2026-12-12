@@ -208,3 +208,12 @@
 #docsIncidentDialog label{display:block;margin:10px 0}
 #docsIncidentDialog :is(textarea,select,input){display:block;box-sizing:border-box;width:100%;margin-top:4px}
 #docsIncidentDialog .row{flex-wrap:wrap;gap:8px}
+
+.docs-incident-paper{background:#fff;border:1px solid #ddd6ca;border-radius:14px;padding:clamp(12px,3vw,22px);margin-block:12px;overflow-wrap:anywhere}
+.docs-incident-paper .docs-incident-kicker{color:#645a4e;font-size:.88rem;margin:0 0 .45rem}
+.docs-incident-paper h3{margin:0 0 .7rem;font-size:1.25rem}
+.docs-incident-paper section{border-top:1px solid #eee9df;padding-top:.65rem;margin-top:.65rem}
+.docs-incident-paper h4{margin:0 0 .25rem;font-size:.96rem}
+.docs-incident-paper section p{margin:0;white-space:pre-wrap;line-height:1.8}
+.docs-incident-revise{margin-block:10px}
+.docs-incident-revise>summary{cursor:pointer;font-weight:700;padding-block:8px}

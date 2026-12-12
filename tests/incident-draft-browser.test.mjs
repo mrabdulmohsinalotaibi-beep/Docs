@@ -17,7 +17,8 @@ test('incident composer: mobile suggestion, local Hijri date, consent, editable 
      let raw='';for await(const chunk of req)raw+=chunk;
      const input=JSON.parse(raw);requests.push(input);
      const descriptionField=input.fields.find(f=>/وصف|تفاصيل|ملخص|الواقعة/.test(f.label))||input.fields.find(f=>f.type==='textarea')||input.fields[0];
-     data={ok:true,suggestions:descriptionField?{[descriptionField.name]:'استمع الموجّه إلى الطرفين بعد خلاف لفظي.'}:{}};
+     const title=input.fields.find(f=>f.label==='عنوان السجل');
+     data={ok:true,suggestions:{...(descriptionField?{[descriptionField.name]:'استمع الموجّه إلى الطرفين بعد خلاف لفظي.'}:{}),...(title?{[title.name]:'متابعة خلاف لفظي'}:{})}};
     }
     res.writeHead(200,{'content-type':'application/json'}).end(JSON.stringify(data));return;
    }
@@ -60,7 +61,13 @@ test('incident composer: mobile suggestion, local Hijri date, consent, editable 
   assert.equal(await page.locator('#docStudentSearch').inputValue(),'');
   assert.equal(await page.locator('#photoInput').inputValue(),'');
   await review.getByRole('button',{name:/أوافق/}).click();
-  const suggestion=page.locator('#aiSuggestions textarea').first();
+  const paper=page.getByRole('article',{name:'معاينة المحضر'});
+  await paper.getByText('استمع الموجّه إلى الطرفين بعد خلاف لفظي.',{exact:true}).waitFor();
+  await paper.getByRole('heading',{name:'متابعة خلاف لفظي',exact:true}).waitFor();
+  assert.match(await paper.innerText(),new RegExp(date));
+  assert.equal(await page.locator('#aiSuggestions textarea:visible').count(),0);
+  await page.getByText('تعديل صياغة المحضر',{exact:true}).click();
+  const suggestion=page.locator('#aiSuggestions textarea').filter({visible:true}).last();
   await suggestion.waitFor();
   assert.equal(requests.length,1);
   assert.equal(requests[0].mode,'incident-draft');
@@ -69,7 +76,9 @@ test('incident composer: mobile suggestion, local Hijri date, consent, editable 
   assert.doesNotMatch(JSON.stringify(requests[0]),/اسم الطالب|تاريخ الواقعة|test@example|حسم|شواهد/);
   assert.ok(await page.locator('#editor').evaluate((e,date)=>[...e.querySelectorAll('input')].some(i=>i.value===date),date));
   await suggestion.fill('نص منقّح من الموجّه بعد مراجعته.');
-  await page.locator('#aiApplyAll').click();
+  await paper.getByText('نص منقّح من الموجّه بعد مراجعته.',{exact:true}).waitFor();
+  await page.getByRole('button',{name:'اعتماد الصياغة في النموذج',exact:true}).click();
+  assert.equal(await page.locator('#docTitle').inputValue(),'متابعة خلاف لفظي');
   assert.equal(await page.locator('#docStatus').inputValue(),'مسودة');
   assert.match(await page.locator('#aiNotice').textContent(),/قبل الحفظ/);
   assert.equal(await page.locator('#editor').evaluate(e=>Array.from(e.querySelectorAll('[data-field]')).some(i=>i.value==='نص منقّح من الموجّه بعد مراجعته.')),true);
