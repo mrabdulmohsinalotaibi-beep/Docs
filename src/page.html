@@ -1223,8 +1223,8 @@ html[data-docs-screen-locked] body>*:not(#docsScreenLockGate) *{visibility:hidde
 html[data-docs-screen-locked] body{overflow:hidden;background:#484443!important}
 @media print{html[data-docs-screen-locked] body,html[data-docs-screen-locked] body *{display:none!important}}
 </style>
-</head><body><script>(function(){var key='athat-docs-ui-theme-v4',allowed=['warm-light','terracotta','mono'],v;try{v=localStorage.getItem(key);if(!v&&localStorage.getItem('athat-docs-ui-theme-v3')==='mono')v='mono'}catch(e){}v=allowed.includes(v)?v:'warm-light';document.body.dataset.docsTheme=v;document.addEventListener('DOMContentLoaded',function(){var themeMeta=document.querySelector('meta[name="theme-color"]'),button=document.getElementById('docsThemeButton'),menu=document.getElementById('docsThemeMenu');function apply(value){v=value;document.body.dataset.docsTheme=value;if(themeMeta)themeMeta.setAttribute('content',value==='warm-light'?'#fbf6ee':value==='mono'?'#111111':'#120e0a');if(menu)menu.querySelectorAll('[data-theme-choice]').forEach(function(item){item.setAttribute('aria-pressed',String(item.dataset.themeChoice===value))})}apply(v);if(!button||!menu)return;function close(focus){menu.hidden=true;button.setAttribute('aria-expanded','false');if(focus)button.focus()}button.addEventListener('click',function(){if(!menu.hidden){close(false);return}menu.hidden=false;button.setAttribute('aria-expanded','true');menu.querySelector('[aria-pressed="true"]')?.focus()});menu.addEventListener('click',function(e){var item=e.target.closest('[data-theme-choice]');if(!item||!allowed.includes(item.dataset.themeChoice))return;apply(item.dataset.themeChoice);try{localStorage.setItem(key,v)}catch(e){}close(true)});document.addEventListener('click',function(e){if(!menu.hidden&&!menu.contains(e.target)&&!button.contains(e.target))close(false)});document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!menu.hidden){e.preventDefault();close(true)}});document.addEventListener('focusin',function(e){if(!menu.hidden&&!menu.contains(e.target)&&e.target!==button)close(false)})})})();</script>
-<header class="top"><div class="brand"><div class="logo"><img src="/brand-copper.png?v=27" alt="شعار مستندات الذات DOCS ATHAT" width="88" height="88"></div><div><b>مستندات الذات</b><small>ATHAT Docs · أعمالك وشواهدك</small></div></div><div class="docs-theme-picker"><button type="button" id="docsThemeButton" aria-label="تغيير المظهر" title="تغيير المظهر" aria-expanded="false" aria-controls="docsThemeMenu"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1.4a1.7 1.7 0 0 0 1.1-3c-.9-.8-.3-2.2.9-2.2H18a3 3 0 0 0 3-3C21 7.3 17 3 12 3Z"/><circle cx="7.5" cy="11" r=".8"/><circle cx="10" cy="7.5" r=".8"/><circle cx="14.5" cy="7.5" r=".8"/><circle cx="17.5" cy="11" r=".8"/></svg></button><div id="docsThemeMenu" hidden aria-label="خيارات المظهر"><button type="button" data-theme-choice="warm-light" aria-pressed="false">الفاتح · نحاسي</button><button type="button" data-theme-choice="terracotta" aria-pressed="false">الداكن · نحاسي</button><button type="button" data-theme-choice="mono" aria-pressed="false">الأسود والأبيض</button></div></div><div id="sessionPanel" hidden><small id="accountName"></small><button id="logoutDocs" type="button">تسجيل خروج</button></div></header><div id="docsLiveIndicators" class="docs-live-indicators" hidden aria-label="حالة الحفظ والمزامنة"><span id="docsLocalIndicator" class="docs-live-indicator" data-state="yellow" role="status"><span aria-hidden="true">الحفظ</span><i aria-hidden="true"></i><span class="docs-live-detail">الحفظ بالجهاز: جارٍ التحقق</span></span><span id="docsPeerIndicator" class="docs-live-indicator" data-state="yellow" role="status"><span aria-hidden="true">المزامنة</span><i aria-hidden="true"></i><span class="docs-live-detail">مزامنة الأجهزة: بانتظار جهاز آخر</span></span></div>
+</head><body><script>(function(){var key='athat-docs-ui-theme-v4',allowed=['warm-light','terracotta','mono'],v;try{v=localStorage.getItem(key);if(!v&&localStorage.getItem('athat-docs-ui-theme-v3')==='mono')v='mono'}catch(e){}v=allowed.includes(v)?v:'warm-light';document.body.dataset.docsTheme=v;document.addEventListener('DOMContentLoaded',function(){var themeMeta=document.querySelector('meta[name="theme-color"]'),button=document.getElementById('docsThemeButton'),menu=document.getElementById('docsThemeMenu');function apply(value){v=value;document.body.dataset.docsTheme=value;if(themeMeta)themeMeta.setAttribute('content',value==='warm-light'?'#faf6ef':value==='mono'?'#ffffff':'#211f1e');if(menu)menu.querySelectorAll('[data-theme-choice]').forEach(function(item){item.setAttribute('aria-pressed',String(item.dataset.themeChoice===value))})}apply(v);if(!button||!menu)return;function close(focus){menu.hidden=true;button.setAttribute('aria-expanded','false');if(focus)button.focus()}button.addEventListener('click',function(){if(!menu.hidden){close(false);return}menu.hidden=false;button.setAttribute('aria-expanded','true');menu.querySelector('[aria-pressed="true"]')?.focus()});menu.addEventListener('click',function(e){var item=e.target.closest('[data-theme-choice]');if(!item||!allowed.includes(item.dataset.themeChoice))return;apply(item.dataset.themeChoice);try{localStorage.setItem(key,v)}catch(e){}close(true)});document.addEventListener('click',function(e){if(!menu.hidden&&!menu.contains(e.target)&&!button.contains(e.target))close(false)});document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!menu.hidden){e.preventDefault();close(true)}});document.addEventListener('focusin',function(e){if(!menu.hidden&&!menu.contains(e.target)&&e.target!==button)close(false)})})})();</script>
+<header class="top"><div class="brand"><div class="logo"><img src="/brand-copper.png?v=27" alt="شعار مستندات الذات DOCS ATHAT" width="88" height="88"></div><div><b>مستندات الذات</b><small>ATHAT Docs · أعمالك وشواهدك</small></div></div><div class="docs-theme-picker"><button type="button" id="docsThemeButton" aria-label="تغيير المظهر" title="تغيير المظهر" aria-expanded="false" aria-controls="docsThemeMenu"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1.4a1.7 1.7 0 0 0 1.1-3c-.9-.8-.3-2.2.9-2.2H18a3 3 0 0 0 3-3C21 7.3 17 3 12 3Z"/><circle cx="7.5" cy="11" r=".8"/><circle cx="10" cy="7.5" r=".8"/><circle cx="14.5" cy="7.5" r=".8"/><circle cx="17.5" cy="11" r=".8"/></svg></button><div id="docsThemeMenu" hidden aria-label="خيارات المظهر"><button type="button" data-theme-choice="warm-light" aria-pressed="false">عاجي ونحاسي</button><button type="button" data-theme-choice="terracotta" aria-pressed="false">ليلي دافئ</button><button type="button" data-theme-choice="mono" aria-pressed="false">أبيض وفحمي</button></div></div><div id="sessionPanel" hidden><small id="accountName"></small><button id="logoutDocs" type="button">تسجيل خروج</button></div></header><div id="docsLiveIndicators" class="docs-live-indicators" hidden aria-label="حالة الحفظ والمزامنة"><span id="docsLocalIndicator" class="docs-live-indicator" data-state="yellow" role="status"><span aria-hidden="true">الحفظ</span><i aria-hidden="true"></i><span class="docs-live-detail">الحفظ بالجهاز: جارٍ التحقق</span></span><span id="docsPeerIndicator" class="docs-live-indicator" data-state="yellow" role="status"><span aria-hidden="true">المزامنة</span><i aria-hidden="true"></i><span class="docs-live-detail">مزامنة الأجهزة: بانتظار جهاز آخر</span></span></div>
 <section id="authGate" aria-label="الدخول إلى مستندات الذات">
 <div class="auth-layout">
 <div class="auth-value-panel">
@@ -11779,112 +11779,169 @@ html body[data-docs-theme="warm-light"] #docsFixedMenu #docsThemeMenu:not([hidde
 }
 </style>
 <!-- DOCS_MOBILE_DENSITY -->
-<style id="docs-bronze-workspace">
+<style id="docs-three-appearance-presets">
 @media screen{
  /* Ivory, espresso and deep copper are reserved for the default workspace theme. */
- html body[data-docs-layout=four][data-docs-theme=warm-light]:has(#appMain:not([hidden])){
-  --docs-palette-bg:#faf6ef;--docs-palette-surface:#fffdf8;--docs-palette-frost:#f4ebdf;
-  --docs-palette-action:#efe2d3;--docs-palette-line:#cdb69d;--docs-palette-edge:#e5d7c8;
+ html:has(body[data-docs-layout=four][data-docs-theme=warm-light]){
+  --docs-palette-bg:#faf6ef;--docs-palette-surface:#fffdf8;--docs-palette-frost:#fbf8f3;
+  --docs-palette-action:#f5eee5;--docs-palette-line:#cdb69d;--docs-palette-edge:#e5d7c8;
   --docs-palette-ink:#33261e;--docs-palette-title:#38261c;--docs-palette-muted:#665146;
-  --docs-palette-copper:#854821;--docs-palette-band:#f1e5d6;
- }
- @layer docs-workspace-brand {
- html body[data-docs-layout=four][data-docs-theme=warm-light] #appMain button.primary:not(:where(.paper *, .doc-a4 *, .s360-a4-paper *)),
- html body[data-docs-layout=four][data-docs-theme=warm-light] #docsWorksTable .work-report-tabs button[aria-pressed=true]{
-  background:var(--docs-palette-copper)!important;border-color:var(--docs-palette-copper)!important;color:#fffdf9!important;
- }
- }
- html body[data-docs-layout=four][data-docs-theme=warm-light] #appMain :is(#docsFourNav,.docs-today-shortcuts) button:hover{
-  background:var(--docs-palette-frost)!important;
- }
- html body[data-docs-layout=four][data-docs-theme=warm-light] #appMain #workspace-section .docs-four-row-icon{
-  color:var(--docs-palette-copper);
+  --docs-palette-copper:#854821;--docs-palette-band:#f5eee5;--docs-palette-button-ink:#fffdf9;
  }
 
- html body[data-docs-layout=four]:not([data-docs-theme=terracotta]):has(#appMain:not([hidden])){
+ html:has(body[data-docs-layout=four][data-docs-theme=mono]){
+  color-scheme:light;
+  --docs-palette-bg:#fff;--docs-palette-surface:#fff;--docs-palette-frost:#f5f5f5;
+  --docs-palette-action:#efefef;--docs-palette-line:#a6a6a6;--docs-palette-edge:#d6d6d6;
+  --docs-palette-ink:#242424;--docs-palette-title:#262626;--docs-palette-muted:#565656;
+  --docs-palette-copper:#343434;--docs-palette-band:#f2f2f2;--docs-palette-button-ink:#fff;
+ }
+ html:has(body[data-docs-layout=four][data-docs-theme=terracotta]){
+  color-scheme:dark;
+  --docs-palette-bg:#211f1e;--docs-palette-surface:#2a2725;--docs-palette-frost:#302c29;
+  --docs-palette-action:#38322e;--docs-palette-line:#76665b;--docs-palette-edge:#554942;
+  --docs-palette-ink:#f7efe5;--docs-palette-title:#fff6ea;--docs-palette-muted:#d7c9bd;
+  --docs-palette-copper:#d69d75;--docs-palette-band:#332e2a;--docs-palette-button-ink:#251b15;
+ }
+ @layer docs-workspace-brand {
+ html body[data-docs-layout=four][data-docs-theme] #appMain button.primary:not(:where(.paper *, .doc-a4 *, .s360-a4-paper *, #docsUnifiedPreview *)),
+ html body[data-docs-layout=four][data-docs-theme] #docsWorksTable .work-report-tabs button[aria-pressed=true]{
+  background:var(--docs-palette-copper)!important;border-color:var(--docs-palette-copper)!important;color:var(--docs-palette-button-ink)!important;
+ }
+ }
+ html body[data-docs-layout=four][data-docs-theme] #appMain :is(#docsFourNav,.docs-today-shortcuts) button:hover{
+  background:var(--docs-palette-frost)!important;
+ }
+
+
+ html body[data-docs-layout=four][data-docs-theme]:has(#appMain:not([hidden])){
   --hulul-bg:var(--docs-palette-bg,#fff);--hulul-surface:var(--docs-palette-surface,#fff);--hulul-input:var(--docs-palette-surface,#fff);
-  --hulul-raised:var(--docs-palette-frost,#f5f7fa);--hulul-action:var(--docs-palette-action,#f1f4f7);--hulul-border:var(--docs-palette-line,#d9e0e7);
+  --hulul-raised:var(--docs-palette-frost,#f5f7fa);--docs-screen-ink:var(--docs-palette-ink);--docs-screen-line:var(--docs-palette-line);--docs-screen-muted:var(--docs-palette-muted);--docs-screen-raised:var(--docs-palette-action);--docs-screen-wash:var(--docs-palette-frost);--hulul-action:var(--docs-palette-action,#f1f4f7);--hulul-border:var(--docs-palette-line,#d9e0e7);
   --hulul-text:var(--docs-palette-ink,#202b37);--hulul-muted:var(--docs-palette-muted,#52606e);--hulul-contrast:var(--docs-palette-ink,#202b37);--hulul-accent:var(--docs-palette-copper,#795332);--hulul-focus:var(--docs-palette-copper,#795332);
   --docs-four-surface:var(--docs-palette-surface,#fff);--docs-four-tint:var(--docs-palette-frost,#f5f7fa);--docs-four-line:var(--docs-palette-line,#d9e0e7);--docs-four-text:var(--docs-palette-ink,#202b37);
   --docs-four-muted:var(--docs-palette-muted,#52606e);--docs-four-strong:var(--docs-palette-title,#263747);--docs-four-focus:var(--docs-palette-copper,#795332);
   background:var(--docs-palette-bg,#fff)!important;
  }
- html body[data-docs-layout=four]:not([data-docs-theme=terracotta]):has(#appMain:not([hidden])) :is(#appMain,.workspace-page,header.top,#docsLiveIndicators){
+ html body[data-docs-layout=four][data-docs-theme]:has(#appMain:not([hidden])) :is(#appMain,.workspace-page,header.top,#docsLiveIndicators){
   background:var(--docs-palette-bg,#fff)!important;border-color:var(--docs-palette-edge,#e2e7ec)!important;color:var(--docs-palette-ink,#202b37)!important
  }
  html body[data-docs-layout=four]:has(#appMain:not([hidden])) header.top .brand .logo{
   width:clamp(68px,8vw,88px)!important;height:clamp(68px,8vw,88px)!important;flex-basis:auto!important
  }
- html body[data-docs-layout=four]:not([data-docs-theme=terracotta]) #appMain{
+ html body[data-docs-layout=four][data-docs-theme] #appMain{
   --docs-frame-bg:var(--docs-palette-surface,#fff);--docs-frame-band:var(--docs-palette-band,#f3f5f7);--docs-frame-line:var(--docs-palette-line,#d9e0e7);
   --docs-frame-accent:var(--docs-palette-title,#263747);--docs-frame-text:var(--docs-palette-ink,#202b37);--docs-frame-muted:var(--docs-palette-muted,#52606e);
  }
- html body[data-docs-layout=four]:not([data-docs-theme=terracotta]) #appMain #docsFourNav{
+ html body[data-docs-layout=four][data-docs-theme] #appMain #docsFourNav{
   background:transparent;border:0;border-block-end:1px solid var(--docs-palette-line,#d9e0e7);border-radius:0;
   padding:0;margin-block-end:12px;gap:8px
  }
- html body[data-docs-layout=four]:not([data-docs-theme=terracotta]) #appMain #docsFourNav button{
+ html body[data-docs-layout=four][data-docs-theme] #appMain #docsFourNav button{
   position:relative;flex-direction:row;border:0;border-radius:0;background:transparent;
   color:var(--docs-palette-muted,#52606e);min-height:47px;gap:5px;padding:7px 2px;white-space:nowrap;
  }
- html body[data-docs-layout=four]:not([data-docs-theme=terracotta]) #appMain #docsFourNav button[aria-current=page],
- html body[data-docs-layout=four]:not([data-docs-theme=terracotta]) #appMain #docsFourNav button[aria-current=page] :is(span,svg){color:var(--docs-palette-title,#263747)!important;background:transparent}
- html body[data-docs-layout=four]:not([data-docs-theme=terracotta]) #appMain #docsFourNav button[aria-current=page]::after{
+ html body[data-docs-layout=four][data-docs-theme] #appMain #docsFourNav button[aria-current=page],
+ html body[data-docs-layout=four][data-docs-theme] #appMain #docsFourNav button[aria-current=page] :is(span,svg){color:var(--docs-palette-title,#263747)!important;background:transparent}
+ html body[data-docs-layout=four][data-docs-theme] #appMain #docsFourNav button[aria-current=page]::after{
   content:'';position:absolute;bottom:-1px;inset-inline:10%;height:3px;background:var(--docs-palette-copper,#795332);border-radius:2px 2px 0 0
  }
- html body[data-docs-layout=four]:not([data-docs-theme=terracotta]) #appMain .docs-today-heading{
+ html body[data-docs-layout=four][data-docs-theme] #appMain .docs-today-heading{
   background:transparent;border:0;border-radius:0;padding:3px 0 5px;grid-template-columns:minmax(0,1fr) auto;gap:7px;
  }
- html body[data-docs-layout=four]:not([data-docs-theme=terracotta]) #appMain .docs-today-heading p:first-child{display:none}
- html body[data-docs-layout=four]:not([data-docs-theme=terracotta]) #appMain .docs-today-heading [data-today-create]{
-  background:var(--docs-palette-copper,#263747)!important;border:1px solid var(--docs-palette-copper,#263747)!important;color:#fffdf9!important;border-radius:8px
+ html body[data-docs-layout=four][data-docs-theme] #appMain .docs-today-heading p:first-child{display:none}
+ html body[data-docs-layout=four][data-docs-theme] #appMain .docs-today-heading [data-today-create]{
+  background:var(--docs-palette-copper,#263747)!important;border:1px solid var(--docs-palette-copper,#263747)!important;color:var(--docs-palette-button-ink)!important;border-radius:8px
  }
- html body[data-docs-layout=four]:not([data-docs-theme=terracotta]) #appMain .docs-today-shortcuts button{
+ html body[data-docs-layout=four][data-docs-theme] #appMain .docs-today-shortcuts button{
   background:transparent!important;border:1px solid var(--docs-palette-line,#d9e0e7)!important;border-radius:8px!important;color:var(--docs-palette-title,#263747)!important;padding-inline:5px!important
  }
- html body[data-docs-layout=four]:not([data-docs-theme=terracotta]) #docsFourAgenda #docsDailyBrief{
+ html body[data-docs-layout=four][data-docs-theme] #docsFourAgenda #docsDailyBrief{
   background:transparent!important;border:0!important;border-block:1px solid var(--docs-palette-line,#d9e0e7)!important;
   border-radius:0!important;padding:10px 0!important;box-shadow:none!important;
  }
- html body[data-docs-layout=four]:not([data-docs-theme=terracotta]) #docsFourAgenda [data-daily-filter]{
+ html body[data-docs-layout=four][data-docs-theme] #docsFourAgenda [data-daily-filter]{
   background:var(--docs-palette-frost,#f5f7fa)!important;color:var(--docs-palette-title,#263747)!important;border:1px solid var(--docs-palette-line,#d9e0e7)!important;box-shadow:none!important
  }
- html body[data-docs-layout=four]:not([data-docs-theme=terracotta]) #docsFourAgenda [data-daily-filter][aria-pressed=true]{
+ html body[data-docs-layout=four][data-docs-theme] #docsFourAgenda [data-daily-filter][aria-pressed=true]{
   border-color:var(--docs-palette-copper,#795332)!important;background:var(--docs-palette-surface,#fff)!important;box-shadow:none!important
  }
- html body[data-docs-layout=four]:not([data-docs-theme=terracotta]) #workspace-section:is([data-section=new-programs],[data-section=new-reports]) .docs-section-hero{
+ html body[data-docs-layout=four][data-docs-theme] #workspace-section:is([data-section=new-programs],[data-section=new-reports]) .docs-section-hero{
   background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:4px 0 6px!important
  }
- html body[data-docs-layout=four]:not([data-docs-theme=terracotta]) #workspace-section:is([data-section=new-programs],[data-section=new-reports]) .docs-section-hero :is(h1,p){color:var(--docs-palette-title,#263747)!important}
+ html body[data-docs-layout=four][data-docs-theme] #workspace-section:is([data-section=new-programs],[data-section=new-reports]) .docs-section-hero :is(h1,p){color:var(--docs-palette-title,#263747)!important}
  html body[data-docs-layout=four] #workspace-section:is([data-section=new-programs],[data-section=new-reports]) .docs-section-crumb{display:none}
- html body[data-docs-layout=four]:not([data-docs-theme=terracotta]) #workspace-section:is([data-section=new-programs],[data-section=new-reports]) .docs-section-group{
+ html body[data-docs-layout=four][data-docs-theme] #workspace-section:is([data-section=new-programs],[data-section=new-reports]) .docs-section-group{
   background:transparent!important;padding:0!important;border:0!important;box-shadow:none!important;
  }
- html body[data-docs-layout=four]:not([data-docs-theme=terracotta]) #workspace-section:is([data-section=new-programs],[data-section=new-reports]) .docs-section-grid{
+ html body[data-docs-layout=four][data-docs-theme] #workspace-section:is([data-section=new-programs],[data-section=new-reports]) .docs-section-grid{
   grid-template-columns:repeat(2,minmax(0,1fr));column-gap:22px;row-gap:0
  }
- html body[data-docs-layout=four]:not([data-docs-theme=terracotta]) #workspace-section:is([data-section=new-programs],[data-section=new-reports]) .docs-section-card{
+ html body[data-docs-layout=four][data-docs-theme] #workspace-section:is([data-section=new-programs],[data-section=new-reports]) .docs-section-card{
   border:0!important;border-block-end:1px solid var(--docs-palette-edge,#e2e7ec)!important;border-radius:0!important;background:transparent!important;
   box-shadow:none!important;min-height:66px;padding:7px 2px!important
  }
- html body[data-docs-layout=four]:not([data-docs-theme=terracotta]) #workspace-section:is([data-section=new-programs],[data-section=new-reports]) .docs-section-card:is(:hover,:focus-visible){background:var(--docs-palette-frost,#f5f7fa)!important}
- html body[data-docs-layout=four]:not([data-docs-theme=terracotta]) #workspace-section:is([data-section=new-programs],[data-section=new-reports]) .docs-section-card strong{color:var(--docs-palette-ink,#202b37)!important}
- html body[data-docs-layout=four]:not([data-docs-theme=terracotta]) #workspace-section:is([data-section=new-programs],[data-section=new-reports]) .docs-section-card small{color:var(--docs-palette-muted,#52606e)!important}
+ html body[data-docs-layout=four][data-docs-theme] #workspace-section:is([data-section=new-programs],[data-section=new-reports]) .docs-section-card:is(:hover,:focus-visible){background:var(--docs-palette-frost,#f5f7fa)!important}
+ html body[data-docs-layout=four][data-docs-theme] #workspace-section:is([data-section=new-programs],[data-section=new-reports]) .docs-section-card strong{color:var(--docs-palette-ink,#202b37)!important}
+ html body[data-docs-layout=four][data-docs-theme] #workspace-section:is([data-section=new-programs],[data-section=new-reports]) .docs-section-card small{color:var(--docs-palette-muted,#52606e)!important}
  body[data-docs-layout=four] #workspace-section .docs-four-row-icon{
   display:grid;place-items:center;flex:0 0 36px;height:36px;border-radius:9px;
   color:var(--docs-four-text);background:var(--docs-four-tint)
  }
  body[data-docs-layout=four] #workspace-section .docs-four-row-icon svg{width:18px;height:18px}
  body[data-docs-layout=four] #workspace-section .docs-section-card:has(.docs-four-row-icon) .docs-section-card-body{flex:1}
- html body[data-docs-layout=four]:not([data-docs-theme=terracotta]) #docsWorksTable{
+ html body[data-docs-layout=four][data-docs-theme] #docsWorksTable{
   background:var(--docs-palette-surface,#fff)!important;border-color:var(--docs-palette-edge,#e2e7ec)!important;box-shadow:none!important
  }
- @media(max-width:640px){
-  html body[data-docs-layout=four]:not([data-docs-theme=terracotta]) #workspace-section:is([data-section=new-programs],[data-section=new-reports]) .docs-section-grid{grid-template-columns:minmax(0,1fr)}
+ 
+ html:has(body[data-docs-layout=four][data-docs-theme]){
+  background:var(--docs-palette-bg)!important;
+ }
+ html body[data-docs-layout=four][data-docs-theme] #docsFixedMenu #docsThemeMenu:not([hidden]){
+  grid-template-columns:minmax(0,1fr);background:var(--docs-palette-surface)!important;
+  border-color:var(--docs-palette-line)!important;
+ }
+ html body[data-docs-layout=four][data-docs-theme] #docsFixedMenu #docsThemeMenu button{
+  display:flex;align-items:center;gap:9px;min-height:44px;text-align:start;color:var(--docs-palette-ink)!important;
+ }
+ html body[data-docs-layout=four][data-docs-theme] #docsFixedMenu #docsThemeMenu button[aria-pressed=true]{
+  background:var(--docs-palette-action)!important;border:1px solid var(--docs-palette-copper)!important;
+ }
+ #docsThemeMenu [data-theme-choice]::before {content:'';width:17px;height:17px;flex:none;border-radius:50%;border:1px solid #847569}
+ #docsThemeMenu [data-theme-choice=warm-light]::before{background:linear-gradient(135deg,#faf6ef 50%,#854821 50%)}
+ #docsThemeMenu [data-theme-choice=mono]::before{background:linear-gradient(135deg,#fff 50%,#343434 50%)}
+ #docsThemeMenu [data-theme-choice=terracotta]::before{background:linear-gradient(135deg,#211f1e 50%,#d69d75 50%)}
+ @layer docs-workspace-brand {
+
+ html body[data-docs-layout=four][data-docs-theme] #appMain .s360-hero {
+  background:var(--docs-palette-frost)!important;
+  border-color:var(--docs-palette-line)!important;
+  color:var(--docs-palette-ink)!important;
+ }
+ html body[data-docs-layout=four][data-docs-theme] #appMain .s360-hero :is(h2,h3,p,strong) {
+  color:var(--docs-palette-ink)!important;
+ }
+
+ html body[data-docs-layout=four][data-docs-theme=terracotta] #appMain :is(
+  #docsFourNav button, .docs-today-heading h1,.docs-today-heading p,.docs-today-shortcuts button,
+  .docs-section-frame>.docs-frame-title,.docs-section-card strong,.docs-section-card small
+ ) { color:var(--docs-palette-ink)!important; }
+ html body[data-docs-layout=four][data-docs-theme=terracotta] #appMain :is(#docsFourAgenda [data-daily-filter],.docs-section-frame>.docs-frame-title) {
+  background:var(--docs-palette-frost)!important;
+  border-color:var(--docs-palette-line)!important;
+ }
+ html body[data-docs-layout=four][data-docs-theme=terracotta] #appMain #docsFourAgenda [data-daily-filter][aria-pressed=true]{
+  border-color:var(--docs-palette-copper)!important;
+ }
+ html body[data-docs-layout=four][data-docs-theme=terracotta] #appMain #docsFourNav button[aria-current=page] :is(span,svg) {
+  color:var(--docs-palette-title)!important;
+ }
+ }
+@media(max-width:640px){
+  html body[data-docs-layout=four][data-docs-theme] #workspace-section:is([data-section=new-programs],[data-section=new-reports]) .docs-section-grid{grid-template-columns:minmax(0,1fr)}
  }
  @media(max-width:345px){
-  html body[data-docs-layout=four]:not([data-docs-theme=terracotta]) #appMain #docsFourNav button svg{width:14px;height:14px}
-  html body[data-docs-layout=four]:not([data-docs-theme=terracotta]) #appMain .docs-today-heading button{min-height:42px;padding-inline:7px!important}
+  html body[data-docs-layout=four][data-docs-theme] #appMain #docsFourNav button svg{width:14px;height:14px}
+  html body[data-docs-layout=four][data-docs-theme] #appMain .docs-today-heading button{min-height:42px;padding-inline:7px!important}
  }
 }
 </style>
