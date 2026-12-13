@@ -30,7 +30,7 @@ test('opt-in workspace opens all four routes and retains original records on rev
    await defaultPage.getByRole('navigation',{name:'وجهات مستندات الذات'}).waitFor({timeout:8000});
    await defaultPage.locator('#docsTodayWorkspace').waitFor({timeout:8000});
   }finally{await defaultPage.close();}
-  for(const width of [390,820,1350]){
+  for(const width of [320,390,820,1350]){
    const p=await browser.newPage({viewport:{width,height:920},serviceWorkers:'block'});
    try{
     p.setDefaultTimeout(7500);p.on('dialog',d=>d.accept());const errors=[];p.on('pageerror',e=>errors.push(e.message));
@@ -41,6 +41,8 @@ test('opt-in workspace opens all four routes and retains original records on rev
     const original='البرنامج المحفوظ سابقًا '+width;
     const later='برنامج محفوظ من الواجهة الجديدة '+width;
     const table=p.locator('#docsWorksTable');
+    const noOverflow=async()=>assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,'page must not scroll horizontally; the table may scroll independently');
+    const snap=async name=>{if(width===390&&process.env.DOCS_POLISH_CAPTURE)await p.screenshot({path:process.env.DOCS_POLISH_CAPTURE+'/'+name+'.png'});};
     const saveProgram=async(title)=>{
      await p.locator('#editor.visible').waitFor();
      await p.locator('#docTitle').fill(title);
@@ -58,15 +60,26 @@ test('opt-in workspace opens all four routes and retains original records on rev
     await nav.waitFor();
     await p.locator('#docsTodayWorkspace').waitFor();
     await p.locator('#docsDailyBrief [data-daily-filter=today]').waitFor();
+    await noOverflow();
+    const sizes=await nav.getByRole('button').evaluateAll(items=>items.map(b=>[b.offsetWidth,b.offsetHeight]));
+    assert.equal(sizes.length,4);
+    assert.ok(sizes.every(([w,h])=>Math.abs(w-sizes[0][0])<=1&&h===sizes[0][1]&&h>=44));
+    await snap('today');
     await table.getByText(original,{exact:true}).first().waitFor();
     assert.equal(await p.getByRole('button',{name:/عمل جديد/}).filter({visible:true}).count(),1);
     await nav.getByRole('button',{name:'الطلاب',exact:true}).click();
     await p.locator('#docsFourStudentTools').getByRole('button',{name:'استيراد السلوك PDF'}).waitFor();
+    await noOverflow();await snap('students');
+    await p.getByRole('button',{name:'بحث عن طالب',exact:true}).click();
+    assert.equal(await p.locator('#student360Search').evaluate(el=>document.activeElement===el),true);
     assert.equal(await nav.getByRole('button',{name:'الطلاب',exact:true}).getAttribute('aria-current'),'page');
     await nav.getByRole('button',{name:'التقارير',exact:true}).click();
+    await p.locator('#workspace-section [data-subsection=school]').waitFor();
+    await noOverflow();await snap('reports');
     await p.locator('#workspace-section [data-subsection=school]').click();
     await p.locator('#docsSchoolReports').waitFor();
     await nav.getByRole('button',{name:'البرامج',exact:true}).click();
+    await p.locator('#workspace-section [data-subsection=new]').waitFor();await noOverflow();await snap('programs');
     await p.locator('#workspace-section [data-subsection=new]').click();
     await saveProgram(later);
     await nav.getByRole('button',{name:'اليوم',exact:true}).click();

@@ -230,3 +230,72 @@ body[data-docs-layout=four] #docsFourNav{display:grid;grid-template-columns:repe
 #docsFourStudentTools{margin-block:0 12px}
 body[data-docs-layout=four] #docsWorksTable .work-main-action,body[data-docs-layout=four] #docsWorksSections[hidden]{display:none!important}
 @media print{#docsFourNav,#docsTodayWorkspace,#docsFourStudentTools,#docsLayoutSwitch{display:none!important}}
+
+/* Workspace polish is scoped to the new layout and to the screen. */
+@media screen{
+ body[data-docs-layout=four]{
+  --docs-four-surface:#fffdfa;--docs-four-tint:#f6f0e8;--docs-four-line:#ded1c2;
+  --docs-four-text:#312a24;--docs-four-muted:#62564d;--docs-four-strong:#513b2c;
+  --docs-four-focus:#805c3b;--docs-four-gap:clamp(9px,1.8vw,16px);
+ }
+ body[data-docs-layout=four][data-docs-theme=mono]{--docs-four-surface:#fff;--docs-four-tint:#f1f1f1;--docs-four-line:#cfcfcf;--docs-four-text:#202020;--docs-four-muted:#4d4d4d;--docs-four-strong:#292929;--docs-four-focus:#414141}
+ body[data-docs-layout=four] #docsFourNav{
+  gap:clamp(3px,1vw,9px);margin-block-end:var(--docs-four-gap);padding:5px;
+  border-color:var(--docs-four-line);border-radius:14px;background:var(--docs-four-tint)
+ }
+ body[data-docs-layout=four] #docsFourNav button{
+  display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;
+  min-height:49px;font-size:clamp(.83rem,2.4vw,.99rem);color:var(--docs-four-text);
+ }
+ body[data-docs-layout=four] #docsFourNav button svg{width:19px;height:19px;flex:none}
+ body[data-docs-layout=four] #docsFourNav button[aria-current=page]{background:var(--docs-four-strong);color:#fff}
+ body[data-docs-layout=four] #docsFourNav button:not([aria-current=page]):hover{border-color:var(--docs-four-line);background:var(--docs-four-surface)}
+ body[data-docs-layout=four] :is(#docsFourNav,.docs-today-heading,.docs-today-shortcuts) button:focus-visible{outline:2px solid var(--docs-four-focus);outline-offset:2px}
+ body[data-docs-layout=four] :is(#docsTodayWorkspace,#workspace-students,#workspace-section) {min-width:0}
+ body[data-docs-layout=four] #docsTodayWorkspace{gap:var(--docs-four-gap);margin-block-end:var(--docs-four-gap)}
+ body[data-docs-layout=four] .docs-today-heading{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
+  border-radius:14px;padding:clamp(12px,3vw,23px);border:1px solid var(--docs-four-line);
+  border-inline-start:4px solid var(--docs-four-focus);background:var(--docs-four-tint)
+ }
+ body[data-docs-layout=four] .docs-today-heading h1{line-height:1.36;color:var(--docs-four-text);font-size:clamp(1.45rem,4vw,2rem)}
+ body[data-docs-layout=four] .docs-today-heading p{font-size:.88rem;color:var(--docs-four-muted);line-height:1.65}
+ body[data-docs-layout=four] .docs-today-heading p:first-child{font-size:.74rem;font-weight:750;letter-spacing:.01em}
+ body[data-docs-layout=four] .docs-today-heading [data-today-create]{min-height:46px;background:var(--docs-four-strong)!important;color:white!important;border-color:var(--docs-four-strong)!important;font-weight:800;white-space:nowrap}
+ body[data-docs-layout=four] .docs-today-shortcuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ body[data-docs-layout=four] .docs-today-shortcuts button{width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere;margin:0!important;min-height:44px;text-align:center}
+ body[data-docs-layout=four] #docsFourStudentTools{margin-block:var(--docs-four-gap)}
+ body[data-docs-layout=four] #docsFourAgenda #docsDailyBrief{margin:0;padding:clamp(12px,2vw,18px);min-width:0}
+ body[data-docs-layout=four] #docsFourAgenda :is(h2,h3){margin-block:0 6px;line-height:1.45}
+ body[data-docs-layout=four] #docsFourAgenda #docsDailyBrief>h2{font-size:1.12rem}
+ body[data-docs-layout=four] #docsFourAgenda [data-daily-metrics]{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-block:7px}
+ body[data-docs-layout=four] #docsFourAgenda [data-daily-filter]{height:100%;min-height:49px;min-width:0;border-radius:9px;padding:5px 8px;display:flex;gap:6px;align-items:center;justify-content:center}
+ body[data-docs-layout=four] #docsFourAgenda [data-daily-filter] small{white-space:normal;line-height:1.45;text-align:start}
+ body[data-docs-layout=four] #docsFourAgenda [data-daily-note]{font-size:.76rem}
+ body[data-docs-layout=four] #docsFourAgenda [data-daily-agenda] p{font-size:.86rem;margin-block:3px 8px}
+ body[data-docs-layout=four] #workspace-section:is([data-section=new-programs],[data-section=new-reports]) .docs-section-card{padding:12px!important;min-height:78px;border-inline-start-width:1px!important}
+ body[data-docs-layout=four] #workspace-section .docs-four-step{
+  flex:0 0 35px;align-self:flex-start;aspect-ratio:1;border:1px solid var(--docs-four-line);
+  border-radius:9px;background:var(--docs-four-tint);color:var(--docs-four-strong);display:grid;place-items:center;font-weight:750;font-size:.84rem
+ }
+ body[data-docs-layout=four] #workspace-section .docs-section-card:has(.docs-four-step) .docs-section-card-body{flex:1}
+ body[data-docs-layout=four] #workspace-section .docs-four-chevron{font-size:1.4rem;flex:none;color:var(--docs-four-muted)}
+ body[data-docs-layout=four] #docsWorksTable{scroll-margin-block-start:14px}
+ body[data-docs-layout=four] #docsWorksTable .work-table-top{row-gap:8px}
+ @media(max-width:650px){
+  body[data-docs-layout=four] #docsFourAgenda [data-daily-metrics]{grid-template-columns:repeat(3,minmax(0,1fr))}
+  body[data-docs-layout=four] #docsFourNav button{gap:4px}
+ }
+ @media(max-width:380px){
+  body[data-docs-layout=four] #docsFourNav button{flex-direction:column;gap:2px;line-height:1.1;min-height:53px}
+  body[data-docs-layout=four] #docsFourNav button svg{width:16px;height:16px}
+  body[data-docs-layout=four] .docs-today-heading{grid-template-columns:minmax(0,1fr)}
+  body[data-docs-layout=four] .docs-today-heading button{justify-self:start}
+ }
+}
+@media screen{
+ html body[data-docs-layout=four] #appMain #docsFourNav button[aria-current=page],
+ html body[data-docs-layout=four] #appMain #docsFourNav button[aria-current=page] :is(span,svg){color:#fff!important}
+ html body[data-docs-layout=four] #workspace-section:is([data-section=new-programs],[data-section=new-reports]) .docs-section-search{margin-block-end:0!important}
+ body[data-docs-layout=four] #workspace-students #showDocsAgain{display:none!important}
+}

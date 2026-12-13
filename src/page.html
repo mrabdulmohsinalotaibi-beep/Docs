@@ -10504,38 +10504,45 @@ if(docsFourLayout){
   priorGroup(id);
   if(!Object.hasOwn(links,id)||activeWorkspace!=='section'||sectionHub.dataset.section!==id)return;
   const grid=sectionHub.querySelector('.docs-section-grid');if(!grid)return;
-  for(const [key,label,note,callback] of links[id]){
+  for(const [index,[key,label,note,callback]] of links[id].entries()){
+   const number=document.createElement('span');number.className='docs-four-step';number.setAttribute('aria-hidden','true');number.textContent=new Intl.NumberFormat('ar-SA',{minimumIntegerDigits:2}).format(index+1);
+   const arrow=document.createElement('span');arrow.className='docs-four-chevron';arrow.setAttribute('aria-hidden','true');arrow.textContent='‹';
    const button=document.createElement('button');button.type='button';button.className='docs-section-card';button.dataset.subsection=key;
    const copy=document.createElement('span');copy.className='docs-section-card-body';const heading=document.createElement('strong');heading.textContent=label;const caption=document.createElement('small');caption.textContent=note;
-   copy.append(heading,caption);button.append(copy);
+   copy.append(heading,caption);button.append(number,copy,arrow);
    button.onclick=()=>{if(activeUser&&db&&docsCanReplaceEditor())callback();};grid.append(button);
   }
  };
  const nav=document.createElement('nav');nav.id='docsFourNav';nav.setAttribute('aria-label','وجهات مستندات الذات');
  const sections=[
-  ['today','اليوم',goToday],['students','الطلاب',openStudents],
-  ['programs','البرامج',()=>docsOpenPrimaryGroup('new-programs')],
-  ['reports','التقارير',()=>docsOpenPrimaryGroup('new-reports')]
+  ['today','اليوم',goToday,'M3 11 12 4l9 7 M5 10v10h14V10 M10 20v-5h4v5'],
+  ['students','الطلاب',openStudents,'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M4 21v-2a8 6 0 0 1 16 0v2'],
+  ['programs','البرامج',()=>docsOpenPrimaryGroup('new-programs'),'M3 7h18v14H3z M7 3v6 M17 3v6 M3 11h18 M8 15h3 M13 17h3'],
+  ['reports','التقارير',()=>docsOpenPrimaryGroup('new-reports'),'M5 3h11l3 3v15H5z M9 8h5 M9 16v2 M12 13v5 M15 10v8']
  ];
- for(const [key,label,open] of sections){
-  const button=document.createElement('button');button.type='button';button.dataset.destination=key;button.textContent=label;
+ for(const [key,label,open,path] of sections){
+  const button=document.createElement('button');button.type='button';button.dataset.destination=key;const caption=document.createElement('span');caption.textContent=label;button.append(docsPrimaryIcon(path),caption);
   button.onclick=()=>{if(activeUser&&db&&docsCanReplaceEditor())open();};nav.append(button);
  }
  docsMain.prepend(nav);
  const today=document.createElement('section');today.id='docsTodayWorkspace';
  today.innerHTML='<div class="docs-today-heading"><div><p>مستندات الذات</p><h1>اليوم</h1><p>تابع ما يحتاج إجراء، وارجع إلى أعمالك من المكان نفسه.</p></div><button type="button" class="btn primary" data-today-create>＋ عمل جديد</button></div>';
  today.querySelector('[data-today-create]').onclick=()=>docsOpenWorkComposer();
- const shortcuts=document.createElement('div');shortcuts.className='docs-today-shortcuts';
- for(const [label,open] of [['جاهزية الأعمال',docsOpenWorkReadiness],['المتابعة الكاملة',()=>workspaceGoto('followup')],['جدول أعمالي',()=>docsWorksTableElement.scrollIntoView({block:'start'})]]){
+ const shortcuts=document.createElement('div');shortcuts.className='docs-today-shortcuts';shortcuts.setAttribute('role','group');shortcuts.setAttribute('aria-label','اختصارات أعمال اليوم');
+ const agendaSlot=document.createElement('div');agendaSlot.id='docsFourAgenda';
+ const placeBrief=()=>{if(dailyBrief.parentElement!==agendaSlot)agendaSlot.append(dailyBrief);};
+ for(const [label,open] of [['جدول أعمالي',()=>{const h=docsWorksTableElement.querySelector('h2');if(h){h.tabIndex=-1;h.focus({preventScroll:true});}docsWorksTableElement.scrollIntoView({block:'start'});}],['جاهزية الأعمال',docsOpenWorkReadiness],['المتابعة الكاملة',()=>workspaceGoto('followup')]]){
   const b=docsWorkdayButton(label,()=>{if(activeUser&&db&&docsCanReplaceEditor())open();});shortcuts.append(b);
  }
- today.append(shortcuts);
+ today.append(shortcuts,agendaSlot);
  docsWorksTableElement.before(today);
- const studentTools=document.createElement('div');studentTools.id='docsFourStudentTools';studentTools.className='docs-today-shortcuts';
+ const studentHeader=document.createElement('header');studentHeader.className='docs-today-heading docs-four-student-heading';studentHeader.innerHTML='<div><p>مستندات الذات</p><h1>الطلاب</h1><p>الدليل وملفات الطلاب واستيراد الكشوف.</p></div><button type="button" class="btn" data-four-student-find>بحث عن طالب</button>';
+ studentHeader.querySelector('[data-four-student-find]').onclick=()=>{const field=$('student360Search');if(field&&!docsStudentPanel.hidden){if(!$('student360Detail').hidden)$('backStudentRoster').click();field.scrollIntoView({block:'center'});field.focus({preventScroll:true});}};
+ const studentTools=document.createElement('div');studentTools.id='docsFourStudentTools';studentTools.className='docs-today-shortcuts';studentTools.setAttribute('role','group');studentTools.setAttribute('aria-label','أدوات الطلاب');
  for(const [text,open] of [['التحصيل الدراسي',()=>docsOpenEditorialSection('achievement')],['استيراد السلوك PDF',()=>docsOpenBehaviorPdf()],['استيراد كشف المواظبة',()=>{attendancePreview.scrollIntoView({block:'start'});attendancePreview.querySelector('input[type=file]')?.focus({preventScroll:true});}]]){
   studentTools.append(docsWorkdayButton(text,()=>{if(activeUser&&db&&docsCanReplaceEditor())open();}));
  }
- workspacePages.students.prepend(studentTools);
+ workspacePages.students.prepend(studentHeader,studentTools);
  // Keep existing settings, measurement, messages and account controls reachable without redundant main destinations.
  const menuNav=fixedMenu.querySelector('nav');
  for(const item of menuNav.querySelectorAll('[data-primary-group]')){
@@ -10545,15 +10552,15 @@ if(docsFourLayout){
  const beforeFourGoto=workspaceGoto;
  workspaceGoto=function(target){
   if(target==='home'&&activeUser&&db)target='worktable';
-  if(target==='worktable'&&activeUser&&db)today.append(dailyBrief);
+  if(target==='worktable'&&activeUser&&db)placeBrief();
   if(target==='followup'||target==='home')commandCenter.before(dailyBrief);
   beforeFourGoto(target);
   const current=activeWorkspace==='worktable'||activeWorkspace==='followup'||$('docsWorkReadiness')?.closest('.workspace-page')?.hidden===false?'today':activeWorkspace==='students'||['students','behavior','achievement'].includes(selectedEditorialSection)?'students':['new-programs','plans','management'].includes(selectedEditorialSection)?'programs':['new-reports','reports','portfolio'].includes(selectedEditorialSection)?'reports':'';
   for(const b of nav.children)b.setAttribute('aria-current',b.dataset.destination===current?'page':'false');
-  if(activeWorkspace==='worktable'&&activeUser&&db){today.append(dailyBrief);docsRenderDailyBrief();}
+  if(activeWorkspace==='worktable'&&activeUser&&db){placeBrief();docsRenderDailyBrief();}
  };
  // Keep the brief in the active view even on responsive rearrangement.
- const fourBriefPlacement=()=>{if(activeWorkspace==='worktable')today.append(dailyBrief);};
+ const fourBriefPlacement=()=>{if(activeWorkspace==='worktable')placeBrief();};
  mobileMedia.addEventListener('change',fourBriefPlacement);window.addEventListener('resize',fourBriefPlacement);
  document.addEventListener('athat-docs-login',()=>{if(activeUser&&db&&activeWorkspace==='home')goToday();});
  docsWorkTableHome.hidden=true;
