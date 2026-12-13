@@ -63,7 +63,7 @@ test('opt-in workspace opens all four routes and retains original records on rev
     await noOverflow();
     const sizes=await nav.getByRole('button').evaluateAll(items=>items.map(b=>[b.offsetWidth,b.offsetHeight]));
     assert.equal(sizes.length,4);
-    assert.equal(await nav.getByRole('button',{name:'اليوم',exact:true}).locator('span').evaluate(el=>getComputedStyle(el).color),'rgb(38, 55, 71)','active destination has dark text on the white tab strip');
+    assert.equal(await nav.getByRole('button',{name:'اليوم',exact:true}).locator('span').evaluate(el=>getComputedStyle(el).color),'rgb(56, 38, 28)','active destination has espresso text on the ivory page');
     assert.ok(sizes.every(([w,h])=>Math.abs(w-sizes[0][0])<=1&&h===sizes[0][1]&&h>=44));
     const typography=async(selector,value)=>assert.equal(await p.locator(selector).first().evaluate(el=>getComputedStyle(el).fontSize),value,selector+' at '+width);
     await typography('.docs-today-heading h1','22px');
@@ -71,6 +71,11 @@ test('opt-in workspace opens all four routes and retains original records on rev
     await typography('#docsDailyBrief h2','18px');
     await typography('#docsWorksTable .work-table-top h2','18px');
     await typography('#docsFourNav button span','13px');
+    assert.equal(await p.locator('#appMain').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(250, 246, 239)');
+    const primary=await p.locator('[data-today-create]').evaluate(el=>({bg:getComputedStyle(el).backgroundColor,fg:getComputedStyle(el).color}));
+    assert.deepEqual(primary,{bg:'rgb(133, 72, 33)',fg:'rgb(255, 253, 249)'});
+    const relativeLuminance=rgb=>rgb.match(/\d+/g).slice(0,3).map(n=>{const x=n/255;return x<=0.04045?x/12.92:((x+0.055)/1.055)**2.4;}).reduce((sum,x,i)=>sum+x*[0.2126,0.7152,0.0722][i],0);
+    assert.ok((relativeLuminance(primary.fg)+.05)/(relativeLuminance(primary.bg)+.05)>=4.5,'primary action text has adequate contrast');
     await snap('today');
     await table.getByText(original,{exact:true}).first().waitFor();
     assert.equal(await p.getByRole('button',{name:/عمل جديد/}).filter({visible:true}).count(),1);
