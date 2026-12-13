@@ -10476,7 +10476,7 @@ fixedMenu.querySelector('nav').append(layoutMenuButton);
 if(docsFourLayout){
  document.body.dataset.docsLayout='four';
  const goToday=()=>{if(docsOpenWorksTable())docsWorksTableInstance.leaveHomeScope();};
- const openStudents=()=>$('showStudent360').click();
+ const openStudents=()=>{selectedEditorialSection='';$('showStudent360').click();};
  const groups=[
   ['new-programs','البرامج','من الخطة إلى التنفيذ والشواهد وقياس الأثر',[],'#695028','#f8efdd'],
   ['new-reports','التقارير','السجلات وملف الإنجاز ومخرجات الطباعة',[],'#385c4f','#e6f1eb']
@@ -10561,7 +10561,11 @@ if(docsFourLayout){
  const beforeFourGoto=workspaceGoto;
  workspaceGoto=function(target){
   if(target==='home'&&activeUser&&db)target='worktable';
-  if(target==='worktable'&&activeUser&&db)placeBrief();
+  if(target==='worktable'&&activeUser&&db){
+   // Today is a top-level destination. Retain contextual return links only inside subpages.
+   selectedEditorialSection='';
+   placeBrief();
+  }
   if(target==='followup'||target==='home')commandCenter.before(dailyBrief);
   beforeFourGoto(target);
   const current=activeWorkspace==='worktable'||activeWorkspace==='followup'||$('docsWorkReadiness')?.closest('.workspace-page')?.hidden===false?'today':activeWorkspace==='students'||['students','behavior','achievement'].includes(selectedEditorialSection)?'students':['new-programs','plans','management'].includes(selectedEditorialSection)?'programs':['new-reports','reports','portfolio'].includes(selectedEditorialSection)?'reports':'';

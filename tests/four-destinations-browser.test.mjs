@@ -79,6 +79,17 @@ test('opt-in workspace opens all four routes and retains original records on rev
     await noOverflow();assert.equal(await p.locator('.docs-four-step').count(),0);await snap('reports');
     await p.locator('#workspace-section [data-subsection=school]').click();
     await p.locator('#docsSchoolReports').waitFor();
+    await nav.getByRole('button',{name:'اليوم',exact:true}).click();
+    await p.locator('#docsTodayWorkspace').waitFor();
+    assert.equal(await p.locator('#workspace-worktable .docs-section-return').count(),0,'Today must not retain a return to Reports');
+    await nav.getByRole('button',{name:'البرامج',exact:true}).click();
+    await p.locator('#workspace-section [data-subsection=schedule]').waitFor();
+    await nav.getByRole('button',{name:'اليوم',exact:true}).click();
+    await p.locator('#docsTodayWorkspace').waitFor();
+    assert.equal(await p.locator('#workspace-worktable .docs-section-return').count(),0,'Today must not retain a return to Programs');
+    await nav.getByRole('button',{name:'البرامج',exact:true}).click();
+    await nav.getByRole('button',{name:'الطلاب',exact:true}).click();
+    assert.equal(await p.locator('#workspace-students .docs-section-return').count(),0,'Students is a top-level destination, not a Programs subpage');
     await nav.getByRole('button',{name:'البرامج',exact:true}).click();
     await p.locator('#workspace-section [data-subsection=new]').waitFor();await noOverflow();await snap('programs');
     await p.locator('#workspace-section [data-subsection=new]').click();
