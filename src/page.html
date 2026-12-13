@@ -11890,30 +11890,31 @@ html body[data-docs-theme="warm-light"] #docsFixedMenu #docsThemeMenu:not([hidde
 </style>
 
 
-<style id="docs-workspace-type-scale">
+<style id="docs-compact-screen-type">
 /* Screen typography: shared semantic levels; never restyle A4 papers or printable previews. */
 /* An important layer overrides earlier responsive type rules without inflating selectors. */
 @layer docs-screen-type {
 @media screen {
- html body[data-docs-layout=four] #appMain {
-  --docs-type-page:1.375rem; --docs-type-section:1.125rem; --docs-type-item:1rem;
+ html body[data-docs-layout=four] {
+  --docs-type-page:1.25rem; --docs-type-section:1.0625rem; --docs-type-item:1rem;
+  --docs-type-count:1.125rem;
   --docs-type-body:.9375rem; --docs-type-detail:.8125rem;
   --docs-space-1:4px; --docs-space-2:8px; --docs-space-3:12px;
  }
- html body[data-docs-layout=four][data-docs-theme] #appMain :is(.workspace-page,#editor,dialog:not(#docsUnifiedPreview)) :is(h1,.s360-hero>h2,#editorHeading):not(:where(.paper *,.doc-a4 *,.s360-a4-paper *,#docsUnifiedPreview *)) {
+ html body[data-docs-layout=four][data-docs-theme] #appMain :is(h1,.s360-hero>h2,#student360Title,#editorHeading,#docsWorkArticleTitle):not(:where(.paper *,.doc-a4 *,.s360-a4-paper *,#docsUnifiedPreview *,.docs-pdf-preview-paper *)) {
   font-size:var(--docs-type-page)!important; line-height:1.4!important;
   margin-block:0 var(--docs-space-1)!important;
  }
- html body[data-docs-layout=four][data-docs-theme] #appMain :is(.workspace-page,#editor,dialog:not(#docsUnifiedPreview)) h2:not(:is(.s360-hero>h2,#editorHeading)):not(:where(.paper *,.doc-a4 *,.s360-a4-paper *,#docsUnifiedPreview *)) {
+ html body[data-docs-layout=four][data-docs-theme] #appMain h2:not(:is(.s360-hero>h2,#student360Title,#editorHeading,#docsWorkArticleTitle)):not(:where(.paper *,.doc-a4 *,.s360-a4-paper *,#docsUnifiedPreview *,.docs-pdf-preview-paper *)) {
   font-size:var(--docs-type-section)!important; line-height:1.45!important;
   margin-block:0 var(--docs-space-2)!important;
  }
- html body[data-docs-layout=four][data-docs-theme] #appMain :is(.workspace-page,#editor,dialog:not(#docsUnifiedPreview)) :is(h3,h4):not(:where(.paper *,.doc-a4 *,.s360-a4-paper *,#docsUnifiedPreview *)),
+ html body[data-docs-layout=four][data-docs-theme] #appMain :is(h3,h4,h5,h6):not(:where(.paper *,.doc-a4 *,.s360-a4-paper *,#docsUnifiedPreview *,.docs-pdf-preview-paper *)),
  html body[data-docs-layout=four][data-docs-theme] #appMain #workspace-section .docs-section-card-body>strong {
   font-size:var(--docs-type-item)!important; line-height:1.5!important;
  }
  html body[data-docs-layout=four][data-docs-theme] #appMain :is(.docs-today-heading>div,.docs-section-hero,.docs-workday-hero,.s360-hero,#docsSchoolReports) > p:not([role=status]),
- html body[data-docs-layout=four][data-docs-theme] #appMain .workspace-page p:not(:where(.paper *,.doc-a4 *,.s360-a4-paper *,#docsUnifiedPreview *,[role=status],[data-daily-note])) {
+ html body[data-docs-layout=four][data-docs-theme] #appMain .workspace-page p:not(:where(.paper *,.doc-a4 *,.s360-a4-paper *,#docsUnifiedPreview *,.docs-pdf-preview-paper *,[role=status],[data-daily-note])) {
   font-size:var(--docs-type-body)!important; line-height:1.6!important;
  }
  html body[data-docs-layout=four][data-docs-theme] #appMain :is(.docs-today-heading>div,.docs-section-hero,.docs-workday-hero,.s360-hero,#docsSchoolReports) > p:not([role=status]) {
@@ -11925,6 +11926,25 @@ html body[data-docs-theme="warm-light"] #docsFixedMenu #docsThemeMenu:not([hidde
  }
  html body[data-docs-layout=four][data-docs-theme] #appMain :is(#docsFourNav button,#docsFourNav button span,.docs-today-shortcuts button,.docs-today-heading button) {
   font-size:var(--docs-type-detail)!important; line-height:1.45!important;
+ }
+
+ /* Treat dashboard counts as data, not headlines. Do not shrink input text or tap targets. */
+ html body[data-docs-layout=four] #appMain :is(
+  [data-daily-filter]>strong,.s360-count strong,.s360-kpi b,.metrics strong,.docs-summary-cards strong,
+  .docs-audit-stat strong,.docs-premium-home-stats article strong,.docs-work-status-card strong,
+  .work-table-stats strong,.work-report-dial strong,.portfolio-metrics strong,.docs-home-counts strong,.ds-metric,
+  #docsSchoolReports dd
+ ):not(:where(.paper *,.doc-a4 *,.s360-a4-paper *,#docsUnifiedPreview *,.docs-pdf-preview-paper *)) {
+  font-size:var(--docs-type-count)!important;line-height:1.35!important;
+ }
+ html body[data-docs-layout=four] #authGate h1 {
+  font-size:var(--docs-type-page)!important;line-height:1.4!important;
+ }
+ html body[data-docs-layout=four] #authGate h2 {
+  font-size:var(--docs-type-section)!important;line-height:1.45!important;
+ }
+ html body[data-docs-layout=four] #appMain :is(.ds-pane-title,#workspace-section .docs-frame-title) {
+  font-size:var(--docs-type-section)!important;
  }
  html body[data-docs-layout=four][data-docs-theme] #appMain .docs-today-heading button { min-block-size:44px; }
  html body[data-docs-layout=four][data-docs-theme] #appMain :is(#docsTodayWorkspace,#workspace-students,#workspace-section) .docs-today-shortcuts {

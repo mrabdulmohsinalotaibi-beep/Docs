@@ -42,9 +42,19 @@ test('opt-in workspace opens all four routes and retains original records on rev
     const later='برنامج محفوظ من الواجهة الجديدة '+width;
     const table=p.locator('#docsWorksTable');
     const noOverflow=async()=>assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,'page must not scroll horizontally; the table may scroll independently');
-    const snap=async name=>{if(width===390&&process.env.DOCS_POLISH_CAPTURE)await p.screenshot({path:process.env.DOCS_POLISH_CAPTURE+'/'+name+'.png'});};
+    const auditType=async name=>{
+     const large=await p.evaluate(()=>Array.from(document.querySelectorAll('#appMain *')).filter(el=>
+      !el.closest('.paper,.doc-a4,.s360-a4-paper,#docsUnifiedPreview,.docs-pdf-preview-paper,svg,[aria-hidden=true]') &&
+      el.getClientRects().length && getComputedStyle(el).visibility==='visible' &&
+      Array.from(el.childNodes).some(n=>n.nodeType===3&&/[\p{L}\p{N}]/u.test(n.textContent)) &&
+      parseFloat(getComputedStyle(el).fontSize)>20.1
+     ).map(el=>[el.tagName,el.id||el.className||el.parentElement?.className,Math.round(parseFloat(getComputedStyle(el).fontSize)),el.innerText.trim().slice(0,42)]));
+     assert.deepEqual(large,[],name+' visible UI text above 20px at '+width);
+    };
+    const snap=async name=>{await auditType(name);if(width===390&&process.env.DOCS_POLISH_CAPTURE)await p.screenshot({path:process.env.DOCS_POLISH_CAPTURE+'/'+name+'.png'});};
     const saveProgram=async(title)=>{
      await p.locator('#editor.visible').waitFor();
+     if(await p.locator('#docsFourNav').count())await auditType('editor');
      await p.locator('#docTitle').fill(title);
      const step=p.locator('#editor [data-jump=saveDoc]');if(await step.isVisible())await step.click();
      await p.locator('#saveDoc').click();
@@ -66,11 +76,12 @@ test('opt-in workspace opens all four routes and retains original records on rev
     assert.equal(await nav.getByRole('button',{name:'اليوم',exact:true}).locator('span').evaluate(el=>getComputedStyle(el).color),'rgb(56, 38, 28)','active destination has espresso text on the ivory page');
     assert.ok(sizes.every(([w,h])=>Math.abs(w-sizes[0][0])<=1&&h===sizes[0][1]&&h>=44));
     const typography=async(selector,value)=>assert.equal(await p.locator(selector).first().evaluate(el=>getComputedStyle(el).fontSize),value,selector+' at '+width);
-    await typography('.docs-today-heading h1','22px');
+    await typography('.docs-today-heading h1','20px');
     await typography('.docs-today-heading p:last-child','15px');
-    await typography('#docsDailyBrief h2','18px');
-    await typography('#docsWorksTable .work-table-top h2','18px');
+    await typography('#docsDailyBrief h2','17px');
+    await typography('#docsWorksTable .work-table-top h2','17px');
     await typography('#docsFourNav button span','13px');
+    await typography('#docsDailyBrief [data-daily-filter]>strong','18px');
     assert.equal(await p.locator('#appMain').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(250, 246, 239)');
     const primary=await p.locator('[data-today-create]').evaluate(el=>({bg:getComputedStyle(el).backgroundColor,fg:getComputedStyle(el).color}));
     assert.deepEqual(primary,{bg:'rgb(133, 72, 33)',fg:'rgb(255, 253, 249)'});
@@ -81,7 +92,7 @@ test('opt-in workspace opens all four routes and retains original records on rev
     assert.equal(await p.getByRole('button',{name:/عمل جديد/}).filter({visible:true}).count(),1);
     await nav.getByRole('button',{name:'الطلاب',exact:true}).click();
     await p.locator('#docsFourStudentTools').getByRole('button',{name:'استيراد السلوك PDF'}).waitFor();
-    await typography('#workspace-students .docs-today-heading h1','22px');
+    await typography('#workspace-students .docs-today-heading h1','20px');
     await typography('#workspace-students .docs-today-heading p:last-child','15px');
     await noOverflow();await snap('students');
     await p.getByRole('button',{name:'بحث عن طالب',exact:true}).click();
@@ -89,14 +100,23 @@ test('opt-in workspace opens all four routes and retains original records on rev
     assert.equal(await nav.getByRole('button',{name:'الطلاب',exact:true}).getAttribute('aria-current'),'page');
     await nav.getByRole('button',{name:'التقارير',exact:true}).click();
     await p.locator('#workspace-section [data-subsection=school]').waitFor();
-    await typography('#workspace-section .docs-section-hero h1','22px');
+    await typography('#workspace-section .docs-section-hero h1','20px');
     await typography('#workspace-section .docs-section-hero p','15px');
-    await typography('#workspace-section .docs-section-group h2','18px');
+    await typography('#workspace-section .docs-section-group h2','17px');
     await typography('#workspace-section .docs-section-card strong','16px');
     await typography('#workspace-section .docs-section-card small','13px');
     await noOverflow();assert.equal(await p.locator('.docs-four-step').count(),0);await snap('reports');
     await p.locator('#workspace-section [data-subsection=school]').click();
     await p.locator('#docsSchoolReports').waitFor();
+    await auditType('school reports');
+    await nav.getByRole('button',{name:'التقارير',exact:true}).click();
+    await p.locator('#workspace-section [data-subsection=portfolio]').click();
+    await p.getByRole('heading',{name:/ملف الإنجاز/}).filter({visible:true}).first().waitFor();
+    await auditType('portfolio');
+    await nav.getByRole('button',{name:'التقارير',exact:true}).click();
+    await p.locator('#workspace-section [data-subsection=school]').click();
+    await p.locator('#docsSchoolReports').waitFor();
+
     await nav.getByRole('button',{name:'اليوم',exact:true}).click();
     await p.locator('#docsTodayWorkspace').waitFor();
     assert.equal(await p.locator('#workspace-worktable .docs-section-return').count(),0,'Today must not retain a return to Reports');
@@ -110,12 +130,24 @@ test('opt-in workspace opens all four routes and retains original records on rev
     assert.equal(await p.locator('#workspace-students .docs-section-return').count(),0,'Students is a top-level destination, not a Programs subpage');
     await nav.getByRole('button',{name:'البرامج',exact:true}).click();
     await p.locator('#workspace-section [data-subsection=new]').waitFor();await noOverflow();await snap('programs');
-    await typography('#workspace-section .docs-section-hero h1','22px');
+    await typography('#workspace-section .docs-section-hero h1','20px');
     await typography('#workspace-section .docs-section-card strong','16px');
     await p.locator('#workspace-section [data-subsection=new]').click();
     await saveProgram(later);
     await nav.getByRole('button',{name:'اليوم',exact:true}).click();
     await table.getByText(later,{exact:true}).first().waitFor();
+    await p.locator('#docsFixedMenu>summary').click();
+    await p.locator('#docsFixedMenu [data-primary-group=configuration]').click();
+    const settings=p.locator('#docsSettingsHub').filter({visible:true});
+    const storageCard=p.locator('#workspace-section [data-subsection=storage]').filter({visible:true});
+    await settings.or(storageCard).first().waitFor();
+    if(await storageCard.isVisible())await storageCard.click();
+    await settings.waitFor();
+    await settings.locator('[data-ds-tab=storage]').click();
+    await auditType('settings');
+    await nav.getByRole('button',{name:'اليوم',exact:true}).click();
+    await table.getByText(later,{exact:true}).first().waitFor();
+
     await p.locator('#docsFixedMenu>summary').click();
     await p.locator('#docsLayoutSwitch').click();
     await p.waitForURL(/layout=classic/);
