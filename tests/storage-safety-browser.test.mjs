@@ -34,7 +34,7 @@ test('failed close preserves edits; successful save persists; backup history is 
   const errors=[];page.on('pageerror',error=>errors.push(error.message));
   page.on('dialog',dialog=>dialog.accept(dialog.type()==='prompt'?'synthetic-password-123':undefined));
   await page.addInitScript(id=>localStorage.setItem('athat-docs-local-write-consent-v1-'+id,'no'),firstId);
-  await page.goto('http://127.0.0.1:'+server.address().port,{waitUntil:'load'});
+  await page.goto('http://127.0.0.1:'+server.address().port+'/?layout=classic',{waitUntil:'load'});
   await page.locator('#appMain').waitFor({state:'visible'});
   assert.deepEqual(errors,[]);
   assert.equal(await page.locator('#docsStartupNotice').isVisible(),false,await page.locator('#docsStartupNotice').textContent());

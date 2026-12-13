@@ -33,7 +33,8 @@ test('cached app reopens account-specific local documents with no network',{time
   browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage']});
   const context=await browser.newContext({serviceWorkers:'allow'}),page=await context.newPage();
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  await page.goto('http://127.0.0.1:'+server.address().port,{waitUntil:'load',timeout:25000});
+  const four=process.env.DOCS_JOURNEY_LAYOUT==='four';
+  await page.goto('http://127.0.0.1:'+server.address().port+(four?'/?layout=four':'/?layout=classic'),{waitUntil:'load',timeout:25000});
   await page.locator('#appMain').waitFor({state:'visible',timeout:15000});
   if(!await page.locator('#docsFixedMenu').evaluate(el=>el.open))await page.locator('#docsFixedMenu>summary').click();await page.locator('#workspaceSettingsLink').click();
   await page.locator('[data-ds-tab="account"]').click();
@@ -67,6 +68,7 @@ test('cached app reopens account-specific local documents with no network',{time
    db.close();return row;
   },id);
   assert.equal(saved?.title,'سجل تجريبي محفوظ');
+  if(four){await page.locator('#docsTodayWorkspace').waitFor();await page.locator('#docsWorksTable').getByText('سجل تجريبي محفوظ',{exact:true}).first().waitFor();}
   assert.ok(requests.includes('/api/auth/verify-device-password'));
   assert.deepEqual(errors,[]);
  }finally{

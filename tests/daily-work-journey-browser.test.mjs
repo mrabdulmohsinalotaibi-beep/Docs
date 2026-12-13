@@ -72,8 +72,10 @@ test('daily user journey from creating a program and witness to print and verifi
     page.setDefaultTimeout(8000);
     page.on('dialog',d=>d.type()==='prompt'?d.accept(secret):d.accept());
     const errors=[];page.on('pageerror',error=>errors.push(error.message));
-    await page.goto(origin);
+    const four=process.env.DOCS_JOURNEY_LAYOUT==='four';
+    await page.goto(origin+(four?'/?layout=four':'/?layout=classic'));
     const go=async()=>{
+     if(four){await page.locator('#docsFourNav [data-destination=programs]').click();await page.locator('#workspace-section [data-subsection=schedule]').click();return;}
      if(!await page.locator('#docsCompactHomeGrid').isVisible())await openSections(page);
      await openSections(page);await page.locator('#docsCompactHomeGrid [data-home-group=management]').click();await page.locator('[data-readiness-schedule]').click();
     };

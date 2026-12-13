@@ -1223,8 +1223,8 @@ html[data-docs-screen-locked] body>*:not(#docsScreenLockGate) *{visibility:hidde
 html[data-docs-screen-locked] body{overflow:hidden;background:#484443!important}
 @media print{html[data-docs-screen-locked] body,html[data-docs-screen-locked] body *{display:none!important}}
 </style>
-</head><body><script>(function(){var key='athat-docs-ui-theme-v4',allowed=['warm-light','terracotta','mono'],v;try{v=localStorage.getItem(key);if(!v&&localStorage.getItem('athat-docs-ui-theme-v3')==='mono')v='mono'}catch(e){}v=allowed.includes(v)?v:'warm-light';document.body.dataset.docsTheme=v;document.addEventListener('DOMContentLoaded',function(){var themeMeta=document.querySelector('meta[name="theme-color"]'),button=document.getElementById('docsThemeButton'),menu=document.getElementById('docsThemeMenu');function apply(value){v=value;document.body.dataset.docsTheme=value;if(themeMeta)themeMeta.setAttribute('content',value==='warm-light'?'#fbf6ee':value==='mono'?'#111111':'#120e0a');if(menu)menu.querySelectorAll('[data-theme-choice]').forEach(function(item){item.setAttribute('aria-pressed',String(item.dataset.themeChoice===value))})}apply(v);if(!button||!menu)return;function close(focus){menu.hidden=true;button.setAttribute('aria-expanded','false');if(focus)button.focus()}button.addEventListener('click',function(){if(!menu.hidden){close(false);return}menu.hidden=false;button.setAttribute('aria-expanded','true');menu.querySelector('[aria-pressed="true"]')?.focus()});menu.addEventListener('click',function(e){var item=e.target.closest('[data-theme-choice]');if(!item||!allowed.includes(item.dataset.themeChoice))return;apply(item.dataset.themeChoice);try{localStorage.setItem(key,v)}catch(e){}close(true)});document.addEventListener('click',function(e){if(!menu.hidden&&!menu.contains(e.target)&&!button.contains(e.target))close(false)});document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!menu.hidden){e.preventDefault();close(true)}});document.addEventListener('focusin',function(e){if(!menu.hidden&&!menu.contains(e.target)&&e.target!==button)close(false)})})})();</script>
-<header class="top"><div class="brand"><div class="logo"><img src="/brand-copper.png?v=27" alt="شعار مستندات الذات DOCS ATHAT" width="88" height="88"></div><div><b>مستندات الذات</b><small>ATHAT Docs · أعمالك وشواهدك</small></div></div><div class="docs-theme-picker"><button type="button" id="docsThemeButton" aria-label="تغيير المظهر" title="تغيير المظهر" aria-expanded="false" aria-controls="docsThemeMenu"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1.4a1.7 1.7 0 0 0 1.1-3c-.9-.8-.3-2.2.9-2.2H18a3 3 0 0 0 3-3C21 7.3 17 3 12 3Z"/><circle cx="7.5" cy="11" r=".8"/><circle cx="10" cy="7.5" r=".8"/><circle cx="14.5" cy="7.5" r=".8"/><circle cx="17.5" cy="11" r=".8"/></svg></button><div id="docsThemeMenu" hidden aria-label="خيارات المظهر"><button type="button" data-theme-choice="warm-light" aria-pressed="false">الفاتح · نحاسي</button><button type="button" data-theme-choice="terracotta" aria-pressed="false">الداكن · نحاسي</button><button type="button" data-theme-choice="mono" aria-pressed="false">الأسود والأبيض</button></div></div><div id="sessionPanel" hidden><small id="accountName"></small><button id="logoutDocs" type="button">تسجيل خروج</button></div></header><div id="docsLiveIndicators" class="docs-live-indicators" hidden aria-label="حالة الحفظ والمزامنة"><span id="docsLocalIndicator" class="docs-live-indicator" data-state="yellow" role="status"><span aria-hidden="true">الحفظ</span><i aria-hidden="true"></i><span class="docs-live-detail">الحفظ بالجهاز: جارٍ التحقق</span></span><span id="docsPeerIndicator" class="docs-live-indicator" data-state="yellow" role="status"><span aria-hidden="true">المزامنة</span><i aria-hidden="true"></i><span class="docs-live-detail">مزامنة الأجهزة: بانتظار جهاز آخر</span></span></div>
+</head><body><script>(function(){var key='athat-docs-ui-theme-v4',allowed=['warm-light','terracotta','mono'],v;try{v=localStorage.getItem(key);if(!v&&localStorage.getItem('athat-docs-ui-theme-v3')==='mono')v='mono'}catch(e){}v=allowed.includes(v)?v:'warm-light';document.body.dataset.docsTheme=v;document.addEventListener('DOMContentLoaded',function(){var themeMeta=document.querySelector('meta[name="theme-color"]'),button=document.getElementById('docsThemeButton'),menu=document.getElementById('docsThemeMenu');function apply(value){v=value;document.body.dataset.docsTheme=value;if(themeMeta)themeMeta.setAttribute('content',value==='warm-light'?'#faf6ef':value==='mono'?'#ffffff':'#211f1e');if(menu)menu.querySelectorAll('[data-theme-choice]').forEach(function(item){item.setAttribute('aria-pressed',String(item.dataset.themeChoice===value))})}apply(v);if(!button||!menu)return;function close(focus){menu.hidden=true;button.setAttribute('aria-expanded','false');if(focus)button.focus()}button.addEventListener('click',function(){if(!menu.hidden){close(false);return}menu.hidden=false;button.setAttribute('aria-expanded','true');menu.querySelector('[aria-pressed="true"]')?.focus()});menu.addEventListener('click',function(e){var item=e.target.closest('[data-theme-choice]');if(!item||!allowed.includes(item.dataset.themeChoice))return;apply(item.dataset.themeChoice);try{localStorage.setItem(key,v)}catch(e){}close(true)});document.addEventListener('click',function(e){if(!menu.hidden&&!menu.contains(e.target)&&!button.contains(e.target))close(false)});document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!menu.hidden){e.preventDefault();close(true)}});document.addEventListener('focusin',function(e){if(!menu.hidden&&!menu.contains(e.target)&&e.target!==button)close(false)})})})();</script>
+<header class="top"><div class="brand"><div class="logo"><img src="/brand-copper.png?v=27" alt="شعار مستندات الذات DOCS ATHAT" width="88" height="88"></div><div><b>مستندات الذات</b><small>ATHAT Docs · أعمالك وشواهدك</small></div></div><div class="docs-theme-picker"><button type="button" id="docsThemeButton" aria-label="تغيير المظهر" title="تغيير المظهر" aria-expanded="false" aria-controls="docsThemeMenu"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1.4a1.7 1.7 0 0 0 1.1-3c-.9-.8-.3-2.2.9-2.2H18a3 3 0 0 0 3-3C21 7.3 17 3 12 3Z"/><circle cx="7.5" cy="11" r=".8"/><circle cx="10" cy="7.5" r=".8"/><circle cx="14.5" cy="7.5" r=".8"/><circle cx="17.5" cy="11" r=".8"/></svg></button><div id="docsThemeMenu" hidden aria-label="خيارات المظهر"><button type="button" data-theme-choice="warm-light" aria-pressed="false">عاجي ونحاسي</button><button type="button" data-theme-choice="terracotta" aria-pressed="false">ليلي دافئ</button><button type="button" data-theme-choice="mono" aria-pressed="false">أبيض وفحمي</button></div></div><div id="sessionPanel" hidden><small id="accountName"></small><button id="logoutDocs" type="button">تسجيل خروج</button></div></header><div id="docsLiveIndicators" class="docs-live-indicators" hidden aria-label="حالة الحفظ والمزامنة"><span id="docsLocalIndicator" class="docs-live-indicator" data-state="yellow" role="status"><span aria-hidden="true">الحفظ</span><i aria-hidden="true"></i><span class="docs-live-detail">الحفظ بالجهاز: جارٍ التحقق</span></span><span id="docsPeerIndicator" class="docs-live-indicator" data-state="yellow" role="status"><span aria-hidden="true">المزامنة</span><i aria-hidden="true"></i><span class="docs-live-detail">مزامنة الأجهزة: بانتظار جهاز آخر</span></span></div>
 <section id="authGate" aria-label="الدخول إلى مستندات الذات">
 <div class="auth-layout">
 <div class="auth-value-panel">
@@ -10456,6 +10456,130 @@ function applyEditorialHome(){
 }
 mobileMedia.addEventListener('change',applyEditorialHome);window.addEventListener('resize',applyEditorialHome);applyEditorialHome();
 document.addEventListener('athat-docs-logout',()=>{mobileRecent.querySelector('#docsMobileRecentList').replaceChildren();for(const n of editorialSummary.querySelectorAll('strong'))n.textContent='—';editorialSummary.querySelector('[data-home-coverage]').textContent='ملخص الأعمال المتاحة على الجهاز';for(const detail of [mobileWork,mobileTools,mobileBackup,mobileMore])detail.open=false});
+/* DOCS_FOUR_DESTINATION_LAYOUT_START */
+const docsLayoutFlag=new URL(location.href).searchParams.get('layout');
+let docsLayoutPreference='';
+try{
+ const key='athat-docs-layout-choice-v1';
+ if(['four','classic'].includes(docsLayoutFlag))localStorage.setItem(key,docsLayoutFlag);
+ docsLayoutPreference=localStorage.getItem(key)||'';
+}catch{}
+const docsFourLayout=(['four','classic'].includes(docsLayoutFlag)?docsLayoutFlag:docsLayoutPreference)!=='classic';
+const docsLayoutLink=(layout)=>{
+ const url=new URL(location.href);url.searchParams.set('layout',layout);return url.pathname+url.search+url.hash;
+};
+const layoutMenuButton=document.createElement('button');
+layoutMenuButton.type='button';layoutMenuButton.id='docsLayoutSwitch';
+layoutMenuButton.textContent=docsFourLayout?'العودة إلى الواجهة السابقة':'تجربة الواجهة الجديدة';
+layoutMenuButton.onclick=()=>{if(docsCanReplaceEditor())location.assign(docsLayoutLink(docsFourLayout?'classic':'four'));};
+fixedMenu.querySelector('nav').append(layoutMenuButton);
+if(docsFourLayout){
+ document.body.dataset.docsLayout='four';
+ const goToday=()=>{if(docsOpenWorksTable())docsWorksTableInstance.leaveHomeScope();};
+ const openStudents=()=>{selectedEditorialSection='';$('showStudent360').click();};
+ const groups=[
+  ['new-programs','البرامج','من الخطة إلى التنفيذ والشواهد وقياس الأثر',[],'#695028','#f8efdd'],
+  ['new-reports','التقارير','السجلات وملف الإنجاز ومخرجات الطباعة',[],'#385c4f','#e6f1eb']
+ ];
+ docsPrimaryGroups.push(...groups);
+ const links={
+  'new-programs':[
+   ['schedule','المواعيد وتنفيذ البرامج','العروض الأسبوعية والمتأخر والقادم',docsOpenWorkday],
+   ['plan','خطة التوجيه والبرامج','الخطة الأسبوعية والنماذج والإدارة',()=>docsOpenEditorialSection('plans')],
+   ['new','برنامج جديد','إنشاء برنامج من النموذج المعتمد',()=>{const t=docsWorkTemplate('program');if(t&&docsStartWorkTemplate(t))docsProgramExecutionPane($('editor'),true);else if(!t)docsOpenWorkComposer('program');}],
+   ['evidence','الشواهد والمراجع','افتح المكتبة المساندة',()=>openDocsView('support')],
+   ['committee','نماذج اللجان','محاضر الاجتماعات واللجان والشراكات',()=>{docsOpenWorkComposer('',true);if(activeWorkspace==='forms'&&docsView==='templates'){domainPicker.value='committees';domainPicker.dispatchEvent(new Event('change'));}}],
+   ['impact','قياس الأثر','الإجراءات والنتائج والقياس القبلي والبعدي',()=>docsCommandJump('followup','docsFollowupCenter','')]
+  ],
+  'new-reports':[
+   ['school','تقارير المدرسة','مؤشرات السجلات والمتابعات والطباعة',()=>docsOpenEditorialSection('reports')],
+   ['portfolio','ملف الإنجاز','الشواهد ومخرجات الإنجاز المهني',()=>docsOpenEditorialSection('portfolio')],
+   ['archive','الأرشيف','السجلات الرسمية المؤرشفة',()=>{openDocsView('works');activateDocsTab('archive');}],
+   ['audit','مراجعة الجرد','تحقق من سلامة السجل والمرفقات',()=>openDocsView('review')],
+   ['readiness','جاهزية الأعمال','مراجعة النواقص قبل الطباعة أو الاعتماد',docsOpenWorkReadiness]
+  ]
+ };
+ const priorGroup=docsOpenPrimaryGroup;
+ docsOpenPrimaryGroup=function(id){
+  priorGroup(id);
+  if(!Object.hasOwn(links,id)||activeWorkspace!=='section'||sectionHub.dataset.section!==id)return;
+  const grid=sectionHub.querySelector('.docs-section-grid');if(!grid)return;
+  const icons={
+   schedule:'M3 6h18v15H3z M7 3v5 M17 3v5 M3 10h18 M8 15h3 M14 15h2',
+   plan:'M5 4h14v16H5z M9 8h6 M9 12h6 M9 16h4',new:'M12 5v14 M5 12h14',
+   evidence:'M4 6h6l2 2h8v11H4z M8 14h8',committee:'M4 5h16v11H9l-5 4z M8 9h8 M8 12h6',
+   impact:'M4 4v16h16 M7 16l4-5 3 2 5-6',school:'M4 20V9l8-5 8 5v11 M9 20v-5h6v5 M8 11h2 M14 11h2',
+   portfolio:'M4 7h16v13H4z M8 7V4h8v3 M4 12h16',archive:'M3 5h18v4H3z M5 9v11h14V9 M9 13h6',
+   audit:'M5 4h14v16H5z M8 11l2 2 5-5 M8 16h8',readiness:'M4 6h16v14H4z M8 4v4 M16 4v4 M8 14l2 2 5-5'
+  };
+  for(const [key,label,note,callback] of links[id]){
+   const icon=document.createElement('span');icon.className='docs-four-row-icon';icon.setAttribute('aria-hidden','true');icon.append(docsPrimaryIcon(icons[key]));
+   const arrow=document.createElement('span');arrow.className='docs-four-chevron';arrow.setAttribute('aria-hidden','true');arrow.textContent='‹';
+   const button=document.createElement('button');button.type='button';button.className='docs-section-card';button.dataset.subsection=key;
+   const copy=document.createElement('span');copy.className='docs-section-card-body';const heading=document.createElement('strong');heading.textContent=label;const caption=document.createElement('small');caption.textContent=note;
+   copy.append(heading,caption);button.append(icon,copy,arrow);
+   button.onclick=()=>{if(activeUser&&db&&docsCanReplaceEditor())callback();};grid.append(button);
+  }
+ };
+ const nav=document.createElement('nav');nav.id='docsFourNav';nav.setAttribute('aria-label','وجهات مستندات الذات');
+ const sections=[
+  ['today','اليوم',goToday,'M3 11 12 4l9 7 M5 10v10h14V10 M10 20v-5h4v5'],
+  ['students','الطلاب',openStudents,'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M4 21v-2a8 6 0 0 1 16 0v2'],
+  ['programs','البرامج',()=>docsOpenPrimaryGroup('new-programs'),'M3 7h18v14H3z M7 3v6 M17 3v6 M3 11h18 M8 15h3 M13 17h3'],
+  ['reports','التقارير',()=>docsOpenPrimaryGroup('new-reports'),'M5 3h11l3 3v15H5z M9 8h5 M9 16v2 M12 13v5 M15 10v8']
+ ];
+ for(const [key,label,open,path] of sections){
+  const button=document.createElement('button');button.type='button';button.dataset.destination=key;const caption=document.createElement('span');caption.textContent=label;button.append(docsPrimaryIcon(path),caption);
+  button.onclick=()=>{if(activeUser&&db&&docsCanReplaceEditor())open();};nav.append(button);
+ }
+ docsMain.prepend(nav);
+ const today=document.createElement('section');today.id='docsTodayWorkspace';
+ today.innerHTML='<div class="docs-today-heading"><div><p>مستندات الذات</p><h1>اليوم</h1><p>متابعاتك وجدول أعمالك في مكان واحد.</p></div><button type="button" class="btn primary" data-today-create>＋ عمل جديد</button></div>';
+ today.querySelector('[data-today-create]').onclick=()=>docsOpenWorkComposer();
+ const shortcuts=document.createElement('div');shortcuts.className='docs-today-shortcuts';shortcuts.setAttribute('role','group');shortcuts.setAttribute('aria-label','اختصارات أعمال اليوم');
+ const agendaSlot=document.createElement('div');agendaSlot.id='docsFourAgenda';
+ const placeBrief=()=>{if(dailyBrief.parentElement!==agendaSlot)agendaSlot.append(dailyBrief);};
+ dailyBrief.querySelector('h2').textContent='المتابعات';
+ for(const [label,open] of [['جدول أعمالي',()=>{const h=docsWorksTableElement.querySelector('h2');if(h){h.tabIndex=-1;h.focus({preventScroll:true});}docsWorksTableElement.scrollIntoView({block:'start'});}],['جاهزية الأعمال',docsOpenWorkReadiness],['المتابعة الكاملة',()=>workspaceGoto('followup')]]){
+  const b=docsWorkdayButton(label,()=>{if(activeUser&&db&&docsCanReplaceEditor())open();});shortcuts.append(b);
+ }
+ today.append(shortcuts,agendaSlot);
+ docsWorksTableElement.before(today);
+ const studentHeader=document.createElement('header');studentHeader.className='docs-today-heading docs-four-student-heading';studentHeader.innerHTML='<div><p>مستندات الذات</p><h1>الطلاب</h1><p>الدليل وملفات الطلاب واستيراد الكشوف.</p></div><button type="button" class="btn" data-four-student-find>بحث عن طالب</button>';
+ studentHeader.querySelector('[data-four-student-find]').onclick=()=>{const field=$('student360Search');if(field&&!docsStudentPanel.hidden){if(!$('student360Detail').hidden)$('backStudentRoster').click();field.scrollIntoView({block:'center'});field.focus({preventScroll:true});}};
+ const studentTools=document.createElement('div');studentTools.id='docsFourStudentTools';studentTools.className='docs-today-shortcuts';studentTools.setAttribute('role','group');studentTools.setAttribute('aria-label','أدوات الطلاب');
+ for(const [text,open] of [['التحصيل الدراسي',()=>docsOpenEditorialSection('achievement')],['استيراد السلوك PDF',()=>docsOpenBehaviorPdf()],['استيراد كشف المواظبة',()=>{attendancePreview.scrollIntoView({block:'start'});attendancePreview.querySelector('input[type=file]')?.focus({preventScroll:true});}]]){
+  studentTools.append(docsWorkdayButton(text,()=>{if(activeUser&&db&&docsCanReplaceEditor())open();}));
+ }
+ workspacePages.students.prepend(studentHeader,studentTools);
+ // Keep existing settings, measurement, messages and account controls reachable without redundant main destinations.
+ const menuNav=fixedMenu.querySelector('nav');
+ for(const item of menuNav.querySelectorAll('[data-primary-group]')){
+  if(['management','student-affairs','documentation'].includes(item.dataset.primaryGroup))item.hidden=true;
+ }
+ docsSectionsMenuButton.hidden=true;
+ const beforeFourGoto=workspaceGoto;
+ workspaceGoto=function(target){
+  if(target==='home'&&activeUser&&db)target='worktable';
+  if(target==='worktable'&&activeUser&&db){
+   // Today is a top-level destination. Retain contextual return links only inside subpages.
+   selectedEditorialSection='';
+   placeBrief();
+  }
+  if(target==='followup'||target==='home')commandCenter.before(dailyBrief);
+  beforeFourGoto(target);
+  const current=activeWorkspace==='worktable'||activeWorkspace==='followup'||$('docsWorkReadiness')?.closest('.workspace-page')?.hidden===false?'today':activeWorkspace==='students'||['students','behavior','achievement'].includes(selectedEditorialSection)?'students':['new-programs','plans','management'].includes(selectedEditorialSection)?'programs':['new-reports','reports','portfolio'].includes(selectedEditorialSection)?'reports':'';
+  for(const b of nav.children)b.setAttribute('aria-current',b.dataset.destination===current?'page':'false');
+  if(activeWorkspace==='worktable'&&activeUser&&db){placeBrief();docsRenderDailyBrief();}
+ };
+ // Keep the brief in the active view even on responsive rearrangement.
+ const fourBriefPlacement=()=>{if(activeWorkspace==='worktable')placeBrief();};
+ mobileMedia.addEventListener('change',fourBriefPlacement);window.addEventListener('resize',fourBriefPlacement);
+ document.addEventListener('athat-docs-login',()=>{if(activeUser&&db&&activeWorkspace==='home')goToday();});
+ docsWorkTableHome.hidden=true;
+}
+/* DOCS_FOUR_DESTINATION_LAYOUT_END */
+
 /* DOCS_MOBILE_WORKSPACE_END */
 
 
@@ -11655,4 +11779,246 @@ html body[data-docs-theme="warm-light"] #docsFixedMenu #docsThemeMenu:not([hidde
 }
 </style>
 <!-- DOCS_MOBILE_DENSITY -->
+<style id="docs-three-appearance-presets">
+@media screen{
+ /* Ivory, espresso and deep copper are reserved for the default workspace theme. */
+ html:has(body[data-docs-layout=four][data-docs-theme=warm-light]){
+  --docs-palette-bg:#faf6ef;--docs-palette-surface:#fffdf8;--docs-palette-frost:#fbf8f3;
+  --docs-palette-action:#f5eee5;--docs-palette-line:#cdb69d;--docs-palette-edge:#e5d7c8;
+  --docs-palette-ink:#33261e;--docs-palette-title:#38261c;--docs-palette-muted:#665146;
+  --docs-palette-copper:#854821;--docs-palette-band:#f5eee5;--docs-palette-button-ink:#fffdf9;
+ }
+
+ html:has(body[data-docs-layout=four][data-docs-theme=mono]){
+  color-scheme:light;
+  --docs-palette-bg:#fff;--docs-palette-surface:#fff;--docs-palette-frost:#f5f5f5;
+  --docs-palette-action:#efefef;--docs-palette-line:#a6a6a6;--docs-palette-edge:#d6d6d6;
+  --docs-palette-ink:#242424;--docs-palette-title:#262626;--docs-palette-muted:#565656;
+  --docs-palette-copper:#343434;--docs-palette-band:#f2f2f2;--docs-palette-button-ink:#fff;
+ }
+ html:has(body[data-docs-layout=four][data-docs-theme=terracotta]){
+  color-scheme:dark;
+  --docs-palette-bg:#211f1e;--docs-palette-surface:#2a2725;--docs-palette-frost:#302c29;
+  --docs-palette-action:#38322e;--docs-palette-line:#76665b;--docs-palette-edge:#554942;
+  --docs-palette-ink:#f7efe5;--docs-palette-title:#fff6ea;--docs-palette-muted:#d7c9bd;
+  --docs-palette-copper:#d69d75;--docs-palette-band:#332e2a;--docs-palette-button-ink:#251b15;
+ }
+ @layer docs-workspace-brand {
+ html body[data-docs-layout=four][data-docs-theme] #appMain button.primary:not(:where(.paper *, .doc-a4 *, .s360-a4-paper *, #docsUnifiedPreview *)),
+ html body[data-docs-layout=four][data-docs-theme] #docsWorksTable .work-report-tabs button[aria-pressed=true]{
+  background:var(--docs-palette-copper)!important;border-color:var(--docs-palette-copper)!important;color:var(--docs-palette-button-ink)!important;
+ }
+ }
+ html body[data-docs-layout=four][data-docs-theme] #appMain :is(#docsFourNav,.docs-today-shortcuts) button:hover{
+  background:var(--docs-palette-frost)!important;
+ }
+
+
+ html body[data-docs-layout=four][data-docs-theme]:has(#appMain:not([hidden])){
+  --hulul-bg:var(--docs-palette-bg,#fff);--hulul-surface:var(--docs-palette-surface,#fff);--hulul-input:var(--docs-palette-surface,#fff);
+  --hulul-raised:var(--docs-palette-frost,#f5f7fa);--docs-screen-ink:var(--docs-palette-ink);--docs-screen-line:var(--docs-palette-line);--docs-screen-muted:var(--docs-palette-muted);--docs-screen-raised:var(--docs-palette-action);--docs-screen-wash:var(--docs-palette-frost);--hulul-action:var(--docs-palette-action,#f1f4f7);--hulul-border:var(--docs-palette-line,#d9e0e7);
+  --hulul-text:var(--docs-palette-ink,#202b37);--hulul-muted:var(--docs-palette-muted,#52606e);--hulul-contrast:var(--docs-palette-ink,#202b37);--hulul-accent:var(--docs-palette-copper,#795332);--hulul-focus:var(--docs-palette-copper,#795332);
+  --docs-four-surface:var(--docs-palette-surface,#fff);--docs-four-tint:var(--docs-palette-frost,#f5f7fa);--docs-four-line:var(--docs-palette-line,#d9e0e7);--docs-four-text:var(--docs-palette-ink,#202b37);
+  --docs-four-muted:var(--docs-palette-muted,#52606e);--docs-four-strong:var(--docs-palette-title,#263747);--docs-four-focus:var(--docs-palette-copper,#795332);
+  background:var(--docs-palette-bg,#fff)!important;
+ }
+ html body[data-docs-layout=four][data-docs-theme]:has(#appMain:not([hidden])) :is(#appMain,.workspace-page,header.top,#docsLiveIndicators){
+  background:var(--docs-palette-bg,#fff)!important;border-color:var(--docs-palette-edge,#e2e7ec)!important;color:var(--docs-palette-ink,#202b37)!important
+ }
+ html body[data-docs-layout=four]:has(#appMain:not([hidden])) header.top .brand .logo{
+  width:clamp(68px,8vw,88px)!important;height:clamp(68px,8vw,88px)!important;flex-basis:auto!important
+ }
+ html body[data-docs-layout=four][data-docs-theme] #appMain{
+  --docs-frame-bg:var(--docs-palette-surface,#fff);--docs-frame-band:var(--docs-palette-band,#f3f5f7);--docs-frame-line:var(--docs-palette-line,#d9e0e7);
+  --docs-frame-accent:var(--docs-palette-title,#263747);--docs-frame-text:var(--docs-palette-ink,#202b37);--docs-frame-muted:var(--docs-palette-muted,#52606e);
+ }
+ html body[data-docs-layout=four][data-docs-theme] #appMain #docsFourNav{
+  background:transparent;border:0;border-block-end:1px solid var(--docs-palette-line,#d9e0e7);border-radius:0;
+  padding:0;margin-block-end:12px;gap:8px
+ }
+ html body[data-docs-layout=four][data-docs-theme] #appMain #docsFourNav button{
+  position:relative;flex-direction:row;border:0;border-radius:0;background:transparent;
+  color:var(--docs-palette-muted,#52606e);min-height:47px;gap:5px;padding:7px 2px;white-space:nowrap;
+ }
+ html body[data-docs-layout=four][data-docs-theme] #appMain #docsFourNav button[aria-current=page],
+ html body[data-docs-layout=four][data-docs-theme] #appMain #docsFourNav button[aria-current=page] :is(span,svg){color:var(--docs-palette-title,#263747)!important;background:transparent}
+ html body[data-docs-layout=four][data-docs-theme] #appMain #docsFourNav button[aria-current=page]::after{
+  content:'';position:absolute;bottom:-1px;inset-inline:10%;height:3px;background:var(--docs-palette-copper,#795332);border-radius:2px 2px 0 0
+ }
+ html body[data-docs-layout=four][data-docs-theme] #appMain .docs-today-heading{
+  background:transparent;border:0;border-radius:0;padding:3px 0 5px;grid-template-columns:minmax(0,1fr) auto;gap:7px;
+ }
+ html body[data-docs-layout=four][data-docs-theme] #appMain .docs-today-heading p:first-child{display:none}
+ html body[data-docs-layout=four][data-docs-theme] #appMain .docs-today-heading [data-today-create]{
+  background:var(--docs-palette-copper,#263747)!important;border:1px solid var(--docs-palette-copper,#263747)!important;color:var(--docs-palette-button-ink)!important;border-radius:8px
+ }
+ html body[data-docs-layout=four][data-docs-theme] #appMain .docs-today-shortcuts button{
+  background:transparent!important;border:1px solid var(--docs-palette-line,#d9e0e7)!important;border-radius:8px!important;color:var(--docs-palette-title,#263747)!important;padding-inline:5px!important
+ }
+ html body[data-docs-layout=four][data-docs-theme] #docsFourAgenda #docsDailyBrief{
+  background:transparent!important;border:0!important;border-block:1px solid var(--docs-palette-line,#d9e0e7)!important;
+  border-radius:0!important;padding:10px 0!important;box-shadow:none!important;
+ }
+ html body[data-docs-layout=four][data-docs-theme] #docsFourAgenda [data-daily-filter]{
+  background:var(--docs-palette-frost,#f5f7fa)!important;color:var(--docs-palette-title,#263747)!important;border:1px solid var(--docs-palette-line,#d9e0e7)!important;box-shadow:none!important
+ }
+ html body[data-docs-layout=four][data-docs-theme] #docsFourAgenda [data-daily-filter][aria-pressed=true]{
+  border-color:var(--docs-palette-copper,#795332)!important;background:var(--docs-palette-surface,#fff)!important;box-shadow:none!important
+ }
+ html body[data-docs-layout=four][data-docs-theme] #workspace-section:is([data-section=new-programs],[data-section=new-reports]) .docs-section-hero{
+  background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:4px 0 6px!important
+ }
+ html body[data-docs-layout=four][data-docs-theme] #workspace-section:is([data-section=new-programs],[data-section=new-reports]) .docs-section-hero :is(h1,p){color:var(--docs-palette-title,#263747)!important}
+ html body[data-docs-layout=four] #workspace-section:is([data-section=new-programs],[data-section=new-reports]) .docs-section-crumb{display:none}
+ html body[data-docs-layout=four][data-docs-theme] #workspace-section:is([data-section=new-programs],[data-section=new-reports]) .docs-section-group{
+  background:transparent!important;padding:0!important;border:0!important;box-shadow:none!important;
+ }
+ html body[data-docs-layout=four][data-docs-theme] #workspace-section:is([data-section=new-programs],[data-section=new-reports]) .docs-section-grid{
+  grid-template-columns:repeat(2,minmax(0,1fr));column-gap:22px;row-gap:0
+ }
+ html body[data-docs-layout=four][data-docs-theme] #workspace-section:is([data-section=new-programs],[data-section=new-reports]) .docs-section-card{
+  border:0!important;border-block-end:1px solid var(--docs-palette-edge,#e2e7ec)!important;border-radius:0!important;background:transparent!important;
+  box-shadow:none!important;min-height:66px;padding:7px 2px!important
+ }
+ html body[data-docs-layout=four][data-docs-theme] #workspace-section:is([data-section=new-programs],[data-section=new-reports]) .docs-section-card:is(:hover,:focus-visible){background:var(--docs-palette-frost,#f5f7fa)!important}
+ html body[data-docs-layout=four][data-docs-theme] #workspace-section:is([data-section=new-programs],[data-section=new-reports]) .docs-section-card strong{color:var(--docs-palette-ink,#202b37)!important}
+ html body[data-docs-layout=four][data-docs-theme] #workspace-section:is([data-section=new-programs],[data-section=new-reports]) .docs-section-card small{color:var(--docs-palette-muted,#52606e)!important}
+ body[data-docs-layout=four] #workspace-section .docs-four-row-icon{
+  display:grid;place-items:center;flex:0 0 36px;height:36px;border-radius:9px;
+  color:var(--docs-four-text);background:var(--docs-four-tint)
+ }
+ body[data-docs-layout=four] #workspace-section .docs-four-row-icon svg{width:18px;height:18px}
+ body[data-docs-layout=four] #workspace-section .docs-section-card:has(.docs-four-row-icon) .docs-section-card-body{flex:1}
+ html body[data-docs-layout=four][data-docs-theme] #docsWorksTable{
+  background:var(--docs-palette-surface,#fff)!important;border-color:var(--docs-palette-edge,#e2e7ec)!important;box-shadow:none!important
+ }
+ 
+ html:has(body[data-docs-layout=four][data-docs-theme]){
+  background:var(--docs-palette-bg)!important;
+ }
+ html body[data-docs-layout=four][data-docs-theme] #docsFixedMenu #docsThemeMenu:not([hidden]){
+  grid-template-columns:minmax(0,1fr);background:var(--docs-palette-surface)!important;
+  border-color:var(--docs-palette-line)!important;
+ }
+ html body[data-docs-layout=four][data-docs-theme] #docsFixedMenu #docsThemeMenu button{
+  display:flex;align-items:center;gap:9px;min-height:44px;text-align:start;color:var(--docs-palette-ink)!important;
+ }
+ html body[data-docs-layout=four][data-docs-theme] #docsFixedMenu #docsThemeMenu button[aria-pressed=true]{
+  background:var(--docs-palette-action)!important;border:1px solid var(--docs-palette-copper)!important;
+ }
+ #docsThemeMenu [data-theme-choice]::before {content:'';width:17px;height:17px;flex:none;border-radius:50%;border:1px solid #847569}
+ #docsThemeMenu [data-theme-choice=warm-light]::before{background:linear-gradient(135deg,#faf6ef 50%,#854821 50%)}
+ #docsThemeMenu [data-theme-choice=mono]::before{background:linear-gradient(135deg,#fff 50%,#343434 50%)}
+ #docsThemeMenu [data-theme-choice=terracotta]::before{background:linear-gradient(135deg,#211f1e 50%,#d69d75 50%)}
+ @layer docs-workspace-brand {
+
+ html body[data-docs-layout=four][data-docs-theme] #appMain .s360-hero {
+  background:var(--docs-palette-frost)!important;
+  border-color:var(--docs-palette-line)!important;
+  color:var(--docs-palette-ink)!important;
+ }
+ html body[data-docs-layout=four][data-docs-theme] #appMain .s360-hero :is(h2,h3,p,strong) {
+  color:var(--docs-palette-ink)!important;
+ }
+
+ html body[data-docs-layout=four][data-docs-theme=terracotta] #appMain :is(
+  #docsFourNav button, .docs-today-heading h1,.docs-today-heading p,.docs-today-shortcuts button,
+  .docs-section-frame>.docs-frame-title,.docs-section-card strong,.docs-section-card small
+ ) { color:var(--docs-palette-ink)!important; }
+ html body[data-docs-layout=four][data-docs-theme=terracotta] #appMain :is(#docsFourAgenda [data-daily-filter],.docs-section-frame>.docs-frame-title) {
+  background:var(--docs-palette-frost)!important;
+  border-color:var(--docs-palette-line)!important;
+ }
+ html body[data-docs-layout=four][data-docs-theme=terracotta] #appMain #docsFourAgenda [data-daily-filter][aria-pressed=true]{
+  border-color:var(--docs-palette-copper)!important;
+ }
+ html body[data-docs-layout=four][data-docs-theme=terracotta] #appMain #docsFourNav button[aria-current=page] :is(span,svg) {
+  color:var(--docs-palette-title)!important;
+ }
+ }
+@media(max-width:640px){
+  html body[data-docs-layout=four][data-docs-theme] #workspace-section:is([data-section=new-programs],[data-section=new-reports]) .docs-section-grid{grid-template-columns:minmax(0,1fr)}
+ }
+ @media(max-width:345px){
+  html body[data-docs-layout=four][data-docs-theme] #appMain #docsFourNav button svg{width:14px;height:14px}
+  html body[data-docs-layout=four][data-docs-theme] #appMain .docs-today-heading button{min-height:42px;padding-inline:7px!important}
+ }
+}
+</style>
+
+
+<style id="docs-compact-screen-type">
+/* Screen typography: shared semantic levels; never restyle A4 papers or printable previews. */
+/* An important layer overrides earlier responsive type rules without inflating selectors. */
+@layer docs-screen-type {
+@media screen {
+ html body[data-docs-layout=four] {
+  --docs-type-page:1.25rem; --docs-type-section:1.0625rem; --docs-type-item:1rem;
+  --docs-type-count:1.125rem;
+  --docs-type-body:.9375rem; --docs-type-detail:.8125rem;
+  --docs-space-1:4px; --docs-space-2:8px; --docs-space-3:12px;
+ }
+ html body[data-docs-layout=four][data-docs-theme] #appMain :is(h1,.s360-hero>h2,#student360Title,#editorHeading,#docsWorkArticleTitle):not(:where(.paper *,.doc-a4 *,.s360-a4-paper *,#docsUnifiedPreview *,.docs-pdf-preview-paper *)) {
+  font-size:var(--docs-type-page)!important; line-height:1.4!important;
+  margin-block:0 var(--docs-space-1)!important;
+ }
+ html body[data-docs-layout=four][data-docs-theme] #appMain h2:not(:is(.s360-hero>h2,#student360Title,#editorHeading,#docsWorkArticleTitle)):not(:where(.paper *,.doc-a4 *,.s360-a4-paper *,#docsUnifiedPreview *,.docs-pdf-preview-paper *)) {
+  font-size:var(--docs-type-section)!important; line-height:1.45!important;
+  margin-block:0 var(--docs-space-2)!important;
+ }
+ html body[data-docs-layout=four][data-docs-theme] #appMain :is(h3,h4,h5,h6):not(:where(.paper *,.doc-a4 *,.s360-a4-paper *,#docsUnifiedPreview *,.docs-pdf-preview-paper *)),
+ html body[data-docs-layout=four][data-docs-theme] #appMain #workspace-section .docs-section-card-body>strong {
+  font-size:var(--docs-type-item)!important; line-height:1.5!important;
+ }
+ html body[data-docs-layout=four][data-docs-theme] #appMain :is(.docs-today-heading>div,.docs-section-hero,.docs-workday-hero,.s360-hero,#docsSchoolReports) > p:not([role=status]),
+ html body[data-docs-layout=four][data-docs-theme] #appMain .workspace-page p:not(:where(.paper *,.doc-a4 *,.s360-a4-paper *,#docsUnifiedPreview *,.docs-pdf-preview-paper *,[role=status],[data-daily-note])) {
+  font-size:var(--docs-type-body)!important; line-height:1.6!important;
+ }
+ html body[data-docs-layout=four][data-docs-theme] #appMain :is(.docs-today-heading>div,.docs-section-hero,.docs-workday-hero,.s360-hero,#docsSchoolReports) > p:not([role=status]) {
+  margin-block:0!important;
+ }
+ html body[data-docs-layout=four][data-docs-theme] #appMain #workspace-section .docs-section-card-body>small,
+ html body[data-docs-layout=four][data-docs-theme] #appMain #docsFourAgenda :is([data-daily-filter] small,[data-daily-note]) {
+  font-size:var(--docs-type-detail)!important; line-height:1.5!important;
+ }
+ html body[data-docs-layout=four][data-docs-theme] #appMain :is(#docsFourNav button,#docsFourNav button span,.docs-today-shortcuts button,.docs-today-heading button) {
+  font-size:var(--docs-type-detail)!important; line-height:1.45!important;
+ }
+
+ /* Treat dashboard counts as data, not headlines. Do not shrink input text or tap targets. */
+ html body[data-docs-layout=four] #appMain :is(
+  [data-daily-filter]>strong,.s360-count strong,.s360-kpi b,.metrics strong,.docs-summary-cards strong,
+  .docs-audit-stat strong,.docs-premium-home-stats article strong,.docs-work-status-card strong,
+  .work-table-stats strong,.work-report-dial strong,.portfolio-metrics strong,.docs-home-counts strong,.ds-metric,
+  #docsSchoolReports dd
+ ):not(:where(.paper *,.doc-a4 *,.s360-a4-paper *,#docsUnifiedPreview *,.docs-pdf-preview-paper *)) {
+  font-size:var(--docs-type-count)!important;line-height:1.35!important;
+ }
+ html body[data-docs-layout=four] #authGate h1 {
+  font-size:var(--docs-type-page)!important;line-height:1.4!important;
+ }
+ html body[data-docs-layout=four] #authGate h2 {
+  font-size:var(--docs-type-section)!important;line-height:1.45!important;
+ }
+ html body[data-docs-layout=four] #appMain :is(.ds-pane-title,#workspace-section .docs-frame-title) {
+  font-size:var(--docs-type-section)!important;
+ }
+ html body[data-docs-layout=four][data-docs-theme] #appMain .docs-today-heading button { min-block-size:44px; }
+ html body[data-docs-layout=four][data-docs-theme] #appMain :is(#docsTodayWorkspace,#workspace-students,#workspace-section) .docs-today-shortcuts {
+  gap:var(--docs-space-2);
+ }
+ html body[data-docs-layout=four][data-docs-theme] #appMain #docsTodayWorkspace {
+  gap:var(--docs-space-3);margin-block-end:var(--docs-space-3);
+ }
+ html body[data-docs-layout=four][data-docs-theme] #appMain #docsFourStudentTools {
+  margin-block:var(--docs-space-3);
+ }
+ html body[data-docs-layout=four][data-docs-theme] #appMain #workspace-section:is([data-section=new-programs],[data-section=new-reports]) .docs-section-hero {
+  margin-block:0 var(--docs-space-3)!important;
+ }
+ html body[data-docs-layout=four][data-docs-theme] #appMain #workspace-section .docs-section-card-body { gap:var(--docs-space-1); }
+}
+}
+</style>
+
 </body></html>
