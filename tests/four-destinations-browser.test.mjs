@@ -63,6 +63,7 @@ test('opt-in workspace opens all four routes and retains original records on rev
     await noOverflow();
     const sizes=await nav.getByRole('button').evaluateAll(items=>items.map(b=>[b.offsetWidth,b.offsetHeight]));
     assert.equal(sizes.length,4);
+    assert.equal(await nav.getByRole('button',{name:'اليوم',exact:true}).locator('span').evaluate(el=>getComputedStyle(el).color),'rgb(255, 255, 255)','active destination has light text over its dark background');
     assert.ok(sizes.every(([w,h])=>Math.abs(w-sizes[0][0])<=1&&h===sizes[0][1]&&h>=44));
     await snap('today');
     await table.getByText(original,{exact:true}).first().waitFor();

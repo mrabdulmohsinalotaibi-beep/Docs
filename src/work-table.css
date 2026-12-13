@@ -295,7 +295,7 @@ body[data-docs-layout=four] #docsWorksTable .work-main-action,body[data-docs-lay
 }
 @media screen{
  html body[data-docs-layout=four] #appMain #docsFourNav button[aria-current=page],
- html body[data-docs-layout=four] #appMain #docsFourNav button[aria-current=page] :is(span,svg){color:#fff!important}
+ html body[data-docs-layout=four] #appMain #docsFourNav button[aria-current=page] :is(span,svg){color:rgb(255 255 255)!important}
  html body[data-docs-layout=four] #workspace-section:is([data-section=new-programs],[data-section=new-reports]) .docs-section-search{margin-block-end:0!important}
  body[data-docs-layout=four] #workspace-students #showDocsAgain{display:none!important}
 }
