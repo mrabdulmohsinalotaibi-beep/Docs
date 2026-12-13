@@ -11869,4 +11869,59 @@ html body[data-docs-theme="warm-light"] #docsFixedMenu #docsThemeMenu:not([hidde
 }
 </style>
 
+
+<style id="docs-workspace-type-scale">
+/* Screen typography: shared semantic levels; never restyle A4 papers or printable previews. */
+/* An important layer overrides earlier responsive type rules without inflating selectors. */
+@layer docs-screen-type {
+@media screen {
+ html body[data-docs-layout=four] #appMain {
+  --docs-type-page:1.375rem; --docs-type-section:1.125rem; --docs-type-item:1rem;
+  --docs-type-body:.9375rem; --docs-type-detail:.8125rem;
+  --docs-space-1:4px; --docs-space-2:8px; --docs-space-3:12px;
+ }
+ html body[data-docs-layout=four][data-docs-theme] #appMain :is(.workspace-page,#editor,dialog:not(#docsUnifiedPreview)) :is(h1,.s360-hero>h2,#editorHeading):not(:where(.paper *,.doc-a4 *,.s360-a4-paper *,#docsUnifiedPreview *)) {
+  font-size:var(--docs-type-page)!important; line-height:1.4!important;
+  margin-block:0 var(--docs-space-1)!important;
+ }
+ html body[data-docs-layout=four][data-docs-theme] #appMain :is(.workspace-page,#editor,dialog:not(#docsUnifiedPreview)) h2:not(:is(.s360-hero>h2,#editorHeading)):not(:where(.paper *,.doc-a4 *,.s360-a4-paper *,#docsUnifiedPreview *)) {
+  font-size:var(--docs-type-section)!important; line-height:1.45!important;
+  margin-block:0 var(--docs-space-2)!important;
+ }
+ html body[data-docs-layout=four][data-docs-theme] #appMain :is(.workspace-page,#editor,dialog:not(#docsUnifiedPreview)) :is(h3,h4):not(:where(.paper *,.doc-a4 *,.s360-a4-paper *,#docsUnifiedPreview *)),
+ html body[data-docs-layout=four][data-docs-theme] #appMain #workspace-section .docs-section-card-body>strong {
+  font-size:var(--docs-type-item)!important; line-height:1.5!important;
+ }
+ html body[data-docs-layout=four][data-docs-theme] #appMain :is(.docs-today-heading>div,.docs-section-hero,.docs-workday-hero,.s360-hero,#docsSchoolReports) > p:not([role=status]),
+ html body[data-docs-layout=four][data-docs-theme] #appMain .workspace-page p:not(:where(.paper *,.doc-a4 *,.s360-a4-paper *,#docsUnifiedPreview *,[role=status],[data-daily-note])) {
+  font-size:var(--docs-type-body)!important; line-height:1.6!important;
+ }
+ html body[data-docs-layout=four][data-docs-theme] #appMain :is(.docs-today-heading>div,.docs-section-hero,.docs-workday-hero,.s360-hero,#docsSchoolReports) > p:not([role=status]) {
+  margin-block:0!important;
+ }
+ html body[data-docs-layout=four][data-docs-theme] #appMain #workspace-section .docs-section-card-body>small,
+ html body[data-docs-layout=four][data-docs-theme] #appMain #docsFourAgenda :is([data-daily-filter] small,[data-daily-note]) {
+  font-size:var(--docs-type-detail)!important; line-height:1.5!important;
+ }
+ html body[data-docs-layout=four][data-docs-theme] #appMain :is(#docsFourNav button,#docsFourNav button span,.docs-today-shortcuts button,.docs-today-heading button) {
+  font-size:var(--docs-type-detail)!important; line-height:1.45!important;
+ }
+ html body[data-docs-layout=four][data-docs-theme] #appMain .docs-today-heading button { min-block-size:44px; }
+ html body[data-docs-layout=four][data-docs-theme] #appMain :is(#docsTodayWorkspace,#workspace-students,#workspace-section) .docs-today-shortcuts {
+  gap:var(--docs-space-2);
+ }
+ html body[data-docs-layout=four][data-docs-theme] #appMain #docsTodayWorkspace {
+  gap:var(--docs-space-3);margin-block-end:var(--docs-space-3);
+ }
+ html body[data-docs-layout=four][data-docs-theme] #appMain #docsFourStudentTools {
+  margin-block:var(--docs-space-3);
+ }
+ html body[data-docs-layout=four][data-docs-theme] #appMain #workspace-section:is([data-section=new-programs],[data-section=new-reports]) .docs-section-hero {
+  margin-block:0 var(--docs-space-3)!important;
+ }
+ html body[data-docs-layout=four][data-docs-theme] #appMain #workspace-section .docs-section-card-body { gap:var(--docs-space-1); }
+}
+}
+</style>
+
 </body></html>
