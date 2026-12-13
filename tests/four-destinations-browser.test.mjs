@@ -63,7 +63,7 @@ test('opt-in workspace opens all four routes and retains original records on rev
     await noOverflow();
     const sizes=await nav.getByRole('button').evaluateAll(items=>items.map(b=>[b.offsetWidth,b.offsetHeight]));
     assert.equal(sizes.length,4);
-    assert.equal(await nav.getByRole('button',{name:'اليوم',exact:true}).locator('span').evaluate(el=>getComputedStyle(el).color),'rgb(255, 255, 255)','active destination has light text over its dark background');
+    assert.equal(await nav.getByRole('button',{name:'اليوم',exact:true}).locator('span').evaluate(el=>getComputedStyle(el).color),'rgb(38, 55, 71)','active destination has dark text on the white tab strip');
     assert.ok(sizes.every(([w,h])=>Math.abs(w-sizes[0][0])<=1&&h===sizes[0][1]&&h>=44));
     await snap('today');
     await table.getByText(original,{exact:true}).first().waitFor();
@@ -76,7 +76,7 @@ test('opt-in workspace opens all four routes and retains original records on rev
     assert.equal(await nav.getByRole('button',{name:'الطلاب',exact:true}).getAttribute('aria-current'),'page');
     await nav.getByRole('button',{name:'التقارير',exact:true}).click();
     await p.locator('#workspace-section [data-subsection=school]').waitFor();
-    await noOverflow();await snap('reports');
+    await noOverflow();assert.equal(await p.locator('.docs-four-step').count(),0);await snap('reports');
     await p.locator('#workspace-section [data-subsection=school]').click();
     await p.locator('#docsSchoolReports').waitFor();
     await nav.getByRole('button',{name:'البرامج',exact:true}).click();
