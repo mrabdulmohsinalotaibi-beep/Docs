@@ -1,0 +1,88 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {chromium} from 'playwright-core';
+import worker from '../worker.js';
+import {openSections} from './work-hub-fixture-nav.mjs';
+
+const user={id:'usr_four_destinations_fixture',name:'حساب تجريبي معزول',schoolName:'مدرسة تجريبية',loginIdentifier:'fixture@example.invalid'};
+
+test('opt-in workspace opens all four routes and retains original records on reverting',{timeout:80000},async()=>{
+ const server=createServer(async(req,res)=>{
+  try{
+   const url=new URL(req.url,'https://docs.athat.app');
+   if(url.pathname.startsWith('/api/')){
+    const reply=url.pathname==='/api/auth/me'?{ok:true,user}:{ok:true,verified:true,students:[],peers:[],records:[],rows:[],index:[],categories:[],messages:[],insights:{},hasMore:false};
+    res.writeHead(200,{'content-type':'application/json','cache-control':'no-store'}).end(JSON.stringify(reply));return;
+   }
+   const r=await worker.fetch(new Request(url),{});
+   res.writeHead(r.status,Object.fromEntries(r.headers)).end(Buffer.from(await r.arrayBuffer()));
+  }catch(e){res.writeHead(500).end(String(e));}
+ });
+ await new Promise(ok=>server.listen(0,'127.0.0.1',ok));
+ let browser;
+ try{
+  browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage']});
+  const origin='http://127.0.0.1:'+server.address().port;
+  const defaultPage=await browser.newPage({serviceWorkers:'block'});
+  try{
+   await defaultPage.goto(origin+'/');
+   await defaultPage.getByRole('navigation',{name:'وجهات مستندات الذات'}).waitFor({timeout:8000});
+   await defaultPage.locator('#docsTodayWorkspace').waitFor({timeout:8000});
+  }finally{await defaultPage.close();}
+  for(const width of [390,820,1350]){
+   const p=await browser.newPage({viewport:{width,height:920},serviceWorkers:'block'});
+   try{
+    p.setDefaultTimeout(7500);p.on('dialog',d=>d.accept());const errors=[];p.on('pageerror',e=>errors.push(e.message));
+    await p.goto(origin+'/?layout=classic');
+    await p.locator('#appMain').waitFor();
+    await openSections(p);
+    await p.locator('#docsOpenWorksTable').click();
+    const original='البرنامج المحفوظ سابقًا '+width;
+    const later='برنامج محفوظ من الواجهة الجديدة '+width;
+    const table=p.locator('#docsWorksTable');
+    const saveProgram=async(title)=>{
+     await p.locator('#editor.visible').waitFor();
+     await p.locator('#docTitle').fill(title);
+     const step=p.locator('#editor [data-jump=saveDoc]');if(await step.isVisible())await step.click();
+     await p.locator('#saveDoc').click();
+     await p.locator('#docsEditorSaveStatus[data-state=saved]').waitFor();
+     await p.locator('#closeEditor').click();
+    };
+    await table.getByRole('button',{name:/عمل جديد/}).click();
+    await p.locator('#docsNewWorkDialog').getByRole('button',{name:'برنامج',exact:true}).click();
+    await saveProgram(original);
+    await table.getByText(original,{exact:true}).first().waitFor();
+    await p.goto(origin+'/?layout=four');
+    const nav=p.getByRole('navigation',{name:'وجهات مستندات الذات'});
+    await nav.waitFor();
+    await p.locator('#docsTodayWorkspace').waitFor();
+    await p.locator('#docsDailyBrief [data-daily-filter=today]').waitFor();
+    await table.getByText(original,{exact:true}).first().waitFor();
+    assert.equal(await p.getByRole('button',{name:/عمل جديد/}).filter({visible:true}).count(),1);
+    await nav.getByRole('button',{name:'الطلاب',exact:true}).click();
+    await p.locator('#docsFourStudentTools').getByRole('button',{name:'استيراد السلوك PDF'}).waitFor();
+    assert.equal(await nav.getByRole('button',{name:'الطلاب',exact:true}).getAttribute('aria-current'),'page');
+    await nav.getByRole('button',{name:'التقارير',exact:true}).click();
+    await p.locator('#workspace-section [data-subsection=school]').click();
+    await p.locator('#docsSchoolReports').waitFor();
+    await nav.getByRole('button',{name:'البرامج',exact:true}).click();
+    await p.locator('#workspace-section [data-subsection=new]').click();
+    await saveProgram(later);
+    await nav.getByRole('button',{name:'اليوم',exact:true}).click();
+    await table.getByText(later,{exact:true}).first().waitFor();
+    await p.locator('#docsFixedMenu>summary').click();
+    await p.locator('#docsLayoutSwitch').click();
+    await p.waitForURL(/layout=classic/);
+    await p.locator('#appMain').waitFor();
+    await table.getByText(original,{exact:true}).first().waitFor();
+    await table.getByText(later,{exact:true}).first().waitFor();
+    assert.equal(await nav.count(),0);
+    await p.goto(origin+'/');
+    assert.equal(await nav.count(),0,'classic preference is retained at the main link');
+    assert.deepEqual(errors,[]);
+    console.log('Four destinations and rollback preserved both records at '+width+'px');
+   }finally{await p.close();}
+  }
+ }finally{await browser?.close();await new Promise(ok=>server.close(ok));}
+});

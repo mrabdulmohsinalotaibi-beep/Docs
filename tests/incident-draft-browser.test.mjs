@@ -38,7 +38,7 @@ test('incident composer: mobile suggestion, local Hijri date, consent, editable 
   await page.goto(base+'/works');
   await page.locator('#appMain').waitFor({state:'visible'});
   await page.locator('#docsWorksTable').waitFor({state:'visible'});
-  await page.locator('#docsWorksTable').getByRole('button',{name:/عمل جديد|إضافة عمل/}).first().click();
+  await page.getByRole('button',{name:/عمل جديد|إضافة عمل/}).filter({visible:true}).first().click();
   await page.locator('#docsNewWorkDialog').getByRole('button',{name:/حوّل واقعة/}).click();
   const dialog=page.locator('#docsIncidentDialog');
   assert.ok(await dialog.evaluate(e=>e.getBoundingClientRect().width<innerWidth));

@@ -10456,6 +10456,110 @@ function applyEditorialHome(){
 }
 mobileMedia.addEventListener('change',applyEditorialHome);window.addEventListener('resize',applyEditorialHome);applyEditorialHome();
 document.addEventListener('athat-docs-logout',()=>{mobileRecent.querySelector('#docsMobileRecentList').replaceChildren();for(const n of editorialSummary.querySelectorAll('strong'))n.textContent='—';editorialSummary.querySelector('[data-home-coverage]').textContent='ملخص الأعمال المتاحة على الجهاز';for(const detail of [mobileWork,mobileTools,mobileBackup,mobileMore])detail.open=false});
+/* DOCS_FOUR_DESTINATION_LAYOUT_START */
+const docsLayoutFlag=new URL(location.href).searchParams.get('layout');
+let docsLayoutPreference='';
+try{
+ const key='athat-docs-layout-choice-v1';
+ if(['four','classic'].includes(docsLayoutFlag))localStorage.setItem(key,docsLayoutFlag);
+ docsLayoutPreference=localStorage.getItem(key)||'';
+}catch{}
+const docsFourLayout=(['four','classic'].includes(docsLayoutFlag)?docsLayoutFlag:docsLayoutPreference)!=='classic';
+const docsLayoutLink=(layout)=>{
+ const url=new URL(location.href);url.searchParams.set('layout',layout);return url.pathname+url.search+url.hash;
+};
+const layoutMenuButton=document.createElement('button');
+layoutMenuButton.type='button';layoutMenuButton.id='docsLayoutSwitch';
+layoutMenuButton.textContent=docsFourLayout?'العودة إلى الواجهة السابقة':'تجربة الواجهة الجديدة';
+layoutMenuButton.onclick=()=>{if(docsCanReplaceEditor())location.assign(docsLayoutLink(docsFourLayout?'classic':'four'));};
+fixedMenu.querySelector('nav').append(layoutMenuButton);
+if(docsFourLayout){
+ document.body.dataset.docsLayout='four';
+ const goToday=()=>{if(docsOpenWorksTable())docsWorksTableInstance.leaveHomeScope();};
+ const openStudents=()=>$('showStudent360').click();
+ const groups=[
+  ['new-programs','البرامج','من الخطة إلى التنفيذ والشواهد وقياس الأثر',[],'#695028','#f8efdd'],
+  ['new-reports','التقارير','السجلات وملف الإنجاز ومخرجات الطباعة',[],'#385c4f','#e6f1eb']
+ ];
+ docsPrimaryGroups.push(...groups);
+ const links={
+  'new-programs':[
+   ['schedule','المواعيد وتنفيذ البرامج','العروض الأسبوعية والمتأخر والقادم',docsOpenWorkday],
+   ['plan','خطة التوجيه والبرامج','الخطة الأسبوعية والنماذج والإدارة',()=>docsOpenEditorialSection('plans')],
+   ['new','برنامج جديد','إنشاء برنامج من النموذج المعتمد',()=>{const t=docsWorkTemplate('program');if(t&&docsStartWorkTemplate(t))docsProgramExecutionPane($('editor'),true);else if(!t)docsOpenWorkComposer('program');}],
+   ['evidence','الشواهد والمراجع','افتح المكتبة المساندة',()=>openDocsView('support')],
+   ['committee','نماذج اللجان','محاضر الاجتماعات واللجان والشراكات',()=>{docsOpenWorkComposer('',true);if(activeWorkspace==='forms'&&docsView==='templates'){domainPicker.value='committees';domainPicker.dispatchEvent(new Event('change'));}}],
+   ['impact','قياس الأثر','الإجراءات والنتائج والقياس القبلي والبعدي',()=>docsCommandJump('followup','docsFollowupCenter','')]
+  ],
+  'new-reports':[
+   ['school','تقارير المدرسة','مؤشرات السجلات والمتابعات والطباعة',()=>docsOpenEditorialSection('reports')],
+   ['portfolio','ملف الإنجاز','الشواهد ومخرجات الإنجاز المهني',()=>docsOpenEditorialSection('portfolio')],
+   ['archive','الأرشيف','السجلات الرسمية المؤرشفة',()=>{openDocsView('works');activateDocsTab('archive');}],
+   ['audit','مراجعة الجرد','تحقق من سلامة السجل والمرفقات',()=>openDocsView('review')],
+   ['readiness','جاهزية الأعمال','مراجعة النواقص قبل الطباعة أو الاعتماد',docsOpenWorkReadiness]
+  ]
+ };
+ const priorGroup=docsOpenPrimaryGroup;
+ docsOpenPrimaryGroup=function(id){
+  priorGroup(id);
+  if(!Object.hasOwn(links,id)||activeWorkspace!=='section'||sectionHub.dataset.section!==id)return;
+  const grid=sectionHub.querySelector('.docs-section-grid');if(!grid)return;
+  for(const [key,label,note,callback] of links[id]){
+   const button=document.createElement('button');button.type='button';button.className='docs-section-card';button.dataset.subsection=key;
+   const copy=document.createElement('span');copy.className='docs-section-card-body';const heading=document.createElement('strong');heading.textContent=label;const caption=document.createElement('small');caption.textContent=note;
+   copy.append(heading,caption);button.append(copy);
+   button.onclick=()=>{if(activeUser&&db&&docsCanReplaceEditor())callback();};grid.append(button);
+  }
+ };
+ const nav=document.createElement('nav');nav.id='docsFourNav';nav.setAttribute('aria-label','وجهات مستندات الذات');
+ const sections=[
+  ['today','اليوم',goToday],['students','الطلاب',openStudents],
+  ['programs','البرامج',()=>docsOpenPrimaryGroup('new-programs')],
+  ['reports','التقارير',()=>docsOpenPrimaryGroup('new-reports')]
+ ];
+ for(const [key,label,open] of sections){
+  const button=document.createElement('button');button.type='button';button.dataset.destination=key;button.textContent=label;
+  button.onclick=()=>{if(activeUser&&db&&docsCanReplaceEditor())open();};nav.append(button);
+ }
+ docsMain.prepend(nav);
+ const today=document.createElement('section');today.id='docsTodayWorkspace';
+ today.innerHTML='<div class="docs-today-heading"><div><p>مستندات الذات</p><h1>اليوم</h1><p>تابع ما يحتاج إجراء، وارجع إلى أعمالك من المكان نفسه.</p></div><button type="button" class="btn primary" data-today-create>＋ عمل جديد</button></div>';
+ today.querySelector('[data-today-create]').onclick=()=>docsOpenWorkComposer();
+ const shortcuts=document.createElement('div');shortcuts.className='docs-today-shortcuts';
+ for(const [label,open] of [['جاهزية الأعمال',docsOpenWorkReadiness],['المتابعة الكاملة',()=>workspaceGoto('followup')],['جدول أعمالي',()=>docsWorksTableElement.scrollIntoView({block:'start'})]]){
+  const b=docsWorkdayButton(label,()=>{if(activeUser&&db&&docsCanReplaceEditor())open();});shortcuts.append(b);
+ }
+ today.append(shortcuts);
+ docsWorksTableElement.before(today);
+ const studentTools=document.createElement('div');studentTools.id='docsFourStudentTools';studentTools.className='docs-today-shortcuts';
+ for(const [text,open] of [['التحصيل الدراسي',()=>docsOpenEditorialSection('achievement')],['استيراد السلوك PDF',()=>docsOpenBehaviorPdf()],['استيراد كشف المواظبة',()=>{attendancePreview.scrollIntoView({block:'start'});attendancePreview.querySelector('input[type=file]')?.focus({preventScroll:true});}]]){
+  studentTools.append(docsWorkdayButton(text,()=>{if(activeUser&&db&&docsCanReplaceEditor())open();}));
+ }
+ workspacePages.students.prepend(studentTools);
+ // Keep existing settings, measurement, messages and account controls reachable without redundant main destinations.
+ const menuNav=fixedMenu.querySelector('nav');
+ for(const item of menuNav.querySelectorAll('[data-primary-group]')){
+  if(['management','student-affairs','documentation'].includes(item.dataset.primaryGroup))item.hidden=true;
+ }
+ docsSectionsMenuButton.hidden=true;
+ const beforeFourGoto=workspaceGoto;
+ workspaceGoto=function(target){
+  if(target==='home'&&activeUser&&db)target='worktable';
+  if(target==='worktable'&&activeUser&&db)today.append(dailyBrief);
+  if(target==='followup'||target==='home')commandCenter.before(dailyBrief);
+  beforeFourGoto(target);
+  const current=activeWorkspace==='worktable'||activeWorkspace==='followup'||$('docsWorkReadiness')?.closest('.workspace-page')?.hidden===false?'today':activeWorkspace==='students'||['students','behavior','achievement'].includes(selectedEditorialSection)?'students':['new-programs','plans','management'].includes(selectedEditorialSection)?'programs':['new-reports','reports','portfolio'].includes(selectedEditorialSection)?'reports':'';
+  for(const b of nav.children)b.setAttribute('aria-current',b.dataset.destination===current?'page':'false');
+  if(activeWorkspace==='worktable'&&activeUser&&db){today.append(dailyBrief);docsRenderDailyBrief();}
+ };
+ // Keep the brief in the active view even on responsive rearrangement.
+ const fourBriefPlacement=()=>{if(activeWorkspace==='worktable')today.append(dailyBrief);};
+ mobileMedia.addEventListener('change',fourBriefPlacement);window.addEventListener('resize',fourBriefPlacement);
+ document.addEventListener('athat-docs-login',()=>{if(activeUser&&db&&activeWorkspace==='home')goToday();});
+ docsWorkTableHome.hidden=true;
+}
+/* DOCS_FOUR_DESTINATION_LAYOUT_END */
+
 /* DOCS_MOBILE_WORKSPACE_END */
 
 

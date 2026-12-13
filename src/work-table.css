@@ -217,3 +217,16 @@
 .docs-incident-paper section p{margin:0;white-space:pre-wrap;line-height:1.8}
 .docs-incident-revise{margin-block:10px}
 .docs-incident-revise>summary{cursor:pointer;font-weight:700;padding-block:8px}
+
+/* One workspace, four entry points; document templates and print rules remain intact. */
+body[data-docs-layout=four] #docsFourNav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0 0 12px;padding:5px;border:1px solid #dce6df;border-radius:13px;background:#f1f6f3}
+#docsFourNav button{font:inherit;font-weight:700;min-height:44px;padding:5px 4px;border:1px solid transparent;border-radius:9px;color:#214336;background:transparent;cursor:pointer}
+#docsFourNav button[aria-current=page]{background:#244a3d;color:white}
+#docsFourNav button:focus-visible,.docs-today-shortcuts button:focus-visible{outline:2px solid #2a6b52;outline-offset:2px}
+#docsTodayWorkspace{min-width:0;display:grid;gap:11px;margin-bottom:14px}
+.docs-today-heading{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;background:#f1f6f3;border:1px solid #dce6df;border-radius:14px;padding:clamp(12px,3vw,24px)}
+.docs-today-heading h1,.docs-today-heading p{margin:0}.docs-today-heading h1{color:#19372e;font-size:clamp(24px,5vw,35px)}.docs-today-heading p{color:#3a574b}
+.docs-today-shortcuts{display:flex;flex-wrap:wrap;gap:6px}.docs-today-shortcuts button,.docs-today-heading button{min-height:44px}
+#docsFourStudentTools{margin-block:0 12px}
+body[data-docs-layout=four] #docsWorksTable .work-main-action,body[data-docs-layout=four] #docsWorksSections[hidden]{display:none!important}
+@media print{#docsFourNav,#docsTodayWorkspace,#docsFourStudentTools,#docsLayoutSwitch{display:none!important}}
