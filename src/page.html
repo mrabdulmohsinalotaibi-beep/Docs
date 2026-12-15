@@ -6951,7 +6951,11 @@ for(const [id,label,description,view] of [['documents','مستنداتي وسج�
  const btn=document.createElement('button');btn.type='button';const b=document.createElement('strong'),small=document.createElement('small');b.textContent=label;small.textContent=description;btn.append(b,small);btn.onclick=()=>{workspaceGoto(id);if(view)openDocsView(view);if(id==='students')refreshStudentDirectory().then(()=>refreshStudentInsights()).then(()=>refreshStudentCareIndex()).then(()=>loadMigratedA4()).catch(e=>say(e.message))};homeActions.append(btn)
 }
 
-const premiumMetrics=document.createElement('section');premiumMetrics.className='docs-premium-home-stats';premiumMetrics.setAttribute('aria-label','ملخص بيانات الحساب');
+ const startHere=document.createElement('section');startHere.className='panel docs-start-here';startHere.setAttribute('aria-labelledby','docsStartHereTitle');
+ startHere.innerHTML='<div class="row"><div><h2 id="docsStartHereTitle">ابدأ هنا</h2><p class="muted">أنجز أول مستند في ثلاث خطوات: اختر نموذجًا، أضف الوقائع والشاهد، ثم احفظ واطبع.</p></div><span class="ds-pill">المسار الأساسي</span></div><div class="docs-start-steps"><div><strong>١. اختر النموذج</strong><span>نماذج A4 الرسمية أو نموذج البرامج والأعمال.</span></div><div><strong>٢. أضف الشاهد</strong><span>اكتب ما نُفذ فعلًا واربط الصور أو الملفات المناسبة.</span></div><div><strong>٣. احفظ نسخة</strong><span>تحقق من حالة الحفظ ثم اطبع أو أنشئ نسخة مشفرة.</span></div></div><div class="actions"><button type="button" class="primary" data-start-action="template">إنشاء أول مستند</button><button type="button" class="btn" data-start-action="backup">فهم الحفظ والنسخ</button></div>';
+ startHere.querySelector('[data-start-action="template"]').onclick=()=>{workspaceGoto('forms');openDocsView('templates');picker?.focus()};
+ startHere.querySelector('[data-start-action="backup"]').onclick=()=>{workspaceGoto('settings');dsOpenTab('storage')};
+ const premiumMetrics=document.createElement('section');premiumMetrics.className='docs-premium-home-stats';premiumMetrics.setAttribute('aria-label','ملخص بيانات الحساب');
 const premiumCards=[['الطلاب','لا بيانات','ملف الطالب 360'],['السجلات المهيكلة','لا بيانات','السجلات المستوردة'],['الأعمال المحفوظة بالجهاز','لا بيانات','المستندات والسجلات المنسوخة محليًا'],['القوالب الرسمية','لا بيانات','نماذج A4']];
 const premiumValues=[];
 for(const [label,placeholder,note] of premiumCards){
@@ -7033,7 +7037,8 @@ for(const [label,description,target,view] of [
 workCenter.innerHTML='<h2>مركز الأعمال الموحد</h2><div data-work-metrics class="docs-premium-home-stats"></div><section id="docsWorkDetails" data-work-details class="docs-work-details" hidden aria-label="الأعمال حسب الحالة"></section><p data-work-note class="muted" role="status"></p><button type="button" class="btn">فتح المستندات والسجلات</button>';
 workCenter.querySelector('button').onclick=()=>{workspaceGoto('documents');openDocsView('works')};
  const categoryPanel=document.createElement('section');categoryPanel.id='docsArticleCategories';categoryPanel.className='panel';categoryPanel.innerHTML='<div class="docs-editorial-section-head"><h2>أقسام الأعمال</h2><span>اختر تصنيفًا</span></div><div data-article-categories></div>';
-workspacePages.home.append(originalHero,categoryPanel,premiumMetrics,dailyBrief,workCenter,latestHeading,cards);
+ workspacePages.home.append(originalHero,categoryPanel,premiumMetrics,dailyBrief,workCenter,latestHeading,cards);
+ workspacePages.home.prepend(startHere);
 /* DOCS_COMMAND_CENTER_START */
 const commandCenter=document.createElement('section');commandCenter.id='docsCommandCenter';commandCenter.className='panel';
 commandCenter.innerHTML='<h2>مركز القيادة التربوية</h2><p class="muted">انتقل إلى أعمالك الفعلية من مكان واحد. الأعداد التفصيلية تظهر في مراكزها الأصلية.</p><div data-command-links class="docs-command-grid"></div>';
@@ -7183,14 +7188,14 @@ settingsHub.innerHTML=`
  <style>
  #docsSettingsHub{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
  .ds-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin:14px 0}.ds-legacy{display:block}.ds-advanced{margin:14px 0;padding:12px;border:1px solid #D5D1C8;border-radius:14px;background:#fff}.ds-advanced>summary{cursor:pointer;color:#484443;font-weight:700}.ds-advanced .ds-card{margin-top:12px}.ds-card details{margin-top:10px}.ds-card summary{cursor:pointer;font-weight:650;color:#484443}.ds-card .ds-quick{gap:8px}
- .ds-card{padding:18px;border:1px solid #D5D1C8;border-radius:16px;background:#fff;min-width:0;box-shadow:0 3px 15px #4844430a}
+ .ds-card{padding:18px;border:1px solid #D5D1C8;border-radius:16px;background:#fff;min-width:0;box-shadow:0 3px 15px #4844430a}.docs-start-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:14px 0}.docs-start-steps>div{display:grid;gap:5px;padding:12px;border:1px solid #D5D1C8;border-radius:12px;background:#FAF9F5}.docs-start-steps strong{color:#27241C}.docs-start-steps span{font-size:12px;line-height:1.7;color:#625E5B}
  .ds-card h3{margin:0 0 8px;font-size:18px;color:#484443}.ds-card p{font-size:13px;color:#625E5B;line-height:1.8}
  .ds-card button{margin:5px 5px 5px 0;border-radius:9px;min-height:43px}
  .ds-pill{display:inline-flex;align-items:center;gap:6px;background:#ECE9E0;color:#484443;border:1px solid #D5D1C8;border-radius:99px;padding:5px 11px;font-size:12px}
  .ds-metric{font-size:27px;font-weight:800;color:#27241C;display:block;margin:9px 0}
- .ds-status{font-size:13px;line-height:1.9;overflow-wrap:anywhere;white-space:pre-wrap}
+ .ds-status{font-size:13px;line-height:1.9;overflow-wrap:anywhere;white-space:pre-wrap}.ds-data-map{display:grid;gap:8px;margin:12px 0}.ds-data-map>div{display:grid;gap:3px;padding:10px 12px;border:1px solid #D5D1C8;border-radius:10px;background:#FAF9F5}.ds-data-map strong{color:#27241C}.ds-data-map span{font-size:12px;line-height:1.7;color:#625E5B}
  .ds-quick{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
- @media(max-width:700px){.ds-grid{grid-template-columns:1fr}.ds-card{padding:14px}}
+ @media(max-width:700px){.ds-grid{grid-template-columns:1fr}.ds-card{padding:14px}.docs-start-steps{grid-template-columns:1fr}}
  </style>
  <div class="ds-grid">
  <article class="ds-card ds-legacy"><h3>⬇ نقل بيانات الحساب إلى هذا الجهاز</h3><span class="ds-pill" id="dsLocalBadge">جارٍ فحص التخزين</span><strong class="ds-metric" id="dsLocalCount">—</strong>
@@ -7211,6 +7216,7 @@ settingsHub.innerHTML=`
  <p class="ds-status" role="status" aria-live="polite" id="dsBackupFileStatus"></p>
  <div id="dsBackupReviewActions" hidden><div class="ds-quick"><button type="button" class="primary" id="dsApplyCheckedBackup">استرجع العناصر الناقصة</button><button type="button" class="btn" id="dsCancelCheckedBackup">إغلاق المعاينة</button></div></div>
  <button type="button" class="btn" id="dsRestore" hidden>استعادة ملف قديم غير مشفّر</button></article>
+ <article class="ds-card"><h3>أين توجد بياناتي؟</h3><p>هذا الملخص يوضح الفرق بين العمل الموجود على هذا الجهاز والعمل المنقول إلى حسابك. النسخة الاحتياطية الخارجية تبقى مسؤوليتك.</p><div class="ds-data-map" role="list"><div role="listitem"><strong>هذا الجهاز</strong><span>المستندات الجديدة والتوقيعات والصور التي تنشئها هنا.</span></div><div role="listitem"><strong>حساب Docs</strong><span>السجلات المنقولة وفهارس الطلاب والمرفقات المرتبطة بها.</span></div><div role="listitem"><strong>ملف خارجي</strong><span>نسخة مشفرة تحفظها أنت خارج المتصفح؛ وهي الحماية الأهم عند تغيير الجهاز.</span></div></div><p class="muted">المزامنة المباشرة تنقل بين جهازين مفتوحين، وليست نسخة احتياطية سحابية.</p></article>
  <article class="ds-card"><h3>🔐 الحساب والخصوصية</h3><p>بيانات المدرسة والتوقيع وسجلات حسابك مستقلة عن حسابات الآخرين. لكل جهاز موافقته وإعداداته المحلية.</p>
  <div class="ds-quick"><button type="button" class="btn" id="dsAccount">بيانات المدرسة والموجّه</button><button type="button" class="btn" id="dsDanger">إدارة حذف البيانات المحلية</button></div>
  <p class="ds-status">حذف البيانات المحلية لا يحذف بيانات Cloudflare. لا تُحذف أي نسخة تلقائيًا عند تسجيل الدخول.</p></article>
@@ -7665,7 +7671,9 @@ async function docsSaveWeekdayBackup(usePicker=false){
   if(!current())return;
   await docsMirrorGetAll('responses');
   const [documents,snapshots,deletions,messages,planFiles,mirrorResponses,mirrorFiles]=await Promise.all([all(),dsStoreItems('cloudSnapshots'),dsStoreItems('deletions'),docsBackupExtra('athat-docs-message-center-v1-'+activeUser,'messages'),docsBackupExtra('athat-docs-planfiles-v1-'+activeUser,'files'),docsMirrorGetAll('responses'),docsBackupExtra('athat-docs-account-mirror-v1-'+activeUser,'files')]);
-  const payload={app:'ATHAT-DOCS-LOCAL-FULL',version:3,accountId:activeUser,createdAt:new Date().toISOString(),documents,snapshots,deletions,messages,planFiles,mirrorResponses,mirrorFiles,localSettings:docsBackupSettings()};
+  const localSettings=docsBackupSettings();
+  const manifest={schema:'athat-docs-backup-manifest-v1',counts:{documents:documents.length,snapshots:snapshots.length,deletions:deletions.length,messages:messages.length,planFiles:planFiles.length,mirrorResponses:mirrorResponses.length,mirrorFiles:mirrorFiles.length,localSettings:Object.keys(localSettings).length},createdAt:new Date().toISOString(),accountId:activeUser};
+  const payload={app:'ATHAT-DOCS-LOCAL-FULL',version:3,accountId:activeUser,createdAt:manifest.createdAt,manifest,documents,snapshots,deletions,messages,planFiles,mirrorResponses,mirrorFiles,localSettings};
   if(!current())return;
   const encrypted=await docsExportSecureBackup(payload,password);
   if(!current())return;
@@ -7682,7 +7690,8 @@ async function docsSaveWeekdayBackup(usePicker=false){
   if(!current())return;
   try{const now=new Date().toISOString();localStorage.setItem(docsBackupExportKey(owner),now);localStorage.setItem(slotKey,now);}catch{}
   document.dispatchEvent(new CustomEvent('docs:backup-updated',{detail:{userId:owner}}));
-  status.textContent=handle?'تم حفظ ملف النسخة المشفرة في المكان المختار.':'طُلب تنزيل '+filename+'؛ تحقق من تطبيق الملفات. قد يضيف المتصفح رقمًا للاسم؛ اختر استبدال النسخة السابقة إن توفر.';
+  const total=Object.values(manifest.counts).reduce((sum,value)=>sum+Number(value||0),0);
+  status.textContent=(handle?'تم حفظ ملف النسخة المشفرة في المكان المختار.':'طُلب تنزيل '+filename+'؛ تحقق من تطبيق الملفات.')+' تحتوي النسخة على '+total.toLocaleString('ar-SA')+' عنصرًا مفهرسًا؛ لا يعتبر هذا نجاحًا نهائيًا قبل التأكد من وجود الملف في «الملفات».';
  }catch(e){if(current())status.textContent='تعذّر تجهيز النسخة: '+e.message}
  finally{if(current())button.disabled=false;}
 }
