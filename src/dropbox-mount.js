@@ -1,6 +1,6 @@
 // Dropbox is opt-in, using the existing local export format and review flow.
 docsMountDropboxBackup({
- root:dsPanel('Storage'),
+ root:dsPanel('Storage'),onLinked:()=>{workspaceGoto('settings');dsOpenTab('storage');},
  getSession:()=>({accountId:activeUser,connection:db,ready:Boolean(activeUser&&db&&!docsSessionLeaving&&!docsSaveInFlight&&!docsEditorDirty)}),
  collect:async(session,guard)=>{
   if(!guard())throw Error('تغير الحساب');

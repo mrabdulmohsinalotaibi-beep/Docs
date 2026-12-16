@@ -32,19 +32,24 @@ async function dbxLocal(mode,owner,value){
  const database=await new Promise((resolve,reject)=>{const req=indexedDB.open('docs-dropbox-device-v1',1);req.onupgradeneeded=()=>req.result.createObjectStore('vaults',{keyPath:'owner'});req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});
  try{return await new Promise((resolve,reject)=>{const tx=database.transaction('vaults',mode==='get'?'readonly':'readwrite'),store=tx.objectStore('vaults');let result;const req=mode==='get'?store.get(owner):mode==='delete'?store.delete(owner):store.put(value);req.onsuccess=()=>{result=req.result};tx.oncomplete=()=>resolve(result);tx.onabort=tx.onerror=()=>reject(tx.error||Error('Local storage unavailable'))})}finally{database.close()}
 }
-function docsMountDropboxBackup({root,getSession,collect}){
+function docsMountDropboxBackup({root,getSession,collect,onLinked=()=>{}}){
  const card=document.createElement('article');card.className='ds-card';card.id='docsDropboxBackupCard';card.hidden=true;
- card.innerHTML='<h3>سحابتي الشخصية · Dropbox</h3><p>نسخ مشفّرة للبيانات المتاحة على هذا الجهاز. لا تُرسل عبارة الاستعادة إلى الخادم. لا ترفع بيانات طلاب دون تصريح الجهة المختصة. يعمل النسخ عند فتح الموقع واتصال الإنترنت؛ لا يستبدل المزامنة المباشرة ولا يستعيد السجلات تلقائيًا.</p><p role="status" id="docsDropboxStatus">جارٍ التحقق…</p><div class="ds-quick"><button type="button" class="btn" id="docsDropboxConnect">ربط حساب Dropbox</button><button type="button" class="btn" id="docsDropboxEnable">تفعيل النسخ التلقائي لهذا الجهاز</button><button type="button" class="btn" id="docsDropboxBackupNow">نسخ الآن</button><button type="button" class="btn" id="docsDropboxList">استعراض النسخ</button><button type="button" class="btn" id="docsDropboxDisconnect">فصل Dropbox</button></div><div id="docsDropboxRestore" hidden><label for="docsDropboxFiles">اختر نسخة مشفرة لتنزيلها</label><select id="docsDropboxFiles"></select><button type="button" class="btn" id="docsDropboxDownload">تنزيل النسخة</button><p>بعد تنزيل النسخة، استخدم «عندي نسخة قديمة» لمراجعتها وفك تشفيرها قبل الاستعادة.</p></div>';
+ card.innerHTML='<h3>سحابتي الشخصية · Dropbox</h3><p>نسخ مشفّرة للبيانات المتاحة على هذا الجهاز. لا تُرسل عبارة الاستعادة إلى الخادم. لا ترفع بيانات طلاب دون تصريح الجهة المختصة. يعمل النسخ عند فتح الموقع واتصال الإنترنت؛ لا يستبدل المزامنة المباشرة ولا يستعيد السجلات تلقائيًا.</p><p role="status" id="docsDropboxStatus">جارٍ التحقق…</p><div class="ds-quick"><button type="button" class="btn" id="docsDropboxConnect">ربط حساب Dropbox</button><button type="button" class="btn" id="docsDropboxEnable">تفعيل النسخ التلقائي لهذا الجهاز</button><button type="button" class="btn" id="docsDropboxBackupNow">نسخ الآن</button><button type="button" class="btn" id="docsDropboxPilotTest" hidden>اختبار بملف وهمي</button><button type="button" class="btn" id="docsDropboxList">استعراض النسخ</button><button type="button" class="btn" id="docsDropboxDisconnect">فصل Dropbox</button></div><div id="docsDropboxRestore" hidden><label for="docsDropboxFiles">اختر نسخة مشفرة لتنزيلها</label><select id="docsDropboxFiles"></select><button type="button" class="btn" id="docsDropboxDownload">تنزيل النسخة</button><p>بعد تنزيل النسخة، استخدم «عندي نسخة قديمة» لمراجعتها وفك تشفيرها قبل الاستعادة.</p></div>';
  root.append(card);
  const el=id=>card.querySelector('#docsDropbox'+id),status=el('Status');
- let generation=0,owner='',connection=null,linkId='',vault=null,busy=false,timer=null,requestController=null,lastFileList=[],nextAttempt=0,failures=0,connected=false;
+ let generation=0,owner='',connection=null,linkId='',vault=null,busy=false,timer=null,requestController=null,lastFileList=[],nextAttempt=0,failures=0,connected=false,pilot=false,pendingOAuth=null;
+ // The bridge fragment is never sent to the server or persisted. Consume it immediately.
+ if(location.hash.startsWith('#docs-dropbox-oauth=')){
+  try{const params=new URLSearchParams(decodeURIComponent(location.hash.slice('#docs-dropbox-oauth='.length)));pendingOAuth={state:params.get('state')||'',code:params.get('code')||'',cancelled:params.get('cancelled')==='1'}}catch{}
+  history.replaceState(history.state,'',location.pathname+location.search);
+ }
  const locked=()=>document.documentElement.hasAttribute('data-docs-screen-locked');
  function guard(epoch= generation){const s=getSession();return epoch===generation&&owner&&s.accountId===owner&&s.connection===connection&&s.ready&&!locked()}
  function check(epoch){if(!guard(epoch))throw Error('تغيرت جلسة الحساب أو أُقفل الجهاز.')}
- function ui(text){status.textContent=text;el('Connect').hidden=connected;el('Enable').hidden=!connected||!!vault;el('BackupNow').hidden=!connected||!vault;el('List').hidden=!connected;el('Disconnect').hidden=!connected;for(const id of ['Connect','Enable','BackupNow','List','Disconnect','Download'])el(id).disabled=busy}
- function invalidate(){generation++;requestController?.abort();requestController=null;clearTimeout(timer);timer=null;owner='';connection=null;linkId='';vault=null;busy=false;connected=false;nextAttempt=0;failures=0;lastFileList=[];el('Restore').hidden=true;el('Files').replaceChildren();card.hidden=true}
- async function server(action,epoch){
-  check(epoch);const response=await fetch('/api/dropbox/'+action,{method:'POST',credentials:'same-origin',cache:'no-store',signal:requestController?.signal,headers:{'content-type':'application/json'},body:'{}'});
+ function ui(text){status.textContent=text;el('Connect').hidden=connected;el('Enable').hidden=pilot||!connected||!!vault;el('BackupNow').hidden=pilot||!connected||!vault;el('List').hidden=pilot||!connected;el('PilotTest').hidden=!pilot||!connected;el('Disconnect').hidden=!connected;if(pilot)el('Restore').hidden=true;for(const id of ['Connect','Enable','BackupNow','PilotTest','List','Disconnect','Download'])el(id).disabled=busy}
+ function invalidate(){generation++;requestController?.abort();requestController=null;clearTimeout(timer);timer=null;owner='';connection=null;linkId='';vault=null;busy=false;connected=false;pilot=false;nextAttempt=0;failures=0;lastFileList=[];el('Restore').hidden=true;el('Files').replaceChildren();card.hidden=true}
+ async function server(action,epoch,payload={}){
+  check(epoch);const response=await fetch('/api/dropbox/'+action,{method:'POST',credentials:'same-origin',cache:'no-store',signal:requestController?.signal,headers:{'content-type':'application/json'},body:JSON.stringify(payload)});
   check(epoch);const data=await response.json().catch(()=>({}));if(!response.ok||!data.ok){const error=new Error(data.code||'DROPBOX_UNAVAILABLE');error.code=data.code;throw error}return data
  }
  async function access(epoch){
@@ -62,26 +67,31 @@ function docsMountDropboxBackup({root,getSession,collect}){
   if(!r.ok){const err=new Error(r.status===429?'Dropbox يطلب الانتظار قبل المحاولة التالية.':r.status===409?'تعارض أو نسخة غير متاحة في Dropbox؛ لن نستبدلها بالقوة.':r.status===507?'لا توجد مساحة كافية.':'تعذر الوصول إلى Dropbox.');err.http=r.status;err.retry=Math.max(0,Number(r.headers.get('Retry-After'))||0);throw err}
   return r
  }
- function schedule(ms=15000){clearTimeout(timer);if(connected&&vault)timer=setTimeout(()=>runBackup(false),ms)}
- function describe(){if(!connected)return 'غير مربوط';if(!vault)return 'مرتبط؛ يلزم تفعيل التشفير على هذا الجهاز أولًا.';return vault.lastSuccess?'آخر نسخة مؤكدة على هذا الجهاز: '+new Date(vault.lastSuccess).toLocaleString('ar-SA'):'مرتبط؛ بانتظار أول نسخة مشفرة.'}
+ function schedule(ms=15000){clearTimeout(timer);if(!pilot&&connected&&vault)timer=setTimeout(()=>runBackup(false),ms)}
+ function describe(){if(pilot)return connected?'وضع الاختبار: مرتبط. اختبر بملف وهمي فقط؛ بياناتك الحقيقية لن تُقرأ أو تُرفع.':'وضع الاختبار الخاص بالمدير؛ اربط Dropbox لتجربة ملف وهمي فقط.';if(!connected)return 'غير مربوط';if(!vault)return 'مرتبط؛ يلزم تفعيل التشفير على هذا الجهاز أولًا.';return vault.lastSuccess?'آخر نسخة مؤكدة على هذا الجهاز: '+new Date(vault.lastSuccess).toLocaleString('ar-SA'):'مرتبط؛ بانتظار أول نسخة مشفرة.'}
  async function enter(){
   const s=getSession();if(!s.ready||!s.accountId||locked()||!navigator.onLine||busy)return;
   invalidate();owner=s.accountId;connection=s.connection;const epoch=generation;busy=true;requestController=new AbortController();
+  let message='',returnedFromDropbox=false;
   try{
-   const data=await server('status',epoch);check(epoch);connected=data.connected;linkId=data.linkId||'';card.hidden=false;
-   if(connected){const saved=await dbxLocal('get',owner);check(epoch);if(saved?.linkId===linkId&&saved.key&&saved.salt&&saved.device)vault=saved;else if(saved)await dbxLocal('delete',owner);}
-  }catch(error){if(guard(epoch)&&error.code!=='DISABLED'){card.hidden=false;ui('تعذر التحقق من ربط Dropbox. حاول إعادة فتح الموقع.')} }
-  finally{if(epoch===generation){busy=false;requestController=null;if(!card.hidden)ui(describe());schedule(1000)}}
+   let data=await server('status',epoch);check(epoch);
+   pilot=data.pilot===true;
+   if(pendingOAuth){returnedFromDropbox=true;const input=pendingOAuth;pendingOAuth=null;if(!data.connected){try{data=await server('complete',epoch,input)}catch(error){check(epoch);message='لم يكتمل ربط Dropbox. أعد الربط من الإعدادات.';card.hidden=false;return;}}}
+   check(epoch);pilot=data.pilot===true;connected=data.connected;linkId=data.linkId||'';card.hidden=false;
+   if(connected&&!pilot){const saved=await dbxLocal('get',owner);check(epoch);if(saved?.linkId===linkId&&saved.key&&saved.salt&&saved.device)vault=saved;else if(saved)await dbxLocal('delete',owner);}
+  }catch(error){if(guard(epoch)&&error.code!=='DISABLED'){card.hidden=false;message='تعذر التحقق من ربط Dropbox. حاول إعادة فتح الموقع.';} }
+  finally{if(epoch===generation){busy=false;requestController=null;if(!card.hidden){ui(message||describe());if(returnedFromDropbox)onLinked();}schedule(1000)}}
  }
  async function action(fn){
   if(busy||!guard()||!navigator.onLine)return;
   const epoch=generation;busy=true;requestController=new AbortController();ui('جارٍ التنفيذ…');
   try{await fn(epoch)}
   catch(error){if(guard(epoch)){if(error.code==='REAUTH_REQUIRED'||error.code==='NOT_CONNECTED'){connected=false;linkId='';vault=null;el('Restore').hidden=true;ui('انتهى تفويض Dropbox؛ أعد الربط.')}else ui(error.message||'تعذرت العملية.');}}
-  finally{if(epoch===generation){busy=false;requestController=null;for(const id of ['Connect','Enable','BackupNow','List','Disconnect','Download'])el(id).disabled=false;schedule(300000)}}
+  finally{if(epoch===generation){busy=false;requestController=null;for(const id of ['Connect','Enable','BackupNow','PilotTest','List','Disconnect','Download'])el(id).disabled=false;schedule(300000)}}
  }
  el('Connect').onclick=()=>{if(!confirm('سيُربط مجلد خاص بحساب Dropbox الذي تختاره. لن يرفع الموقع أي نسخة قبل موافقتك على التشفير. هل تريد المتابعة؟'))return;action(async epoch=>{const result=await server('connect',epoch);check(epoch);const dest=new URL(result.url);if(dest.origin!=='https://www.dropbox.com'||dest.pathname!=='/oauth2/authorize')throw Error('رابط التفويض غير صالح.');location.assign(dest.href)})};
  el('Enable').onclick=()=>action(async epoch=>{
+  if(pilot)throw Error('الاختبار لا يقرأ أو يرفع البيانات الحقيقية.');
   if(!confirm('فعّل فقط إذا كانت سياسات الجهة تسمح بتخزين هذه البيانات لدى Dropbox. ستُحتفظ بنسخ مشفرة محلية البيانات، حتى سبع نسخ لكل جهاز. فقد عبارة الاستعادة يمنع فك التشفير. هل توافق؟')){ui(describe());return}
   const pass=prompt('اختر عبارة استعادة مستقلة، 16 حرفًا على الأقل. احتفظ بها في مكان آمن.');
   if(!pass){ui(describe());return}
@@ -91,6 +101,7 @@ function docsMountDropboxBackup({root,getSession,collect}){
   await dbxLocal('put',owner,record);check(epoch);vault=record;ui(describe());setTimeout(()=>runBackup(true),0)
  });
  async function runBackup(force){
+  if(pilot)return;
   if(!vault||!connected||!guard()||document.visibilityState!=='visible'||!navigator.onLine){schedule(60000);return}
   if(busy||(!force&&Date.now()<nextAttempt)){schedule(60000);return}
   await action(async epoch=>{
@@ -116,7 +127,23 @@ function docsMountDropboxBackup({root,getSession,collect}){
   })
  }
  el('BackupNow').onclick=()=>runBackup(true);
- el('List').onclick=()=>action(async epoch=>{
+ el('PilotTest').onclick=()=>{if(!pilot||!confirm('رفع ملف اختبار صغير يحتوي على بيانات وهمية فقط إلى Dropbox ثم تنزيله والتحقق منه؟'))return;
+  action(async epoch=>{
+   if(!pilot)throw Error('وضع الاختبار غير مفعل.');
+   const fixture={app:'ATHAT-DOCS-TEST',version:1,accountId:'synthetic-fixture',documents:[{id:'demo',title:'بيانات اختبار وهمية لا تخص طالبًا'}]};
+   const ephemeral=await dbxVault(dbxHex(crypto.getRandomValues(new Uint8Array(32))));
+   const bytes=await dbxEnvelope(fixture,ephemeral),hash=await dbxContentHash(bytes);check(epoch);
+   const path='/docs-pilot-'+dbxHex(crypto.getRandomValues(new Uint8Array(16)))+'.json',token=await access(epoch);
+   const response=await dbxFetch('upload',token,epoch,bytes,dbxUploadArgs(path,null));
+   const result=await response.json();check(epoch);
+   if(result.content_hash!==hash||typeof result.rev!=='string'||result.path_lower!==path)throw Error('لم يؤكد Dropbox سلامة ملف الاختبار.');
+   const download=await dbxFetch('download',token,epoch,undefined,{path:'rev:'+result.rev});
+   const downloaded=new Uint8Array(await download.arrayBuffer());check(epoch);
+   if(downloaded.length!==bytes.length||await dbxContentHash(downloaded)!==hash)throw Error('عدم تطابق الملف المنزل مع النسخة المرفوعة.');
+   ui('نجح اختبار الرفع والتنزيل والتحقق من الملف المشفر. بقي ملف الاختبار الصغير في مجلد التطبيق؛ لم تُرفع بياناتك الحقيقية.');
+  })
+ };
+ el('List').onclick=()=>action(async epoch=>{if(pilot)throw Error('قائمة النسخ غير متاحة في وضع الاختبار.');
   const prefix=await dbxPrefix(owner),token=await access(epoch),matches=[];let data=await (await dbxFetch('list_folder',token,epoch,{path:'',recursive:false,limit:1000})).json();
   for(let page=0;page<10;page++){
    for(const entry of data.entries||[]){const name=String(entry.name||'');if(entry['.tag']==='file'&&name.startsWith(prefix)&&/^[a-f0-9]{32}-[1-7]\.json$/.test(name.slice(prefix.length))&&entry.path_lower==='/'+name&&entry.size>0&&entry.size<=DBX_SAFE_MAX&&/^[a-f0-9]{64}$/.test(entry.content_hash||''))matches.push(entry)}
@@ -128,9 +155,9 @@ function docsMountDropboxBackup({root,getSession,collect}){
   lastFileList.forEach((entry,i)=>select.append(new Option(new Date(entry.server_modified).toLocaleString('ar-SA')+' · '+Math.ceil(entry.size/1024)+' KB',String(i))));
   el('Restore').hidden=!matches.length;ui(matches.length?'اختر نسخة لتنزيلها ومراجعتها محليًا.':'لا توجد نسخ متاحة لهذا الحساب.')
  });
- el('Download').onclick=()=>action(async epoch=>{
+ el('Download').onclick=()=>action(async epoch=>{if(pilot)throw Error('استعادة البيانات غير متاحة في وضع الاختبار.');
   const entry=lastFileList[Number(el('Files').value)];if(!entry)throw Error('اختر نسخة.');
-  const token=await access(epoch),response=await dbxFetch('download',token,epoch,undefined,{path:entry.path_lower,rev:entry.rev});
+  const token=await access(epoch),response=await dbxFetch('download',token,epoch,undefined,{path:'rev:'+entry.rev});
   const bytes=new Uint8Array(await response.arrayBuffer());check(epoch);
   if(bytes.length!==entry.size||await dbxContentHash(bytes)!==entry.content_hash)throw Error('النسخة لم تطابق بيانات التحقق.');
   const envelope=JSON.parse(new TextDecoder().decode(bytes));if(envelope.format!=='ATHAT-DOCS-ENCRYPTED-BACKUP'||envelope.version!==1)throw Error('صيغة غير مدعومة.');
@@ -138,10 +165,10 @@ function docsMountDropboxBackup({root,getSession,collect}){
  });
  el('Disconnect').onclick=()=>{if(!confirm('إلغاء تفويض Dropbox لهذا الحساب؟ لن تُحذف الملفات السحابية أو السجلات المحلية.'))return;action(async epoch=>{await server('disconnect',epoch);check(epoch);await dbxLocal('delete',owner);check(epoch);connected=false;vault=null;linkId='';lastFileList=[];el('Restore').hidden=true;ui('تم فصل الحساب؛ النسخ السابقة لم تُحذف.')})};
  document.addEventListener('athat-docs-login',()=>setTimeout(enter,500));
- document.addEventListener('athat-docs-logout',invalidate);
+ document.addEventListener('athat-docs-logout',()=>{pendingOAuth=null;invalidate()});
  window.addEventListener('online',()=>{if(owner&&connected)schedule(1000);else void enter()});
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(owner&&connected)schedule(1000);else void enter()}});
  window.addEventListener('docs:local-status',e=>{if(e.detail?.state==='green'&&!busy&&connected&&vault)schedule(15000)});
- if(location.hash.startsWith('#docs-dropbox=')){const flag=location.hash.slice(14);history.replaceState(history.state,'',location.pathname+location.search);if(flag!=='connected')setTimeout(()=>{if(!card.hidden&&!connected)ui('لم يكتمل تفويض Dropbox. أعد الربط من الإعدادات.');},2500);}
+ 
  setTimeout(enter,1500);
 }

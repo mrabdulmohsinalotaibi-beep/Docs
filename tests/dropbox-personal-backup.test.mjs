@@ -17,7 +17,7 @@ function fakeDb(){
  }}}}}
 }
 const key=Buffer.alloc(32,7).toString('base64url');
-const req=(path,user,method='POST',originHeader=origin)=>new Request(origin+path,{method,headers:{origin:originHeader,'x-test-user':user||''}});
+const req=(path,user,method='POST',originHeader=origin,body)=>new Request(origin+path,{method,headers:{origin:originHeader,'x-test-user':user||''},...(body?{body:JSON.stringify(body)}:{})});
 const ident=async r=>({id:r.headers.get('x-test-user')});
 const scopes='account_info.read files.metadata.read files.metadata.write files.content.read files.content.write';
 function fakeProvider(){
@@ -45,13 +45,17 @@ test('PKCE state is account-bound and single use; encrypted refresh stays on ser
  const params=new URL(start.url).searchParams;
  assert.equal(params.get('code_challenge_method'),'S256');assert.equal(params.get('token_access_type'),'offline');assert.equal(params.get('redirect_uri'),server.DOCS_DROPBOX_REDIRECT);
  const path='/auth/dropbox/callback?code=fixture-code&state='+params.get('state');
- const wrong=await run(path,'b','GET');assert.match(wrong.headers.get('location'),/STATE$/);assert.equal(provider.calls.length,0);
- const good=await run(path,'a','GET');assert.match(good.headers.get('location'),/connected$/);
+ const bridge=await run(path,'','GET');assert.equal(bridge.status,303);
+ assert.match(bridge.headers.get('location'),/^\/#docs-dropbox-oauth=/);assert.equal(provider.calls.length,0);
+ const returned=new URLSearchParams(decodeURIComponent(bridge.headers.get('location').split('#docs-dropbox-oauth=')[1]));
+ const complete=id=>server.docsDropboxEndpoint(req('/api/dropbox/complete',id,'POST',origin,{state:returned.get('state'),code:returned.get('code')}),env,ident,respond,provider.fetcher);
+ const wrong=await complete('b');assert.equal((await wrong.json()).code,'STATE');assert.equal(provider.calls.length,0);
+ const good=await complete('a');assert.equal((await good.json()).connected,true);
  const verifier=provider.calls[0].body.get('code_verifier');assert.equal(await server.dropboxDigest(verifier),params.get('code_challenge'));
  assert.ok(db.links.get('a').refresh_sealed);assert.doesNotMatch(db.links.get('a').refresh_sealed,/refresh-only-A/);
  assert.equal((await (await run('/api/dropbox/status','b')).json()).connected,false);
  assert.equal((await run('/api/dropbox/token','b')).status,404);
- const replay=await run(path,'a','GET');assert.match(replay.headers.get('location'),/STATE$/);
+ const replay=await complete('a');assert.equal((await replay.json()).code,'STATE');
  const output=await (await run('/api/dropbox/token','a')).json();assert.equal(output.accessToken,'temporary-refresh-A');assert.equal('refresh_token' in output,false);
  const secretKey=await server.dropboxEncryptionKey(env),row=db.links.get('a');
  await assert.rejects(server.dropboxOpen(secretKey,row.refresh_sealed,'refresh:b:'+row.dropbox_account_id+':'+row.link_id));
@@ -79,5 +83,17 @@ test('separate owner paths, CRASH-safe revision updates and Riyadh weekday slots
  assert.equal(await client.dbxContentHash(input),expected);
 });
 test('source uses only encrypted bytes for upload and never auto-applies restore',()=>{
- const ui=read('dropbox-backup.js');assert.match(ui,/const bytes=await dbxEnvelope/);assert.match(ui,/dbxFetch\('upload',token,epoch,bytes/);assert.match(ui,/result\.content_hash!==hash/);assert.doesNotMatch(ui,/docsApplyFullBackup|localStorage\.setItem/);assert.match(ui,/document\.addEventListener\('athat-docs-logout',invalidate/);
+ const ui=read('dropbox-backup.js');assert.match(ui,/const bytes=await dbxEnvelope/);assert.match(ui,/dbxFetch\('upload',token,epoch,bytes/);assert.match(ui,/result\.content_hash!==hash/);assert.doesNotMatch(ui,/docsApplyFullBackup|localStorage\.setItem/);assert.match(ui,/document\.addEventListener\('athat-docs-logout',\(\)=>\{pendingOAuth=null;invalidate/);
+});
+
+test('pilot is explicitly allowlisted and real data collection is disabled in pilot UI',async()=>{
+ const env={DOCS_DB:fakeDb(),DOCS_DROPBOX_MASTER_KEY:key,DOCS_DROPBOX_ENABLED:'pilot',DOCS_DROPBOX_PILOT_USER:'a'};
+ assert.equal((await server.docsDropboxEndpoint(req('/api/dropbox/status','b'),env,ident,respond)).status,503);
+ assert.equal((await server.docsDropboxEndpoint(req('/api/dropbox/connect','b'),env,ident,respond)).status,503);
+ const answer=await server.docsDropboxEndpoint(req('/api/dropbox/status','a'),env,ident,respond);assert.equal((await answer.json()).pilot,true);
+ const ui=read('dropbox-backup.js');
+ assert.match(ui,/async function runBackup\(force\)\{\s*if\(pilot\)return/);
+ assert.match(ui,/fixture=\{app:'ATHAT-DOCS-TEST'/);
+ assert.match(ui,/if\(connected&&!pilot\)/);
+ assert.match(ui,/location.href|history.replaceState/);
 });
