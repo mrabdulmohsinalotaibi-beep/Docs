@@ -1,0 +1,95 @@
+// Per-account Dropbox OAuth. No user documents or plaintext refresh tokens are persisted here.
+const DOCS_DROPBOX_APP_KEY='jq6jd1hfslg9f86';
+const DOCS_DROPBOX_ORIGIN='https://docs.athat.app';
+const DOCS_DROPBOX_REDIRECT=DOCS_DROPBOX_ORIGIN+'/auth/dropbox/callback';
+const DOCS_DROPBOX_SCOPES='account_info.read files.metadata.read files.metadata.write files.content.read files.content.write';
+const dropboxEncoder=new TextEncoder();
+const dropboxB64=bytes=>{let s='';for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const dropboxUnb64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/').padEnd(Math.ceil(s.length/4)*4,'=')),c=>c.charCodeAt(0));
+const dropboxRandom=()=>dropboxB64(crypto.getRandomValues(new Uint8Array(32)));
+async function dropboxDigest(s){return dropboxB64(new Uint8Array(await crypto.subtle.digest('SHA-256',dropboxEncoder.encode(s))))}
+async function dropboxEncryptionKey(env){
+ if(env.DOCS_DROPBOX_ENABLED!=='true'||!env.DOCS_DB||typeof env.DOCS_DROPBOX_MASTER_KEY!=='string')return null;
+ try{const raw=dropboxUnb64(env.DOCS_DROPBOX_MASTER_KEY);if(raw.length!==32)return null;return await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt'])}catch{return null}
+}
+async function dropboxSeal(key,value,aad){
+ const iv=crypto.getRandomValues(new Uint8Array(12));
+ const out=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:dropboxEncoder.encode(aad)},key,dropboxEncoder.encode(value));
+ return dropboxB64(iv)+'.'+dropboxB64(new Uint8Array(out))
+}
+async function dropboxOpen(key,value,aad){
+ const parts=String(value).split('.');if(parts.length!==2)throw Error('Invalid seal');
+ const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:dropboxUnb64(parts[0]),additionalData:dropboxEncoder.encode(aad)},key,dropboxUnb64(parts[1]));
+ return new TextDecoder().decode(plain)
+}
+async function dropboxToken(params,fetcher=fetch){
+ const r=await fetcher('https://api.dropboxapi.com/oauth2/token',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({...params,client_id:DOCS_DROPBOX_APP_KEY}),redirect:'error',signal:AbortSignal.timeout(15000)});
+ const value=await r.json().catch(()=>({}));
+ if(!r.ok||typeof value.access_token!=='string'||!value.access_token||!Number.isFinite(value.expires_in)||value.expires_in<=0){let err=new Error('DROPBOX_AUTH_FAILED');err.invalid=r.status===400&&value.error==='invalid_grant';throw err}
+ return value
+}
+function dropboxRedirect(status){return new Response(null,{status:303,headers:{location:'/#docs-dropbox='+status,'cache-control':'no-store','referrer-policy':'no-referrer','x-content-type-options':'nosniff'}})}
+// Injection keeps the existing worker's authentication and response helpers as the sole authority.
+async function docsDropboxEndpoint(request,env,identify=docsIdent,respond=json,fetcher=fetch){
+ const url=new URL(request.url),path=url.pathname,callback=path==='/auth/dropbox/callback';
+ const fail=(code,status=400)=>callback?dropboxRedirect(code):respond({ok:false,code},status);
+ if(url.origin!==DOCS_DROPBOX_ORIGIN)return fail('UNAVAILABLE',404);
+ if(callback?request.method!=='GET':request.method!=='POST')return fail('METHOD',405);
+ if(!callback&&request.headers.get('origin')!==url.origin)return fail('ORIGIN_REQUIRED',403);
+ const key=await dropboxEncryptionKey(env);
+ if(!key)return fail('DISABLED',503);
+ try{
+  const user=await identify(request,env);
+  const uid=String(user?.id||'');if(!uid)return fail('UNAUTHORIZED',401);
+  const db=env.DOCS_DB;
+  const link=()=>db.prepare('SELECT dropbox_account_id,refresh_sealed,link_id FROM docs_dropbox_links WHERE user_id=?1').bind(uid).first();
+  if(path==='/api/dropbox/status'){
+   const row=await link();return respond({ok:true,connected:!!row,linkId:row?.link_id||null})
+  }
+  if(path==='/api/dropbox/connect'){
+   if(await link())return fail('ALREADY_CONNECTED',409);
+   const state=dropboxRandom(),verifier=dropboxRandom(),stateHash=await dropboxDigest(state);
+   const sealed=await dropboxSeal(key,verifier,'pending:'+uid+':'+stateHash);
+   await db.prepare('INSERT INTO docs_dropbox_pending(user_id,state_hash,verifier_sealed,expires_at) VALUES(?1,?2,?3,?4) ON CONFLICT(user_id) DO UPDATE SET state_hash=excluded.state_hash,verifier_sealed=excluded.verifier_sealed,expires_at=excluded.expires_at').bind(uid,stateHash,sealed,Date.now()+600000).run();
+   const params=new URLSearchParams({client_id:DOCS_DROPBOX_APP_KEY,response_type:'code',redirect_uri:DOCS_DROPBOX_REDIRECT,token_access_type:'offline',scope:DOCS_DROPBOX_SCOPES,code_challenge:await dropboxDigest(verifier),code_challenge_method:'S256',state});
+   return respond({ok:true,url:'https://www.dropbox.com/oauth2/authorize?'+params})
+  }
+  if(callback){
+   const state=url.searchParams.get('state')||'';
+   if(!/^[A-Za-z0-9_-]{43}$/.test(state))return fail('STATE');
+   const stateHash=await dropboxDigest(state);
+   // DELETE RETURNING consumes a state exactly once, bound to the logged-in Docs owner.
+   const pending=await db.prepare('DELETE FROM docs_dropbox_pending WHERE user_id=?1 AND state_hash=?2 AND expires_at>=?3 RETURNING verifier_sealed').bind(uid,stateHash,Date.now()).first();
+   if(!pending||await link())return fail('STATE');
+   const code=url.searchParams.get('code')||'';
+   if(url.searchParams.has('error')||!code||code.length>4096)return fail('CANCELLED');
+   const verifier=await dropboxOpen(key,pending.verifier_sealed,'pending:'+uid+':'+stateHash);
+   const token=await dropboxToken({grant_type:'authorization_code',code,redirect_uri:DOCS_DROPBOX_REDIRECT,code_verifier:verifier},fetcher);
+   if(typeof token.refresh_token!=='string'||!token.refresh_token||typeof token.account_id!=='string'||!token.account_id||!DOCS_DROPBOX_SCOPES.split(' ').every(scope=>String(token.scope||'').split(' ').includes(scope)))return fail('AUTH_FAILED');
+   const linkId=dropboxRandom(),sealed=await dropboxSeal(key,token.refresh_token,'refresh:'+uid+':'+token.account_id+':'+linkId);
+   const saved=await db.prepare('INSERT OR IGNORE INTO docs_dropbox_links(user_id,dropbox_account_id,refresh_sealed,link_id) VALUES(?1,?2,?3,?4)').bind(uid,token.account_id,sealed,linkId).run();
+   if(!saved.meta?.changes)return fail('ALREADY_CONNECTED',409);
+   return dropboxRedirect('connected')
+  }
+  if(path==='/api/dropbox/token'||path==='/api/dropbox/disconnect'){
+   const row=await link();
+   if(!row)return fail('NOT_CONNECTED',404);
+   const refresh=await dropboxOpen(key,row.refresh_sealed,'refresh:'+uid+':'+row.dropbox_account_id+':'+row.link_id);
+   let token;
+   try{token=await dropboxToken({grant_type:'refresh_token',refresh_token:refresh},fetcher)}catch(error){
+    if(error.invalid){await db.prepare('DELETE FROM docs_dropbox_links WHERE user_id=?1 AND link_id=?2').bind(uid,row.link_id).run();return fail('REAUTH_REQUIRED',401)}
+    throw error
+   }
+   const current=await link();if(current?.link_id!==row.link_id)return fail('LINK_CHANGED',409);
+   if(path==='/api/dropbox/disconnect'){
+    // Revoke first; never remove the stored authorization if Dropbox could not revoke it.
+    const revoked=await fetcher('https://api.dropboxapi.com/2/auth/token/revoke',{method:'POST',headers:{authorization:'Bearer '+token.access_token},redirect:'error',signal:AbortSignal.timeout(15000)});
+    if(!revoked.ok)return fail('REVOKE_FAILED',502);
+    await db.prepare('DELETE FROM docs_dropbox_links WHERE user_id=?1 AND link_id=?2').bind(uid,row.link_id).run();
+    return respond({ok:true})
+   }
+   return respond({ok:true,accessToken:token.access_token,expiresIn:token.expires_in,linkId:row.link_id})
+  }
+  return fail('NOT_FOUND',404)
+ }catch{return fail('UNAVAILABLE',503)}
+}

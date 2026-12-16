@@ -1,0 +1,83 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+import {webcrypto} from 'node:crypto';
+const read=name=>fs.readFileSync(new URL('../src/'+name,import.meta.url),'utf8');
+const context={crypto:webcrypto,TextEncoder,TextDecoder,URL,URLSearchParams,Response,Request,AbortSignal,btoa,atob,Date,Intl,Uint8Array,fetch};
+const server=vm.runInNewContext(read('dropbox-oauth.js')+';({docsDropboxEndpoint,dropboxOpen,dropboxEncryptionKey,dropboxDigest,DOCS_DROPBOX_REDIRECT})',context);
+const client=vm.runInNewContext(read('dropbox-backup.js')+';({dbxVault,dbxEnvelope,dbxContentHash,dbxWeekday,dbxPrefix,dbxUploadArgs})',context);
+const respond=(body,status=200)=>new Response(JSON.stringify(body),{status});
+const origin='https://docs.athat.app';
+function fakeDb(){
+ const links=new Map(),pending=new Map();
+ return {links,pending,prepare(sql){return {bind(...args){return {
+ async first(){const [uid,state,now]=args;if(sql.startsWith('SELECT'))return links.get(uid)||null;if(sql.startsWith('DELETE FROM docs_dropbox_pending')){const row=pending.get(uid);if(row?.state_hash!==state||row.expires_at<now)return null;pending.delete(uid);return row}throw Error(sql)},
+ async run(){const [uid,b,c,d]=args;if(sql.startsWith('INSERT INTO docs_dropbox_pending')){pending.set(uid,{state_hash:b,verifier_sealed:c,expires_at:d});return {meta:{changes:1}}}if(sql.startsWith('INSERT OR IGNORE')){if(links.has(uid)||[...links.values()].some(v=>v.dropbox_account_id===b))return {meta:{changes:0}};links.set(uid,{dropbox_account_id:b,refresh_sealed:c,link_id:d});return {meta:{changes:1}}}if(sql.startsWith('DELETE FROM docs_dropbox_links')){if(links.get(uid)?.link_id===b)links.delete(uid);return {meta:{changes:1}}}throw Error(sql)}
+ }}}}}
+}
+const key=Buffer.alloc(32,7).toString('base64url');
+const req=(path,user,method='POST',originHeader=origin)=>new Request(origin+path,{method,headers:{origin:originHeader,'x-test-user':user||''}});
+const ident=async r=>({id:r.headers.get('x-test-user')});
+const scopes='account_info.read files.metadata.read files.metadata.write files.content.read files.content.write';
+function fakeProvider(){
+ let calls=[];
+ return {calls,fetcher:async(url,options)=>{
+  calls.push({url,body:options.body,headers:options.headers});
+  if(url.endsWith('/auth/token/revoke'))return new Response(null);
+  const args=new URLSearchParams(options.body);
+  if(args.get('grant_type')==='authorization_code')return respond({access_token:'temporary-A',refresh_token:'refresh-only-A',account_id:'dbid:owner-a',expires_in:14400,scope:scopes});
+  if(args.get('refresh_token')==='refresh-only-A')return respond({access_token:'temporary-refresh-A',expires_in:14400});
+  return respond({error:'invalid_grant'},400)
+ }}
+}
+test('fails closed without feature flag or master key; POST origin enforced',async()=>{
+ const env={DOCS_DB:fakeDb(),DOCS_DROPBOX_MASTER_KEY:key};
+ assert.equal((await server.docsDropboxEndpoint(req('/api/dropbox/status','a'),env,ident,respond)).status,503);
+ env.DOCS_DROPBOX_ENABLED='true';
+ assert.equal((await server.docsDropboxEndpoint(req('/api/dropbox/status','a','POST','https://example.org'),env,ident,respond)).status,403);
+ assert.equal((await server.docsDropboxEndpoint(req('/api/dropbox/status',''),env,ident,respond)).status,401);
+});
+test('PKCE state is account-bound and single use; encrypted refresh stays on server; disconnect revokes',async()=>{
+ const db=fakeDb(),env={DOCS_DB:db,DOCS_DROPBOX_MASTER_KEY:key,DOCS_DROPBOX_ENABLED:'true'},provider=fakeProvider();
+ const run=(path,id,method='POST')=>server.docsDropboxEndpoint(req(path,id,method),env,ident,respond,provider.fetcher);
+ const start=await (await run('/api/dropbox/connect','a')).json();assert.equal(start.ok,true);
+ const params=new URL(start.url).searchParams;
+ assert.equal(params.get('code_challenge_method'),'S256');assert.equal(params.get('token_access_type'),'offline');assert.equal(params.get('redirect_uri'),server.DOCS_DROPBOX_REDIRECT);
+ const path='/auth/dropbox/callback?code=fixture-code&state='+params.get('state');
+ const wrong=await run(path,'b','GET');assert.match(wrong.headers.get('location'),/STATE$/);assert.equal(provider.calls.length,0);
+ const good=await run(path,'a','GET');assert.match(good.headers.get('location'),/connected$/);
+ const verifier=provider.calls[0].body.get('code_verifier');assert.equal(await server.dropboxDigest(verifier),params.get('code_challenge'));
+ assert.ok(db.links.get('a').refresh_sealed);assert.doesNotMatch(db.links.get('a').refresh_sealed,/refresh-only-A/);
+ assert.equal((await (await run('/api/dropbox/status','b')).json()).connected,false);
+ assert.equal((await run('/api/dropbox/token','b')).status,404);
+ const replay=await run(path,'a','GET');assert.match(replay.headers.get('location'),/STATE$/);
+ const output=await (await run('/api/dropbox/token','a')).json();assert.equal(output.accessToken,'temporary-refresh-A');assert.equal('refresh_token' in output,false);
+ const secretKey=await server.dropboxEncryptionKey(env),row=db.links.get('a');
+ await assert.rejects(server.dropboxOpen(secretKey,row.refresh_sealed,'refresh:b:'+row.dropbox_account_id+':'+row.link_id));
+ assert.equal((await run('/api/dropbox/disconnect','a')).status,200);assert.equal(db.links.size,0);assert.ok(provider.calls.at(-1).url.endsWith('/auth/token/revoke'));
+});
+test('backup envelope hides data and interoperates with existing AES-GCM format',async()=>{
+ const password='fixture recovery phrase 123',snapshot={app:'ATHAT-DOCS-LOCAL-FULL',accountId:'fixture-owner',documents:[{id:'fixture',title:'SYNTHETIC_STUDENT'}]};
+ const vault=await client.dbxVault(password);assert.equal(vault.key.extractable,false);
+ const bytes=await client.dbxEnvelope(snapshot,vault),second=await client.dbxEnvelope(snapshot,vault);
+ const a=JSON.parse(new TextDecoder().decode(bytes)),b=JSON.parse(new TextDecoder().decode(second));
+ assert.equal(a.format,'ATHAT-DOCS-ENCRYPTED-BACKUP');assert.notEqual(a.iv,b.iv);assert.doesNotMatch(JSON.stringify(a),/SYNTHETIC_STUDENT|fixture-owner/);
+ const base=await webcrypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveKey']);
+ const k=await webcrypto.subtle.deriveKey({name:'PBKDF2',salt:Buffer.from(a.salt,'base64'),iterations:250000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
+ const plain=await webcrypto.subtle.decrypt({name:'AES-GCM',iv:Buffer.from(a.iv,'base64')},k,Buffer.from(a.ciphertext,'base64'));
+ assert.deepEqual(JSON.parse(new TextDecoder().decode(plain)),snapshot);
+ const changed=Buffer.from(a.ciphertext,'base64');changed[0]^=1;
+ await assert.rejects(webcrypto.subtle.decrypt({name:'AES-GCM',iv:Buffer.from(a.iv,'base64')},k,changed));
+});
+test('separate owner paths, CRASH-safe revision updates and Riyadh weekday slots',async()=>{
+ assert.notEqual(await client.dbxPrefix('a'),await client.dbxPrefix('b'));
+ assert.equal(client.dbxWeekday(new Date('2026-12-05T20:59:59Z')),7);assert.equal(client.dbxWeekday(new Date('2026-12-05T21:00:00Z')),1);
+ const add=client.dbxUploadArgs('/test.json',null),update=client.dbxUploadArgs('/test.json','rev1');
+ assert.equal(add.mode,'add');assert.equal(update.mode.update,'rev1');assert.equal(update.strict_conflict,true);assert.equal(update.autorename,false);
+ const input=new TextEncoder().encode('abc');const first=await webcrypto.subtle.digest('SHA-256',input),expected=Buffer.from(await webcrypto.subtle.digest('SHA-256',first)).toString('hex');
+ assert.equal(await client.dbxContentHash(input),expected);
+});
+test('source uses only encrypted bytes for upload and never auto-applies restore',()=>{
+ const ui=read('dropbox-backup.js');assert.match(ui,/const bytes=await dbxEnvelope/);assert.match(ui,/dbxFetch\('upload',token,epoch,bytes/);assert.match(ui,/result\.content_hash!==hash/);assert.doesNotMatch(ui,/docsApplyFullBackup|localStorage\.setItem/);assert.match(ui,/document\.addEventListener\('athat-docs-logout',invalidate/);
+});

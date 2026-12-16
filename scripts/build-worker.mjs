@@ -54,7 +54,11 @@ if(/<\/script/i.test(poster))throw Error('Unsafe guidance poster module');
 const behaviorView=await readFile(new URL('src/behavior-pdf-view.js',root),'utf8');
 const behaviorMarker='/* DOCS_BEHAVIOR_PDF_VIEW */';
 if(pageSource.split(behaviorMarker).length!==2||/<\/script/i.test(behaviorView))throw Error('Invalid behavior PDF view');
-const page = insertWorkday(docsDarkScreen(pageWithDensity)).replace(posterMarker,()=>poster).replace(behaviorMarker,()=>behaviorView).replace(marker,()=>'<script>'+bundle+'</script><script>'+recoveryBundle+'</script><script>'+accountExcelBundle+'</script><script>'+screenLockBundle+'</script>');
+const dropboxClientSource=await readFile(new URL('src/dropbox-backup.js',root),'utf8');
+const dropboxMountSource=await readFile(new URL('src/dropbox-mount.js',root),'utf8');
+const dropboxAnchor='function dsOpenTab(key){';
+if(pageSource.split(dropboxAnchor).length!==2||/<\/script/i.test(dropboxClientSource+dropboxMountSource))throw Error('Invalid Dropbox client bundle');
+const page = insertWorkday(docsDarkScreen(pageWithDensity)).replace(posterMarker,()=>poster).replace(behaviorMarker,()=>behaviorView).replace(marker,()=>'<script>'+bundle+'</script><script>'+recoveryBundle+'</script><script>'+accountExcelBundle+'</script><script>'+screenLockBundle+'</script>').replace(dropboxAnchor,()=>dropboxClientSource+'\n'+dropboxMountSource+'\n'+dropboxAnchor);
 const brandFiles = ['brand','icon-192','icon-512','mask-192','mask-512'];
 const brandAssets = Object.fromEntries(await Promise.all(brandFiles.map(async name =>
   [name,(await readFile(new URL('assets/copper/'+name+'.png',root))).toString('base64')])));
@@ -68,7 +72,10 @@ if(runtimeSource.split(autoSyncMarker).length!==2)throw Error('Invalid auto sync
 const pdfModuleMarker='/* DOCS_BEHAVIOR_PDF_MODULES */{}';
 if(runtimeSource.split(pdfModuleMarker).length!==2)throw Error('Invalid behavior PDF route marker');
 const pdfModules=Object.fromEntries(await Promise.all(['pdf.min.mjs','pdf.worker.min.mjs'].map(async n=>[n,(await readFile(new URL('vendor/pdfjs/'+n+'.gz',root))).toString('base64')])));
-const runtime = insertWorkday(runtimeSource).replace(brandMarker,()=>JSON.stringify(brandAssets)).replace(autoSyncMarker,()=>JSON.stringify(autoSyncSource)).replace(pdfModuleMarker,()=>JSON.stringify(pdfModules));
+const dropboxServerSource=await readFile(new URL('src/dropbox-oauth.js',root),'utf8');
+const dropboxServerMarker='/* DOCS_DROPBOX_SERVER */';
+if(runtimeSource.split(dropboxServerMarker).length!==2)throw Error('Missing Dropbox OAuth marker');
+const runtime = insertWorkday(runtimeSource).replace(dropboxServerMarker,()=>dropboxServerSource).replace(brandMarker,()=>JSON.stringify(brandAssets)).replace(autoSyncMarker,()=>JSON.stringify(autoSyncSource)).replace(pdfModuleMarker,()=>JSON.stringify(pdfModules));
 for (const [index, match] of [...page.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].entries()) {
   new Script(match[1], {filename: `page-inline-${index + 1}.js`});
 }
