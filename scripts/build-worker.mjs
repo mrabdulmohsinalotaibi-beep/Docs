@@ -57,8 +57,9 @@ if(pageSource.split(behaviorMarker).length!==2||/<\/script/i.test(behaviorView))
 const dropboxClientSource=await readFile(new URL('src/dropbox-backup.js',root),'utf8');
 const dropboxMountSource=await readFile(new URL('src/dropbox-mount.js',root),'utf8');
 const dropboxAnchor='function dsOpenTab(key){';
-if(pageSource.split(dropboxAnchor).length!==2||/<\/script/i.test(dropboxClientSource+dropboxMountSource))throw Error('Invalid Dropbox client bundle');
-const page = insertWorkday(docsDarkScreen(pageWithDensity)).replace(posterMarker,()=>poster).replace(behaviorMarker,()=>behaviorView).replace(marker,()=>'<script>'+bundle+'</script><script>'+recoveryBundle+'</script><script>'+accountExcelBundle+'</script><script>'+screenLockBundle+'</script>').replace(dropboxAnchor,()=>dropboxClientSource+'\n'+dropboxMountSource+'\n'+dropboxAnchor);
+const storageAnchor="dsPanel(suffix).hidden=name!==key});";
+if(pageSource.split(dropboxAnchor).length!==2||pageSource.split(storageAnchor).length!==2||/<\/script/i.test(dropboxClientSource+dropboxMountSource))throw Error('Invalid Dropbox client bundle');
+const page = insertWorkday(docsDarkScreen(pageWithDensity)).replace(posterMarker,()=>poster).replace(behaviorMarker,()=>behaviorView).replace(marker,()=>'<script>'+bundle+'</script><script>'+recoveryBundle+'</script><script>'+accountExcelBundle+'</script><script>'+screenLockBundle+'</script>').replace(dropboxAnchor,()=>dropboxClientSource+'\n'+dropboxMountSource+'\n'+dropboxAnchor).replace(storageAnchor,()=>storageAnchor+"\n if(key==='storage')queueMicrotask(()=>document.dispatchEvent(new Event('athat-docs-dropbox-settings')));");
 const brandFiles = ['brand','icon-192','icon-512','mask-192','mask-512'];
 const brandAssets = Object.fromEntries(await Promise.all(brandFiles.map(async name =>
   [name,(await readFile(new URL('assets/copper/'+name+'.png',root))).toString('base64')])));

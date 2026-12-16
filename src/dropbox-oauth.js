@@ -37,6 +37,32 @@ function dropboxOAuthBridge(url){
  return new Response(null,{status:303,headers:{location:'/#docs-dropbox-oauth='+encodeURIComponent(params.toString()),'cache-control':'no-store','referrer-policy':'no-referrer','x-content-type-options':'nosniff'}})
 }
 // Injection keeps the existing worker's authentication and response helpers as the sole authority.
+async function dropboxTrial(token,fetcher){
+ // This endpoint accepts no upload bytes. Even a modified client cannot use it to upload real records.
+ const fixture=JSON.stringify({app:'ATHAT-DOCS-TEST',version:1,kind:'synthetic-only'});
+ const key=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+ const encrypted=await dropboxSeal(key,fixture,'trial:v1');
+ const file=JSON.stringify({format:'ATHAT-DOCS-TRIAL',version:1,algorithm:'AES-256-GCM',encrypted});
+ const raw=dropboxEncoder.encode(file), digest=await crypto.subtle.digest('SHA-256',raw);
+ const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',digest)),n=>n.toString(16).padStart(2,'0')).join('');
+ const destination='/docs-pilot-'+Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('')+'.json';
+ const call=(op,arg,body)=>fetcher('https://content.dropboxapi.com/2/files/'+op,{
+  method:'POST',headers:{authorization:'Bearer '+token,'Dropbox-API-Arg':JSON.stringify(arg),...(body?{'content-type':'application/octet-stream'}:{})},body,redirect:'error',signal:AbortSignal.timeout(15000)
+ });
+ const upload=await call('upload',{path:destination,mode:'add',autorename:false,strict_conflict:true,mute:true},raw);
+ if(!upload.ok)throw Error('TRIAL_UPLOAD_FAILED');
+ const meta=await upload.json();
+ if(meta.path_lower!==destination||meta.content_hash!==hash||typeof meta.rev!=='string'||!/^[a-z0-9]{6,128}$/i.test(meta.rev))throw Error('TRIAL_UPLOAD_FAILED');
+ const download=await call('download',{path:'rev:'+meta.rev});
+ if(!download.ok)throw Error('TRIAL_DOWNLOAD_FAILED');
+ const reader=download.body?.getReader();if(!reader)throw Error('TRIAL_DOWNLOAD_FAILED');
+ const bytes=new Uint8Array(raw.length);let pos=0;
+ try{for(;;){const result=await reader.read();if(result.done)break;if(result.value.length>bytes.length-pos)throw Error('TRIAL_CONTENT_MISMATCH');bytes.set(result.value,pos);pos+=result.value.length}}
+ finally{await reader.cancel().catch(()=>{});reader.releaseLock()}
+ const text=new TextDecoder().decode(bytes);
+ if(pos!==raw.length||text!==file||await dropboxOpen(key,JSON.parse(text).encrypted,'trial:v1')!==fixture)throw Error('TRIAL_CONTENT_MISMATCH');
+ return true
+}
 async function docsDropboxEndpoint(request,env,identify=docsIdent,respond=json,fetcher=fetch){
  const url=new URL(request.url),path=url.pathname,callback=path==='/auth/dropbox/callback';
  const fail=(code,status=400)=>respond({ok:false,code},status);
@@ -83,7 +109,9 @@ async function docsDropboxEndpoint(request,env,identify=docsIdent,respond=json,f
    if(!saved.meta?.changes)return fail('ALREADY_CONNECTED',409);
    return respond({ok:true,connected:true,linkId,pilot})
   }
-  if(path==='/api/dropbox/token'||path==='/api/dropbox/disconnect'){
+  if(pilot&&path==='/api/dropbox/token')return fail('PILOT_ONLY',403);
+  if(!pilot&&path==='/api/dropbox/trial')return fail('PILOT_ONLY',403);
+  if(path==='/api/dropbox/trial'||path==='/api/dropbox/token'||path==='/api/dropbox/disconnect'){
    const row=await link();
    if(!row)return fail('NOT_CONNECTED',404);
    const refresh=await dropboxOpen(key,row.refresh_sealed,'refresh:'+uid+':'+row.dropbox_account_id+':'+row.link_id);
@@ -93,6 +121,10 @@ async function docsDropboxEndpoint(request,env,identify=docsIdent,respond=json,f
     throw error
    }
    const current=await link();if(current?.link_id!==row.link_id)return fail('LINK_CHANGED',409);
+   if(path==='/api/dropbox/trial'){
+    try{await dropboxTrial(token.access_token,fetcher);return respond({ok:true,verified:true})}
+    catch{return fail('TRIAL_FAILED',502)}
+   }
    if(path==='/api/dropbox/disconnect'){
     // Revoke first; never remove the stored authorization if Dropbox could not revoke it.
     const revoked=await fetcher('https://api.dropboxapi.com/2/auth/token/revoke',{method:'POST',headers:{authorization:'Bearer '+token.access_token},redirect:'error',signal:AbortSignal.timeout(15000)});

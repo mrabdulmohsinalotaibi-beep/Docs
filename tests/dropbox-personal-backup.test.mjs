@@ -83,7 +83,7 @@ test('separate owner paths, CRASH-safe revision updates and Riyadh weekday slots
  assert.equal(await client.dbxContentHash(input),expected);
 });
 test('source uses only encrypted bytes for upload and never auto-applies restore',()=>{
- const ui=read('dropbox-backup.js');assert.match(ui,/const bytes=await dbxEnvelope/);assert.match(ui,/dbxFetch\('upload',token,epoch,bytes/);assert.match(ui,/result\.content_hash!==hash/);assert.doesNotMatch(ui,/docsApplyFullBackup|localStorage\.setItem/);assert.match(ui,/document\.addEventListener\('athat-docs-logout',\(\)=>\{pendingOAuth=null;invalidate/);
+ const ui=read('dropbox-backup.js');assert.match(ui,/const bytes=await dbxEnvelope/);assert.match(ui,/dbxFetch\('upload',token,epoch,bytes/);assert.match(ui,/result\.content_hash!==hash/);assert.match(ui,/localStorage\.setItem\(optInKey\(id\),'1'\)/);assert.doesNotMatch(ui.replace("localStorage.setItem(optInKey(id),'1')",''),/docsApplyFullBackup|localStorage\.setItem/);assert.match(ui,/document\.addEventListener\('athat-docs-logout',\(\)=>\{pendingOAuth=null;invalidate/);
 });
 
 test('pilot is explicitly allowlisted and real data collection is disabled in pilot UI',async()=>{
@@ -93,7 +93,34 @@ test('pilot is explicitly allowlisted and real data collection is disabled in pi
  const answer=await server.docsDropboxEndpoint(req('/api/dropbox/status','a'),env,ident,respond);assert.equal((await answer.json()).pilot,true);
  const ui=read('dropbox-backup.js');
  assert.match(ui,/async function runBackup\(force\)\{\s*if\(pilot\)return/);
- assert.match(ui,/fixture=\{app:'ATHAT-DOCS-TEST'/);
+ assert.match(read('dropbox-oauth.js'),/fixture=JSON.stringify\(\{app:'ATHAT-DOCS-TEST'/); assert.match(ui,/server\('trial',epoch\)/);
  assert.match(ui,/if\(connected&&!pilot\)/);
  assert.match(ui,/location.href|history.replaceState/);
+});
+
+test('closed pilot round trips only its server-made encrypted fixture, never exposes token',async()=>{
+ const db=fakeDb(),env={DOCS_DB:db,DOCS_DROPBOX_MASTER_KEY:key,DOCS_DROPBOX_ENABLED:'pilot',DOCS_DROPBOX_PILOT_USER:'a'},provider=fakeProvider();
+ let remote=null,tamper=false,uploads=0;
+ const fetcher=async(url,opt)=>{
+  if(!url.startsWith('https://content.dropboxapi.com/'))return provider.fetcher(url,opt);
+  assert.equal(opt.headers.authorization,'Bearer temporary-refresh-A');
+  const arg=JSON.parse(opt.headers['Dropbox-API-Arg']);
+  if(url.endsWith('/files/upload')){
+   uploads++;assert.match(arg.path,/^\/docs-pilot-[a-f0-9]{32}\.json$/);assert.equal(arg.mode,'add');assert.equal(arg.autorename,false);
+   remote=Buffer.from(opt.body);assert.doesNotMatch(remote.toString(),/plaintext-attempt|synthetic-only|ATHAT-DOCS-TEST|temporary-refresh-A/);
+   assert.equal(JSON.parse(remote.toString()).format,'ATHAT-DOCS-TRIAL');
+   return respond({rev:'abc123',path_lower:arg.path,content_hash:await client.dbxContentHash(remote)});
+  }
+  assert.equal(arg.path,'rev:abc123');return new Response(tamper?Buffer.concat([remote,Buffer.from('x')]):remote);
+ };
+ const run=(path,id='a',body)=>server.docsDropboxEndpoint(req('/api/dropbox/'+path,id,'POST',origin,body),env,ident,respond,fetcher);
+ const open=await (await run('connect')).json(),state=new URL(open.url).searchParams.get('state');
+ assert.equal((await run('complete','a',{state,code:'fixture'})).status,200);
+ assert.equal((await run('token')).status,403);
+ assert.equal((await run('trial','b')).status,503);
+ assert.equal(uploads,0);
+ const tested=await (await run('trial','a',{payload:'plaintext-attempt'})).json();
+ assert.deepEqual(tested,{ok:true,verified:true});
+ assert.equal(uploads,1);
+ tamper=true;assert.equal((await run('trial')).status,502);
 });
