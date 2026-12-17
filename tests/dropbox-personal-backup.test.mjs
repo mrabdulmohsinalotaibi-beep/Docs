@@ -6,7 +6,7 @@ import {webcrypto} from 'node:crypto';
 const read=name=>fs.readFileSync(new URL('../src/'+name,import.meta.url),'utf8');
 const context={crypto:webcrypto,TextEncoder,TextDecoder,URL,URLSearchParams,Response,Request,AbortSignal,AbortController,setTimeout,clearTimeout,btoa,atob,Date,Intl,Uint8Array,fetch};
 const server=vm.runInNewContext(read('dropbox-oauth.js')+';({docsDropboxEndpoint,dropboxOpen,dropboxEncryptionKey,dropboxDigest,DOCS_DROPBOX_REDIRECT})',context);
-const client=vm.runInNewContext(read('dropbox-backup.js')+';({dbxVault,dbxEnvelope,dbxContentHash,dbxWeekday,dbxPrefix,dbxUploadArgs})',context);
+const client=vm.runInNewContext(read('dropbox-backup.js')+';({dbxVault,dbxEnvelope,dbxContentHash,dbxWeekday,dbxPrefix,dbxUploadArgs,dbxOpenBackup,dbxValidateEnvelope,dbxBackupEntry,dbxReadVerified,dbxRestorePlan})',context);
 const respond=(body,status=200)=>new Response(JSON.stringify(body),{status});
 const origin='https://docs.athat.app';
 function fakeDb(){
@@ -39,7 +39,7 @@ test('fails closed without feature flag or master key; POST origin enforced',asy
  assert.equal((await server.docsDropboxEndpoint(req('/api/dropbox/status',''),env,ident,respond)).status,401);
 });
 test('PKCE state is account-bound and single use; encrypted refresh stays on server; disconnect revokes',async()=>{
- const db=fakeDb(),env={DOCS_DB:db,DOCS_DROPBOX_MASTER_KEY:key,DOCS_DROPBOX_ENABLED:'true'},provider=fakeProvider();
+ const db=fakeDb(),env={DOCS_DB:db,DOCS_DROPBOX_MASTER_KEY:key,DOCS_DROPBOX_ENABLED:'true',DOCS_DROPBOX_LIVE_USER:'a'},provider=fakeProvider();
  const run=(path,id,method='POST')=>server.docsDropboxEndpoint(req(path,id,method),env,ident,respond,provider.fetcher);
  const start=await (await run('/api/dropbox/connect','a')).json();assert.equal(start.ok,true);
  const params=new URL(start.url).searchParams;
@@ -49,12 +49,12 @@ test('PKCE state is account-bound and single use; encrypted refresh stays on ser
  assert.match(bridge.headers.get('location'),/^\/#docs-dropbox-oauth=/);assert.equal(provider.calls.length,0);
  const returned=new URLSearchParams(decodeURIComponent(bridge.headers.get('location').split('#docs-dropbox-oauth=')[1]));
  const complete=id=>server.docsDropboxEndpoint(req('/api/dropbox/complete',id,'POST',origin,{state:returned.get('state'),code:returned.get('code')}),env,ident,respond,provider.fetcher);
- const wrong=await complete('b');assert.equal((await wrong.json()).code,'STATE');assert.equal(provider.calls.length,0);
+ const wrong=await complete('b');assert.equal(wrong.status,503);assert.equal(provider.calls.length,0);
  const good=await complete('a');assert.equal((await good.json()).connected,true);
  assert.equal(typeof provider.calls[0].body,'string');assert.equal(provider.calls[0].redirect,'manual');const verifier=new URLSearchParams(provider.calls[0].body).get('code_verifier');assert.equal(await server.dropboxDigest(verifier),params.get('code_challenge'));
  assert.ok(db.links.get('a').refresh_sealed);assert.doesNotMatch(db.links.get('a').refresh_sealed,/refresh-only-A/);
- assert.equal((await (await run('/api/dropbox/status','b')).json()).connected,false);
- assert.equal((await run('/api/dropbox/token','b')).status,404);
+ assert.equal((await run('/api/dropbox/status','b')).status,503);
+ assert.equal((await run('/api/dropbox/token','b')).status,503);
  const replay=await complete('a');assert.equal((await replay.json()).code,'STATE');
  const output=await (await run('/api/dropbox/token','a')).json();assert.equal(output.accessToken,'temporary-refresh-A');assert.equal('refresh_token' in output,false);
  const secretKey=await server.dropboxEncryptionKey(env),row=db.links.get('a');
@@ -82,8 +82,8 @@ test('separate owner paths, CRASH-safe revision updates and Riyadh weekday slots
  const input=new TextEncoder().encode('abc');const first=await webcrypto.subtle.digest('SHA-256',input),expected=Buffer.from(await webcrypto.subtle.digest('SHA-256',first)).toString('hex');
  assert.equal(await client.dbxContentHash(input),expected);
 });
-test('source uses only encrypted bytes for upload and never auto-applies restore',()=>{
- const ui=read('dropbox-backup.js');assert.match(ui,/const bytes=await dbxEnvelope/);assert.match(ui,/dbxFetch\('upload',token,epoch,bytes/);assert.match(ui,/result\.content_hash!==hash/);assert.match(ui,/localStorage\.setItem\(optInKey\(id\),'1'\)/);assert.doesNotMatch(ui.replace("localStorage.setItem(optInKey(id),'1')",''),/docsApplyFullBackup|localStorage\.setItem/);assert.match(ui,/document\.addEventListener\('athat-docs-logout',\(\)=>\{pendingOAuth=null;callbackError=null;invalidate/);
+test('source uses only encrypted bytes for upload and never silently applies restore',()=>{
+ const ui=read('dropbox-backup.js');assert.match(ui,/const bytes=await dbxEnvelope/);assert.match(ui,/dbxFetch\('upload',token,epoch,bytes/);assert.match(ui,/result\.content_hash!==hash/);assert.match(ui,/localStorage\.setItem\(optInKey\(id\),'1'\)/);assert.doesNotMatch(ui.replace("localStorage.setItem(optInKey(id),'1')",''),/docsApplyFullBackup|localStorage\.setItem/);assert.match(ui,/if\(!confirm\('تم التحقق من أحدث نسخة/);assert.match(ui,/if\(!vault\|\|!optedIn\(owner\)/);assert.match(ui,/document\.addEventListener\('athat-docs-logout',\(\)=>\{pendingOAuth=null;callbackError=null;invalidate/);
 });
 
 test('pilot is explicitly allowlisted and real data collection is disabled in pilot UI',async()=>{
@@ -141,3 +141,39 @@ test('provider errors are classified without leaking OAuth data, consumed state 
  const ui=read('dropbox-backup.js');assert.match(ui,/callbackError=\{owner,text:message\}/);assert.match(ui,/callbackError\?\.owner===owner/);
 });
 
+
+test('production tokens require a named approved account; switching flag alone cannot enable real backups',async()=>{
+ const db=fakeDb(),env={DOCS_DB:db,DOCS_DROPBOX_MASTER_KEY:key,DOCS_DROPBOX_ENABLED:'true',DOCS_DROPBOX_PILOT_USER:'pilot'};
+ const run=id=>server.docsDropboxEndpoint(req('/api/dropbox/status',id),env,ident,respond);
+ assert.equal((await (await run('pilot')).json()).pilot,true);
+ assert.equal((await run('other')).status,503);
+ env.DOCS_DROPBOX_LIVE_USER='approved';
+ assert.equal((await (await run('approved')).json()).pilot,false);
+ assert.equal((await (await run('pilot')).json()).pilot,true);
+ assert.equal((await run('other')).status,503);
+});
+test('new device can read an owner verified cloud backup with the same recovery phrase',async()=>{
+ const pass='synthetic recovery phrase 123',owner='fixture-owner',snapshot={app:'ATHAT-DOCS-LOCAL-FULL',version:3,accountId:owner,documents:[{id:'d1',title:'fixture'}],snapshots:[],deletions:[]};
+ const a=await client.dbxVault(pass),bytes=await client.dbxEnvelope(snapshot,a),file=JSON.parse(new TextDecoder().decode(bytes));
+ const prefix=await client.dbxPrefix(owner),name=prefix+'a'.repeat(32)+'-1.json',entry={'.tag':'file',name,path_lower:'/'+name,size:bytes.length,content_hash:await client.dbxContentHash(bytes),rev:'abc123',server_modified:'2026-12-17T10:00:00Z'};
+ assert.ok(client.dbxBackupEntry(entry,prefix));assert.equal(client.dbxBackupEntry(entry,await client.dbxPrefix('other')),false);
+ assert.equal(client.dbxBackupEntry({...entry,rev:'rev:unsafe'},prefix),false);
+ const verified=await client.dbxReadVerified(new Response(bytes),entry);
+ const b=await client.dbxVault(pass,verified.envelope.salt);
+ assert.deepEqual(JSON.parse(JSON.stringify(await client.dbxOpenBackup(verified.envelope,b,owner))),snapshot);
+ await assert.rejects(client.dbxOpenBackup(verified.envelope,b,'other'));
+ const bad=await client.dbxVault('incorrect synthetic phrase',file.salt);
+ await assert.rejects(client.dbxOpenBackup(file,bad,owner));
+ const tampered=bytes.slice();tampered[tampered.length-2]^=1;
+ await assert.rejects(client.dbxReadVerified(new Response(tampered),entry));
+ await assert.rejects(client.dbxReadVerified(new Response(bytes),{...entry,size:bytes.length-1}));
+ await assert.rejects(client.dbxReadVerified(new Response(bytes),entry,()=>false));
+ await assert.rejects(client.dbxReadVerified(new Response(bytes),{...entry,size:64*1024*1024+1}));
+});
+test('restore plans are add-only and exclude deleted, trashed, stale server and cross-account records',()=>{
+ const owner='a',d=id=>({id,title:id}),backup={accountId:owner,documents:[d('new'),d('existing'),d('deleted'),d('remote-deleted'),d('trash'),d('remote-trash'),d('new'),{id:'wrong',title:'no',owner:'b'}],snapshots:[{id:'local',kind:'local-workday-schedule',owner},{id:'cached',kind:'server-cache'},{id:'existing-snapshot',kind:'local-followup'},{id:'foreign',kind:'local-followup',owner:'b'},{id:'work-table-trash-local:remote-trash',kind:'work-table-local-trash'}],deletions:[{id:'remote-deleted'}]};
+ const local={documents:[d('existing')],snapshots:[{id:'existing-snapshot'},{id:'work-table-trash-local:trash',kind:'work-table-local-trash'}],deletions:[{id:'deleted'}]};
+ const plan=client.dbxRestorePlan(backup,local,owner,()=>true);
+ assert.deepEqual(Array.from(plan.documents,x=>x.id),['new']);assert.deepEqual(Array.from(plan.snapshots,x=>x.id),['local']);
+ assert.equal(plan.skipped,11);assert.throws(()=>client.dbxRestorePlan(backup,local,'b'));
+});

@@ -91,10 +91,11 @@ async function docsDropboxEndpoint(request,env,identify=docsIdent,respond=json,f
  const key=await dropboxEncryptionKey(env);
  if(!key)return fail('DISABLED',503);
  if(callback)return dropboxOAuthBridge(url);
- const pilot=env.DOCS_DROPBOX_ENABLED==='pilot';
  try{
   const user=await identify(request,env);
   const uid=String(user?.id||'');if(!uid)return fail('UNAUTHORIZED',401);
+  // Production access is never global: only an explicitly approved account can request real backup tokens.
+  const pilot=!(env.DOCS_DROPBOX_ENABLED==='true'&&env.DOCS_DROPBOX_LIVE_USER===uid);
   if(pilot&&(!env.DOCS_DROPBOX_PILOT_USER||uid!==env.DOCS_DROPBOX_PILOT_USER))return fail('DISABLED',503);
   const db=env.DOCS_DB;
   const link=()=>db.prepare('SELECT dropbox_account_id,refresh_sealed,link_id FROM docs_dropbox_links WHERE user_id=?1').bind(uid).first();
