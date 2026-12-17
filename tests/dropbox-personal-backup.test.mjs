@@ -83,7 +83,7 @@ test('separate owner paths, CRASH-safe revision updates and Riyadh weekday slots
  assert.equal(await client.dbxContentHash(input),expected);
 });
 test('source uses only encrypted bytes for upload and never auto-applies restore',()=>{
- const ui=read('dropbox-backup.js');assert.match(ui,/const bytes=await dbxEnvelope/);assert.match(ui,/dbxFetch\('upload',token,epoch,bytes/);assert.match(ui,/result\.content_hash!==hash/);assert.match(ui,/localStorage\.setItem\(optInKey\(id\),'1'\)/);assert.doesNotMatch(ui.replace("localStorage.setItem(optInKey(id),'1')",''),/docsApplyFullBackup|localStorage\.setItem/);assert.match(ui,/document\.addEventListener\('athat-docs-logout',\(\)=>\{pendingOAuth=null;invalidate/);
+ const ui=read('dropbox-backup.js');assert.match(ui,/const bytes=await dbxEnvelope/);assert.match(ui,/dbxFetch\('upload',token,epoch,bytes/);assert.match(ui,/result\.content_hash!==hash/);assert.match(ui,/localStorage\.setItem\(optInKey\(id\),'1'\)/);assert.doesNotMatch(ui.replace("localStorage.setItem(optInKey(id),'1')",''),/docsApplyFullBackup|localStorage\.setItem/);assert.match(ui,/document\.addEventListener\('athat-docs-logout',\(\)=>\{pendingOAuth=null;callbackError=null;invalidate/);
 });
 
 test('pilot is explicitly allowlisted and real data collection is disabled in pilot UI',async()=>{
@@ -123,4 +123,16 @@ test('closed pilot round trips only its server-made encrypted fixture, never exp
  assert.deepEqual(tested,{ok:true,verified:true});
  assert.equal(uploads,1);
  tamper=true;assert.equal((await run('trial')).status,502);
+});
+
+test('provider errors are classified without leaking OAuth data, consumed state and no saved link',async()=>{
+ const db=fakeDb(),env={DOCS_DB:db,DOCS_DROPBOX_MASTER_KEY:key,DOCS_DROPBOX_ENABLED:'pilot',DOCS_DROPBOX_PILOT_USER:'a'};
+ const run=(path,body,fetcher)=>server.docsDropboxEndpoint(req('/api/dropbox/'+path,'a','POST',origin,body),env,ident,respond,fetcher);
+ for(const [failure,expected] of [['invalid_client','DROPBOX_INVALID_CLIENT'],['invalid_grant','DROPBOX_INVALID_GRANT'],['other-private','DROPBOX_TOKEN_REJECTED']]){
+  const begin=await (await run('connect')).json(),state=new URL(begin.url).searchParams.get('state');
+  const result=await run('complete',{state,code:'secret-code-fixture'},async()=>respond({error:failure,error_description:'secret-provider-description'},400));
+  assert.equal(result.status,502);const data=await result.json();assert.deepEqual(data,{ok:false,code:expected});assert.equal(db.links.size,0);assert.equal(db.pending.size,0);
+  assert.equal((await run('complete',{state,code:'secret-code-fixture'})).status,400);
+ }
+ const ui=read('dropbox-backup.js');assert.match(ui,/callbackError=\{owner,text:message\}/);assert.match(ui,/callbackError\?\.owner===owner/);
 });

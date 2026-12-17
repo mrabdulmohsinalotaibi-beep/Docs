@@ -23,9 +23,15 @@ async function dropboxOpen(key,value,aad){
  return new TextDecoder().decode(plain)
 }
 async function dropboxToken(params,fetcher=fetch){
- const r=await fetcher('https://api.dropboxapi.com/oauth2/token',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({...params,client_id:DOCS_DROPBOX_APP_KEY}),redirect:'error',signal:AbortSignal.timeout(15000)});
+ let r;
+ try{r=await fetcher('https://api.dropboxapi.com/oauth2/token',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({...params,client_id:DOCS_DROPBOX_APP_KEY}),redirect:'error',signal:AbortSignal.timeout(15000)})}
+ catch{throw Object.assign(new Error('Dropbox token connection failed'),{code:'DROPBOX_NETWORK'})}
  const value=await r.json().catch(()=>({}));
- if(!r.ok||typeof value.access_token!=='string'||!value.access_token||!Number.isFinite(value.expires_in)||value.expires_in<=0){let err=new Error('DROPBOX_AUTH_FAILED');err.invalid=r.status===400&&value.error==='invalid_grant';throw err}
+ if(!r.ok){
+  const known={invalid_grant:'DROPBOX_INVALID_GRANT',invalid_client:'DROPBOX_INVALID_CLIENT',invalid_request:'DROPBOX_INVALID_REQUEST',unauthorized_client:'DROPBOX_INVALID_CLIENT',invalid_scope:'DROPBOX_INVALID_SCOPE'};
+  throw Object.assign(new Error('Dropbox token exchange failed'),{invalid:r.status===400&&value.error==='invalid_grant',code:Object.hasOwn(known,value.error)?known[value.error]:'DROPBOX_TOKEN_REJECTED'});
+ }
+ if(typeof value.access_token!=='string'||!value.access_token||!Number.isFinite(value.expires_in)||value.expires_in<=0)throw Object.assign(new Error('Dropbox token response invalid'),{code:'DROPBOX_TOKEN_RESPONSE'});
  return value
 }
 function dropboxOAuthBridge(url){
@@ -101,9 +107,17 @@ async function docsDropboxEndpoint(request,env,identify=docsIdent,respond=json,f
    if(!pending||await link())return fail('STATE');
    const code=typeof input?.code==='string'?input.code:'';
    if(input.cancelled===true||!code||code.length>4096)return fail('CANCELLED');
-   const verifier=await dropboxOpen(key,pending.verifier_sealed,'pending:'+uid+':'+stateHash);
-   const token=await dropboxToken({grant_type:'authorization_code',code,redirect_uri:DOCS_DROPBOX_REDIRECT,code_verifier:verifier},fetcher);
-   if(typeof token.refresh_token!=='string'||!token.refresh_token||typeof token.account_id!=='string'||!token.account_id||!DOCS_DROPBOX_SCOPES.split(' ').every(scope=>String(token.scope||'').split(' ').includes(scope)))return fail('AUTH_FAILED');
+   let verifier;
+   try{verifier=await dropboxOpen(key,pending.verifier_sealed,'pending:'+uid+':'+stateHash)}catch{return fail('DROPBOX_STATE_KEY',503)}
+   let token;
+   try{token=await dropboxToken({grant_type:'authorization_code',code,redirect_uri:DOCS_DROPBOX_REDIRECT,code_verifier:verifier},fetcher)}catch(error){
+    // Error classifications are allowlisted. Never return or log provider bodies, codes, or tokens.
+    const allowed=['DROPBOX_NETWORK','DROPBOX_INVALID_GRANT','DROPBOX_INVALID_CLIENT','DROPBOX_INVALID_REQUEST','DROPBOX_INVALID_SCOPE','DROPBOX_TOKEN_REJECTED','DROPBOX_TOKEN_RESPONSE'];
+    return fail(allowed.includes(error.code)?error.code:'DROPBOX_TOKEN_REJECTED',502);
+   }
+   if(typeof token.refresh_token!=='string'||!token.refresh_token)return fail('DROPBOX_REFRESH_MISSING',502);
+   if(typeof token.account_id!=='string'||!token.account_id)return fail('DROPBOX_ACCOUNT_MISSING',502);
+   if(!DOCS_DROPBOX_SCOPES.split(' ').every(scope=>String(token.scope||'').trim().split(/\s+/).includes(scope)))return fail('DROPBOX_SCOPE_MISSING',502);
    const linkId=dropboxRandom(),sealed=await dropboxSeal(key,token.refresh_token,'refresh:'+uid+':'+token.account_id+':'+linkId);
    const saved=await db.prepare('INSERT OR IGNORE INTO docs_dropbox_links(user_id,dropbox_account_id,refresh_sealed,link_id) VALUES(?1,?2,?3,?4)').bind(uid,token.account_id,sealed,linkId).run();
    if(!saved.meta?.changes)return fail('ALREADY_CONNECTED',409);
