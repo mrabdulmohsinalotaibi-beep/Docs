@@ -58,22 +58,29 @@ async function dropboxTrial(token,fetcher){
  const raw=dropboxEncoder.encode(file), digest=await crypto.subtle.digest('SHA-256',raw);
  const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',digest)),n=>n.toString(16).padStart(2,'0')).join('');
  const destination='/docs-pilot-'+Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('')+'.json';
- const call=(op,arg,body)=>fetcher('https://content.dropboxapi.com/2/files/'+op,{
-  method:'POST',headers:{authorization:'Bearer '+token,'Dropbox-API-Arg':JSON.stringify(arg),...(body?{'content-type':'application/octet-stream'}:{})},body,redirect:'error',signal:AbortSignal.timeout(15000)
- });
- const upload=await call('upload',{path:destination,mode:'add',autorename:false,strict_conflict:true,mute:true},raw);
- if(!upload.ok)throw Error('TRIAL_UPLOAD_FAILED');
- const meta=await upload.json();
- if(meta.path_lower!==destination||meta.content_hash!==hash||typeof meta.rev!=='string'||!/^[a-z0-9]{6,128}$/i.test(meta.rev))throw Error('TRIAL_UPLOAD_FAILED');
- const download=await call('download',{path:'rev:'+meta.rev});
- if(!download.ok)throw Error('TRIAL_DOWNLOAD_FAILED');
- const reader=download.body?.getReader();if(!reader)throw Error('TRIAL_DOWNLOAD_FAILED');
- const bytes=new Uint8Array(raw.length);let pos=0;
- try{for(;;){const result=await reader.read();if(result.done)break;if(result.value.length>bytes.length-pos)throw Error('TRIAL_CONTENT_MISMATCH');bytes.set(result.value,pos);pos+=result.value.length}}
- finally{await reader.cancel().catch(()=>{});reader.releaseLock()}
- const text=new TextDecoder().decode(bytes);
- if(pos!==raw.length||text!==file||await dropboxOpen(key,JSON.parse(text).encrypted,'trial:v1')!==fixture)throw Error('TRIAL_CONTENT_MISMATCH');
- return true
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),30000);
+ const call=async(op,arg,body)=>{
+  try{
+   return await fetcher('https://content.dropboxapi.com/2/files/'+op,{
+    method:'POST',headers:{authorization:'Bearer '+token,'Dropbox-API-Arg':JSON.stringify(arg),...(body?{'content-type':'application/octet-stream'}:{})},...(body?{body}:{}),redirect:'manual',signal:controller.signal
+   })
+  }catch{throw Error(op==='upload'?'TRIAL_UPLOAD_NETWORK':'TRIAL_DOWNLOAD_NETWORK')}
+ };
+ try{
+  const upload=await call('upload',{path:destination,mode:'add',autorename:false,strict_conflict:true,mute:true},raw);
+  if(!upload.ok)throw Error('TRIAL_UPLOAD_FAILED');
+  const meta=await upload.json();
+  if(meta.path_lower!==destination||meta.content_hash!==hash||typeof meta.rev!=='string'||!/^[a-z0-9]{6,128}$/i.test(meta.rev))throw Error('TRIAL_UPLOAD_METADATA');
+  const download=await call('download',{path:'rev:'+meta.rev});
+  if(!download.ok)throw Error('TRIAL_DOWNLOAD_FAILED');
+  const reader=download.body?.getReader();if(!reader)throw Error('TRIAL_DOWNLOAD_FAILED');
+  const bytes=new Uint8Array(raw.length);let pos=0;
+  try{for(;;){const result=await reader.read();if(result.done)break;if(result.value.length>bytes.length-pos)throw Error('TRIAL_CONTENT_MISMATCH');bytes.set(result.value,pos);pos+=result.value.length}}
+  finally{await reader.cancel().catch(()=>{});reader.releaseLock()}
+  const text=new TextDecoder().decode(bytes);
+  if(pos!==raw.length||text!==file||await dropboxOpen(key,JSON.parse(text).encrypted,'trial:v1')!==fixture)throw Error('TRIAL_CONTENT_MISMATCH');
+  return true
+ }finally{clearTimeout(timer)}
 }
 async function docsDropboxEndpoint(request,env,identify=docsIdent,respond=json,fetcher=fetch){
  const url=new URL(request.url),path=url.pathname,callback=path==='/auth/dropbox/callback';
@@ -143,11 +150,15 @@ async function docsDropboxEndpoint(request,env,identify=docsIdent,respond=json,f
    const current=await link();if(current?.link_id!==row.link_id)return fail('LINK_CHANGED',409);
    if(path==='/api/dropbox/trial'){
     try{await dropboxTrial(token.access_token,fetcher);return respond({ok:true,verified:true})}
-    catch{return fail('TRIAL_FAILED',502)}
+    catch(error){const known=['TRIAL_UPLOAD_NETWORK','TRIAL_DOWNLOAD_NETWORK','TRIAL_UPLOAD_FAILED','TRIAL_UPLOAD_METADATA','TRIAL_DOWNLOAD_FAILED','TRIAL_CONTENT_MISMATCH'];return fail(known.includes(error.message)?error.message:'TRIAL_FAILED',502)}
    }
    if(path==='/api/dropbox/disconnect'){
     // Revoke first; never remove the stored authorization if Dropbox could not revoke it.
-    const revoked=await fetcher('https://api.dropboxapi.com/2/auth/token/revoke',{method:'POST',headers:{authorization:'Bearer '+token.access_token},redirect:'error',signal:AbortSignal.timeout(15000)});
+    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
+    let revoked;
+    try{revoked=await fetcher('https://api.dropboxapi.com/2/auth/token/revoke',{method:'POST',headers:{authorization:'Bearer '+token.access_token},redirect:'manual',signal:controller.signal})}
+    catch{return fail('REVOKE_FAILED',502)}
+    finally{clearTimeout(timer)}
     if(!revoked.ok)return fail('REVOKE_FAILED',502);
     await db.prepare('DELETE FROM docs_dropbox_links WHERE user_id=?1 AND link_id=?2').bind(uid,row.link_id).run();
     return respond({ok:true})

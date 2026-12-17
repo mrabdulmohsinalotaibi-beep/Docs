@@ -103,7 +103,7 @@ test('closed pilot round trips only its server-made encrypted fixture, never exp
  let remote=null,tamper=false,uploads=0;
  const fetcher=async(url,opt)=>{
   if(!url.startsWith('https://content.dropboxapi.com/'))return provider.fetcher(url,opt);
-  assert.equal(opt.headers.authorization,'Bearer temporary-refresh-A');
+  assert.equal(opt.headers.authorization,'Bearer temporary-refresh-A');assert.equal(opt.redirect,'manual');
   const arg=JSON.parse(opt.headers['Dropbox-API-Arg']);
   if(url.endsWith('/files/upload')){
    uploads++;assert.match(arg.path,/^\/docs-pilot-[a-f0-9]{32}\.json$/);assert.equal(arg.mode,'add');assert.equal(arg.autorename,false);
@@ -122,7 +122,7 @@ test('closed pilot round trips only its server-made encrypted fixture, never exp
  const tested=await (await run('trial','a',{payload:'plaintext-attempt'})).json();
  assert.deepEqual(tested,{ok:true,verified:true});
  assert.equal(uploads,1);
- tamper=true;assert.equal((await run('trial')).status,502);
+ tamper=true;const altered=await run('trial');assert.equal(altered.status,502);assert.equal((await altered.json()).code,'TRIAL_CONTENT_MISMATCH');
 });
 
 test('provider errors are classified without leaking OAuth data, consumed state and no saved link',async()=>{
