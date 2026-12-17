@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import {webcrypto} from 'node:crypto';
 const read=name=>fs.readFileSync(new URL('../src/'+name,import.meta.url),'utf8');
-const context={crypto:webcrypto,TextEncoder,TextDecoder,URL,URLSearchParams,Response,Request,AbortSignal,btoa,atob,Date,Intl,Uint8Array,fetch};
+const context={crypto:webcrypto,TextEncoder,TextDecoder,URL,URLSearchParams,Response,Request,AbortSignal,AbortController,setTimeout,clearTimeout,btoa,atob,Date,Intl,Uint8Array,fetch};
 const server=vm.runInNewContext(read('dropbox-oauth.js')+';({docsDropboxEndpoint,dropboxOpen,dropboxEncryptionKey,dropboxDigest,DOCS_DROPBOX_REDIRECT})',context);
 const client=vm.runInNewContext(read('dropbox-backup.js')+';({dbxVault,dbxEnvelope,dbxContentHash,dbxWeekday,dbxPrefix,dbxUploadArgs})',context);
 const respond=(body,status=200)=>new Response(JSON.stringify(body),{status});
@@ -23,7 +23,7 @@ const scopes='account_info.read files.metadata.read files.metadata.write files.c
 function fakeProvider(){
  let calls=[];
  return {calls,fetcher:async(url,options)=>{
-  calls.push({url,body:options.body,headers:options.headers});
+  calls.push({url,body:options.body,headers:options.headers,redirect:options.redirect});
   if(url.endsWith('/auth/token/revoke'))return new Response(null);
   const args=new URLSearchParams(options.body);
   if(args.get('grant_type')==='authorization_code')return respond({access_token:'temporary-A',refresh_token:'refresh-only-A',account_id:'dbid:owner-a',expires_in:14400,scope:scopes});
@@ -51,7 +51,7 @@ test('PKCE state is account-bound and single use; encrypted refresh stays on ser
  const complete=id=>server.docsDropboxEndpoint(req('/api/dropbox/complete',id,'POST',origin,{state:returned.get('state'),code:returned.get('code')}),env,ident,respond,provider.fetcher);
  const wrong=await complete('b');assert.equal((await wrong.json()).code,'STATE');assert.equal(provider.calls.length,0);
  const good=await complete('a');assert.equal((await good.json()).connected,true);
- const verifier=provider.calls[0].body.get('code_verifier');assert.equal(await server.dropboxDigest(verifier),params.get('code_challenge'));
+ assert.equal(typeof provider.calls[0].body,'string');assert.equal(provider.calls[0].redirect,'manual');const verifier=new URLSearchParams(provider.calls[0].body).get('code_verifier');assert.equal(await server.dropboxDigest(verifier),params.get('code_challenge'));
  assert.ok(db.links.get('a').refresh_sealed);assert.doesNotMatch(db.links.get('a').refresh_sealed,/refresh-only-A/);
  assert.equal((await (await run('/api/dropbox/status','b')).json()).connected,false);
  assert.equal((await run('/api/dropbox/token','b')).status,404);
@@ -134,5 +134,10 @@ test('provider errors are classified without leaking OAuth data, consumed state 
   assert.equal(result.status,502);const data=await result.json();assert.deepEqual(data,{ok:false,code:expected});assert.equal(db.links.size,0);assert.equal(db.pending.size,0);
   assert.equal((await run('complete',{state,code:'secret-code-fixture'})).status,400);
  }
+ const begin=await (await run('connect')).json(),state=new URL(begin.url).searchParams.get('state');
+ let requests=0;
+ const redirected=await run('complete',{state,code:'secret-code-fixture'},async(url,options)=>{requests++;assert.equal(options.redirect,'manual');return new Response(null,{status:307,headers:{location:'https://example.org/never-follow'}})});
+ assert.deepEqual(await redirected.json(),{ok:false,code:'DROPBOX_NETWORK'});assert.equal(requests,1);assert.equal(db.links.size,0);
  const ui=read('dropbox-backup.js');assert.match(ui,/callbackError=\{owner,text:message\}/);assert.match(ui,/callbackError\?\.owner===owner/);
 });
+

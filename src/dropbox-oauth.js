@@ -23,10 +23,16 @@ async function dropboxOpen(key,value,aad){
  return new TextDecoder().decode(plain)
 }
 async function dropboxToken(params,fetcher=fetch){
- let r;
- try{r=await fetcher('https://api.dropboxapi.com/oauth2/token',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({...params,client_id:DOCS_DROPBOX_APP_KEY}),redirect:'error',signal:AbortSignal.timeout(15000)})}
- catch{throw Object.assign(new Error('Dropbox token connection failed'),{code:'DROPBOX_NETWORK'})}
- const value=await r.json().catch(()=>({}));
+ let r,value;
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
+ try{
+  // Explicit form serialization and controller are compatible with the deployed Worker.
+  // Do not follow redirects with authorization codes or refresh tokens.
+  r=await fetcher('https://api.dropboxapi.com/oauth2/token',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({...params,client_id:DOCS_DROPBOX_APP_KEY}).toString(),redirect:'manual',signal:controller.signal});
+  if(r.status>=300&&r.status<400)throw new Error('Unexpected Dropbox token redirect');
+  value=await r.json().catch(()=>({}));
+ }catch{throw Object.assign(new Error('Dropbox token connection failed'),{code:'DROPBOX_NETWORK'})}
+ finally{clearTimeout(timer)}
  if(!r.ok){
   const known={invalid_grant:'DROPBOX_INVALID_GRANT',invalid_client:'DROPBOX_INVALID_CLIENT',invalid_request:'DROPBOX_INVALID_REQUEST',unauthorized_client:'DROPBOX_INVALID_CLIENT',invalid_scope:'DROPBOX_INVALID_SCOPE'};
   throw Object.assign(new Error('Dropbox token exchange failed'),{invalid:r.status===400&&value.error==='invalid_grant',code:Object.hasOwn(known,value.error)?known[value.error]:'DROPBOX_TOKEN_REJECTED'});
@@ -151,3 +157,4 @@ async function docsDropboxEndpoint(request,env,identify=docsIdent,respond=json,f
   return fail('NOT_FOUND',404)
  }catch{return fail('UNAVAILABLE',503)}
 }
+
