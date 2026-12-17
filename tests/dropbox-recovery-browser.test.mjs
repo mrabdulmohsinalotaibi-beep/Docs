@@ -40,8 +40,9 @@ async function fixture(pilot,fn){
    };
    window.confirm=()=>++confirmCount===1;
    window.prompt=()=>pass;
-   const getSession=()=>({accountId:owner,connection,ready:active});
+   const getSession=()=>({accountId:owner,connection,cloudDiscovery:!pilot,ready:active});
    const read=async name=>new Promise((resolve,reject)=>{const q=connection.transaction(name).objectStore(name).getAll();q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error)});
+   if(!pilot)document.querySelector('#root').hidden=true;
    docsMountDropboxBackup({root:document.querySelector('#root'),getSession,collect:async()=>{collectCount++;throw Error('no implicit backup')},restoreMissing:(backup,session,guard)=>dbxRestoreLocal(backup,session,guard,()=>true)});
    window.fixture={history,read,getCollect:()=>collectCount,logout:()=>{active=false;document.dispatchEvent(new Event('athat-docs-logout'))}};
   },pilot);
@@ -50,7 +51,8 @@ async function fixture(pilot,fn){
 }
 test('new login detects and verifies cloud backup, restore is one-time-confirmed and transaction is add-only',async()=>{
  await fixture(false,async page=>{
-  await page.locator('#docsDropboxStatus').filter({hasText:'تم العثور على نسخة سحابية'}).waitFor();
+  await page.locator('#docsDropboxStatus').filter({hasText:'تم العثور على نسخة سحابية'}).waitFor({state:'attached'});
+  await page.evaluate(()=>{document.querySelector('#root').hidden=false});
   await page.locator('#docsDropboxRecover').waitFor({state:'visible'});
   const before=await page.evaluate(async()=>({history:fixture.history,docs:await fixture.read('documents')}));
   assert.equal(before.docs.length,1);assert.ok(before.history.includes('/2/files/download'));

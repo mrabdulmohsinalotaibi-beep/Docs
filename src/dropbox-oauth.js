@@ -8,6 +8,7 @@ const dropboxB64=bytes=>{let s='';for(let i=0;i<bytes.length;i+=8192)s+=String.f
 const dropboxUnb64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/').padEnd(Math.ceil(s.length/4)*4,'=')),c=>c.charCodeAt(0));
 const dropboxRandom=()=>dropboxB64(crypto.getRandomValues(new Uint8Array(32)));
 async function dropboxDigest(s){return dropboxB64(new Uint8Array(await crypto.subtle.digest('SHA-256',dropboxEncoder.encode(s))))}
+function docsDropboxAutoDiscovery(env,user){return env.DOCS_DROPBOX_ENABLED==='true'&&typeof user?.id==='string'&&!!user.id&&env.DOCS_DROPBOX_LIVE_USER===user.id}
 async function dropboxEncryptionKey(env){
  if(!['true','pilot'].includes(env.DOCS_DROPBOX_ENABLED)||!env.DOCS_DB||typeof env.DOCS_DROPBOX_MASTER_KEY!=='string')return null;
  try{const raw=dropboxUnb64(env.DOCS_DROPBOX_MASTER_KEY);if(raw.length!==32)return null;return await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt'])}catch{return null}
@@ -95,7 +96,7 @@ async function docsDropboxEndpoint(request,env,identify=docsIdent,respond=json,f
   const user=await identify(request,env);
   const uid=String(user?.id||'');if(!uid)return fail('UNAUTHORIZED',401);
   // Production access is never global: only an explicitly approved account can request real backup tokens.
-  const pilot=!(env.DOCS_DROPBOX_ENABLED==='true'&&env.DOCS_DROPBOX_LIVE_USER===uid);
+  const pilot=!docsDropboxAutoDiscovery(env,{id:uid});
   if(pilot&&(!env.DOCS_DROPBOX_PILOT_USER||uid!==env.DOCS_DROPBOX_PILOT_USER))return fail('DISABLED',503);
   const db=env.DOCS_DB;
   const link=()=>db.prepare('SELECT dropbox_account_id,refresh_sealed,link_id FROM docs_dropbox_links WHERE user_id=?1').bind(uid).first();

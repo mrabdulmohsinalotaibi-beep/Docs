@@ -297,9 +297,9 @@ async function docsKvAuthRoute(request,env,path,data,token){
   const sessionToken=cookieValue(request);
   if(sessionToken.startsWith(DOCS_KV_PREFIX)){
     await env.DOCS_AUTH_KV.put("session:"+await docsSha(sessionToken),JSON.stringify({user}),{expirationTtl:DOCS_KV_AUTH_TTL});
-    return json({ok:true,user},200,{"set-cookie":cookie(sessionToken)});
+    return json({ok:true,user:{...user,dropboxAutoRestore:docsDropboxAutoDiscovery(env,user)}},200,{"set-cookie":cookie(sessionToken)});
   }
-  return json({ok:true,user});
+  return json({ok:true,user:{...user,dropboxAutoRestore:docsDropboxAutoDiscovery(env,user)}});
  }
  if(path==="/api/auth/logout"){
   if(token.startsWith(DOCS_KV_PREFIX))await env.DOCS_AUTH_KV.delete("session:"+await docsSha(token));
@@ -337,7 +337,7 @@ async function docsKvAuthRoute(request,env,path,data,token){
   await env.DOCS_AUTH_KV.delete(throttleKey);
   const owner=account.id===DOCS_OWNER_ID&&account.email===DOCS_OWNER_EMAIL;
   const user={id:account.id,name:account.name,loginIdentifier:account.email,role:owner?"owner":"user"};
-  return json({ok:true,user,authMode:"independent"},200,{"set-cookie":cookie(await docsIssueSession(env,user))});
+  return json({ok:true,user:{...user,dropboxAutoRestore:docsDropboxAutoDiscovery(env,user)},authMode:"independent"},200,{"set-cookie":cookie(await docsIssueSession(env,user))});
  }
  if(account?.status==="reserved"&&(email!==DOCS_OWNER_EMAIL||account.id!==DOCS_OWNER_ID))return json({ok:false,code:"ACCOUNT_CONFLICT"},409);
  // Standalone Docs: no legacy ATHAT credential lookup or owner migration.

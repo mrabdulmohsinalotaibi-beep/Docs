@@ -5052,7 +5052,7 @@ function educationDepartmentName(text){
  return DEPT_REF.departments.find(x=>raw.includes(x.name))?.name||'';
 }
 
-let activeUser='';
+let activeUser='',docsDropboxAutoDiscoveryEnabled=false;
 let a4Profile={school:'',department:'',counselor:'',stage:'متوسط'},signatureData='',signedCanvas=false;
 const docsHijriFormat=new Intl.DateTimeFormat('en-US-u-ca-islamic-umalqura-nu-latn',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:'Asia/Riyadh'});
 function hijriToday(date=new Date()){
@@ -6396,7 +6396,7 @@ async function enterDocs(user){
  docsResetEditorSession();
  if(db){db.close();db=null}
  if(navigator.onLine&&user.verifiedAt===undefined)docsRememberVerifiedUser(user);
- activeUser=user.id;docs=[];current=null;photos=[];selected.clear();
+ activeUser=user.id;docsDropboxAutoDiscoveryEnabled=user.dropboxAutoRestore===true;docs=[];current=null;photos=[];selected.clear();
  docsScreenLockForUser(user);
  const loginNotice=$('docsStartupNotice');
  try{db=await openDb(activeUser)}catch(storageError){
@@ -6428,7 +6428,7 @@ function exitDocs(){
  docsResetEditorSession();
  if(db){db.close();db=null}
  document.dispatchEvent(new Event('athat-docs-logout'));
- activeUser='';docs=[];current=null;photos=[];selected.clear();studentIndex=[];studentInsights={};studentCareIndex={};studentQuickFilter='all';studentActive=null;migratedA4Records=[];currentA4Payload=null;showDocsArea();a4Profile={school:'',department:'',counselor:'',stage:'متوسط'};clearSign();aiAuthToken='';aiResetSuggestions();aiSession(false);
+ activeUser='';docsDropboxAutoDiscoveryEnabled=false;docs=[];current=null;photos=[];selected.clear();studentIndex=[];studentInsights={};studentCareIndex={};studentQuickFilter='all';studentActive=null;migratedA4Records=[];currentA4Payload=null;showDocsArea();a4Profile={school:'',department:'',counselor:'',stage:'متوسط'};clearSign();aiAuthToken='';aiResetSuggestions();aiSession(false);
  $('editor').classList.remove('visible');$('appMain').hidden=true;$('sessionPanel').hidden=true;$('authGate').hidden=false;$('passwordInput').value='';$('mfaInput').value='';
 }
 $('submitAuth').onclick=async()=>{

@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import {webcrypto} from 'node:crypto';
 const read=name=>fs.readFileSync(new URL('../src/'+name,import.meta.url),'utf8');
 const context={crypto:webcrypto,TextEncoder,TextDecoder,URL,URLSearchParams,Response,Request,AbortSignal,AbortController,setTimeout,clearTimeout,btoa,atob,Date,Intl,Uint8Array,fetch};
-const server=vm.runInNewContext(read('dropbox-oauth.js')+';({docsDropboxEndpoint,dropboxOpen,dropboxEncryptionKey,dropboxDigest,DOCS_DROPBOX_REDIRECT})',context);
+const server=vm.runInNewContext(read('dropbox-oauth.js')+';({docsDropboxEndpoint,dropboxOpen,dropboxEncryptionKey,dropboxDigest,DOCS_DROPBOX_REDIRECT,docsDropboxAutoDiscovery})',context);
 const client=vm.runInNewContext(read('dropbox-backup.js')+';({dbxVault,dbxEnvelope,dbxContentHash,dbxWeekday,dbxPrefix,dbxUploadArgs,dbxOpenBackup,dbxValidateEnvelope,dbxBackupEntry,dbxReadVerified,dbxRestorePlan})',context);
 const respond=(body,status=200)=>new Response(JSON.stringify(body),{status});
 const origin='https://docs.athat.app';
@@ -147,7 +147,9 @@ test('production tokens require a named approved account; switching flag alone c
  const run=id=>server.docsDropboxEndpoint(req('/api/dropbox/status',id),env,ident,respond);
  assert.equal((await (await run('pilot')).json()).pilot,true);
  assert.equal((await run('other')).status,503);
+ assert.equal(server.docsDropboxAutoDiscovery(env,{id:'pilot'}),false);
  env.DOCS_DROPBOX_LIVE_USER='approved';
+ assert.equal(server.docsDropboxAutoDiscovery(env,{id:'approved'}),true);assert.equal(server.docsDropboxAutoDiscovery(env,{id:'other'}),false);
  assert.equal((await (await run('approved')).json()).pilot,false);
  assert.equal((await (await run('pilot')).json()).pilot,true);
  assert.equal((await run('other')).status,503);
